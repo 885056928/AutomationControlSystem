@@ -50,4 +50,6 @@
 - WPF resources: `Main/Resources/IndustrialTheme.xaml`
 - Login view: `Main/Views/LoginView.xaml`
 - Main view: `Main/Views/MainWindow.xaml`
+- 特殊控件统一来源：`WpfControlLibrary`
+- 密码输入控件：`WpfControlLibrary.Controls.Passwork`
 - Behavior contract: `UX-CONTRACT.md`

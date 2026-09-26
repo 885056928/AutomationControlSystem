@@ -29,3 +29,9 @@ Login and application entry only.
 ## Theme ownership
 - Visual tokens and rationale: `DESIGN.md`.
 - Runtime resource dictionary: `Main/Resources/IndustrialTheme.xaml`.
+
+
+## 特殊控件所有权
+- 密码输入：UI:Passwork。
+- 密码显示/隐藏由控件内部维护。
+- 登录页不得直接使用原生 PasswordBox。

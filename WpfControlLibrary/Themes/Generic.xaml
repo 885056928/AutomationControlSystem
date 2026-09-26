@@ -30,6 +30,7 @@
 
                             <Grid Grid.Column="0" Margin="{TemplateBinding Padding}">
                                 <PasswordBox x:Name="PART_PasswordBox"
+                                             AutomationProperties.Name="密码"
                                              Padding="0"
                                              Background="Transparent"
                                              BorderThickness="0"
@@ -40,6 +41,7 @@
                                              PasswordChar="●"
                                              VerticalContentAlignment="Center" />
                                 <TextBox x:Name="PART_VisibleTextBox"
+                                         AutomationProperties.Name="密码"
                                          Padding="0"
                                          Background="Transparent"
                                          BorderThickness="0"
@@ -140,5 +142,3 @@
     </Style>
 
 </ResourceDictionary>
-
-

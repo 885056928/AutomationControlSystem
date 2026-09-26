@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:behaviors="clr-namespace:Main.Behaviors"
+        xmlns:UI="clr-namespace:WpfControlLibrary.Controls;assembly=WpfControlLibrary"
         xmlns:viewModels="clr-namespace:Main.ViewModels"
         mc:Ignorable="d"
         Title="登录 - 设备控制系统"
@@ -100,10 +100,15 @@
                 <TextBlock Margin="0,18,0,8"
                            Style="{StaticResource FieldLabelStyle}"
                            Text="密码" />
-                <PasswordBox x:Name="PasswordInput"
+                <UI:Passwork x:Name="PasswordInput"
                              AutomationProperties.Name="密码"
-                             behaviors:PasswordBoxAssistant.BoundPassword="{Binding Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource IndustrialPasswordBoxStyle}" />
+                             AccentBrush="{StaticResource AccentBrush}"
+                             Background="{StaticResource SurfaceRaisedBrush}"
+                             BorderBrush="{StaticResource BorderBrush}"
+                             CornerRadius="4"
+                             Foreground="{StaticResource TextPrimaryBrush}"
+                             Password="{Binding Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             Watermark="请输入密码" />
 
                 <TextBlock AutomationProperties.LiveSetting="Assertive"
                            Style="{StaticResource ErrorTextStyle}"
