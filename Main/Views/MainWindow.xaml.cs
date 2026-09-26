@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using Main.Services;
 using Main.ViewModels;
 
 namespace Main.Views;
@@ -9,13 +10,37 @@ public partial class MainWindow : Window
 {
     private const int WmGetMinMaxInfo = 0x0024;
     private const uint MonitorDefaultToNearest = 0x00000002;
+    private readonly IUserService _userService;
     private HwndSource? _windowSource;
 
-    public MainWindow()
+    public MainWindow(IUserService userService)
     {
+        _userService = userService;
         InitializeComponent();
         StateChanged += OnWindowStateChanged;
         SourceInitialized += OnSourceInitialized;
+        DataContextChanged += OnDataContextChanged;
+    }
+
+    private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.OldValue is MainViewModel oldViewModel)
+        {
+            oldViewModel.ReloginRequested -= OnReloginRequested;
+        }
+
+        if (eventArgs.NewValue is MainViewModel newViewModel)
+        {
+            newViewModel.ReloginRequested += OnReloginRequested;
+        }
+    }
+
+    private void OnReloginRequested(object? sender, EventArgs eventArgs)
+    {
+        var loginView = new LoginView(_userService);
+        Application.Current.MainWindow = loginView;
+        loginView.Show();
+        Close();
     }
 
     private void OnMinimizeClick(object sender, RoutedEventArgs eventArgs)
@@ -90,8 +115,11 @@ public partial class MainWindow : Window
     {
         if (DataContext is MainViewModel viewModel)
         {
+            viewModel.ReloginRequested -= OnReloginRequested;
             viewModel.Dispose();
         }
+
+        DataContextChanged -= OnDataContextChanged;
 
         _windowSource?.RemoveHook(WindowMessageHook);
         StateChanged -= OnWindowStateChanged;

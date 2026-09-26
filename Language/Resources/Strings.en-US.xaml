@@ -81,4 +81,5 @@
     <sys:String x:Key="User_ErrorNotFound">User not found.</sys:String>
     <sys:String x:Key="User_ErrorLastUser">At least one user must remain.</sys:String>
     <sys:String x:Key="User_ErrorCannotDeleteSelf">The signed-in user cannot be deleted.</sys:String>
+    <sys:String x:Key="Main_Relogin">Sign in again</sys:String>
 </ResourceDictionary>

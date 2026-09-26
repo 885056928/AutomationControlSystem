@@ -158,6 +158,45 @@
         <DataTemplate x:Key="UserManagementPageTemplate">
             <views:UserManagementView DataContext="{Binding DataContext.UserManagement, RelativeSource={RelativeSource AncestorType=Window}}" />
         </DataTemplate>
+        <Style x:Key="TopBarActionButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+            <Setter Property="Padding" Value="9,0" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontFamily" Value="{DynamicResource BodyFont}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ActionBorder"
+                                Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ActionBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ActionBorder" Property="Background" Value="{DynamicResource BorderBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="ActionBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
     </Window.Resources>
 
     <Grid>
@@ -233,6 +272,27 @@
                         </StackPanel>
                     </Border>
 
+                    <Button x:Name="ReloginButton"
+                            AutomationProperties.Name="{DynamicResource Main_Relogin}"
+                            Command="{Binding ReloginCommand}"
+                            Style="{StaticResource TopBarActionButtonStyle}"
+                            ToolTip="{DynamicResource Main_Relogin}">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Width="14"
+                                  Height="14"
+                                  Data="M8,1 H3 V15 H8 M10,4 L14,8 L10,12 M5,8 H14"
+                                  Fill="Transparent"
+                                  Stroke="{DynamicResource TextSecondaryBrush}"
+                                  StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round"
+                                  StrokeStartLineCap="Round"
+                                  StrokeThickness="1.5"
+                                  Stretch="Uniform" />
+                            <TextBlock Margin="6,0,0,0"
+                                       VerticalAlignment="Center"
+                                       Text="{DynamicResource Main_Relogin}" />
+                        </StackPanel>
+                    </Button>
                     <UI:LanguageSwitcher Margin="0,0,10,0" VerticalAlignment="Center" />
                     <UI:ThemeSwitcher Margin="0,0,10,0" VerticalAlignment="Center" />
 

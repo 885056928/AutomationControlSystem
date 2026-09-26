@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using System.Windows.Threading;
 using Language.Services;
 using Main.Services;
@@ -14,6 +15,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         Username = string.IsNullOrWhiteSpace(username) ? "operator" : username.Trim();
         WelcomeMessage = $"欢迎回来，{Username}";
         UserManagement = new UserManagementViewModel(userService, Username);
+        ReloginCommand = new RelayCommand(_ => ReloginRequested?.Invoke(this, EventArgs.Empty));
 
         MenuItems =
         [
@@ -49,6 +51,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         LanguageManager.LanguageChanged += OnLanguageChanged;
     }
 
+    public event EventHandler? ReloginRequested;
+
     public string Username { get; }
 
     public string WelcomeMessage { get; }
@@ -58,6 +62,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public IReadOnlyList<MenuItemViewModel> MenuItems { get; }
 
     public UserManagementViewModel UserManagement { get; }
+
+    public ICommand ReloginCommand { get; }
 
     public MenuItemViewModel SelectedMenuItem
     {

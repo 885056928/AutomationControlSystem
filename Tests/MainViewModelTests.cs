@@ -15,4 +15,16 @@ public sealed class MainViewModelTests
         Assert.Same(viewModel.MenuItems[0], viewModel.SelectedMenuItem);
         Assert.Contains(viewModel.MenuItems, item => item.TitleKey == "Menu_UserManagement");
     }
+
+    [Fact]
+    public void ReloginCommand_RaisesReloginRequested()
+    {
+        using var viewModel = new MainViewModel("operator", new FakeUserService());
+        var raised = false;
+        viewModel.ReloginRequested += (_, _) => raised = true;
+
+        viewModel.ReloginCommand.Execute(null);
+
+        Assert.True(raised);
+    }
 }

@@ -81,4 +81,5 @@
     <sys:String x:Key="User_ErrorNotFound">用户不存在。</sys:String>
     <sys:String x:Key="User_ErrorLastUser">至少保留一个用户。</sys:String>
     <sys:String x:Key="User_ErrorCannotDeleteSelf">不能删除当前登录用户。</sys:String>
+    <sys:String x:Key="Main_Relogin">重新登录</sys:String>
 </ResourceDictionary>

@@ -27,7 +27,7 @@ public partial class LoginView : Window
 
     private void OnLoginSucceeded(object? sender, LoginSucceededEventArgs eventArgs)
     {
-        var mainWindow = new MainWindow
+        var mainWindow = new MainWindow(_userService)
         {
             DataContext = new MainViewModel(eventArgs.Username, _userService)
         };
