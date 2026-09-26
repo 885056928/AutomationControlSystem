@@ -1,0 +1,53 @@
+# DESIGN.md
+
+## Product context
+- Product: 设备控制系统
+- Surface register: Product / internal operations
+- Primary job: authenticate an operator and enter the control surface
+- Language: Simplified Chinese
+
+## North Star
+工业灰、克制、可靠。界面像控制柜面板，而不是消费级应用：石墨灰分层、冷白文字、低饱和边框，并以设备状态黄作为唯一强调色。
+
+## Palette
+- `canvas`: `#15191C` — application background
+- `surface`: `#20262A` — primary panels and cards
+- `surfaceRaised`: `#293036` — input and elevated control surfaces
+- `border`: `#3B454C` — separators and control outlines
+- `textPrimary`: `#E9EDF0` — headings and primary values
+- `textSecondary`: `#9CA8B0` — labels, hints, and supporting copy
+- `accent`: `#D7A33D` — primary action and status emphasis
+- `danger`: `#E06A64` — validation and failure state
+- `success`: `#62B58C` — online/success state
+
+## Typography
+- Display: Segoe UI Semibold
+- Body: Segoe UI
+- Utility/data: Consolas
+- Chinese fallback: Microsoft YaHei UI
+
+## Layout
+- Login: two-column shell with a brand/status column and a focused credential panel.
+- Main: fixed operational header, restrained status band, and an open workspace.
+- Keep actions vertically aligned, avoid decorative cards, and maintain stable reserved space for validation and busy states.
+
+## Shapes and elevation
+- Radius: 4px for controls, 8px for panels.
+- Elevation: use border and surface contrast; avoid heavy shadows.
+- Signature: a narrow amber control strip paired with compact equipment-status indicators.
+
+## Motion
+- 120–160ms ease-out for focus and hover transitions.
+- No ambient or looping animation.
+
+## Accessibility and interaction
+- Every input has a visible label and keyboard focus treatment.
+- Primary action is invoked with Enter; failures render inline rather than in native dialogs.
+- Text and focus indicators meet WCAG AA contrast targets.
+- Error text is announced through the view's accessible description and is not conveyed by color alone.
+
+## Runtime mapping
+- WPF resources: `Main/Resources/IndustrialTheme.xaml`
+- Login view: `Main/Views/LoginView.xaml`
+- Main view: `Main/Views/MainWindow.xaml`
+- Behavior contract: `UX-CONTRACT.md`

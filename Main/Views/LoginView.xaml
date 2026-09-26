@@ -1,0 +1,127 @@
+<Window x:Class="Main.Views.LoginView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:behaviors="clr-namespace:Main.Behaviors"
+        xmlns:viewModels="clr-namespace:Main.ViewModels"
+        mc:Ignorable="d"
+        Title="登录 - 设备控制系统"
+        Width="1000"
+        Height="620"
+        MinWidth="860"
+        MinHeight="540"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource CanvasBrush}"
+        FontFamily="{StaticResource BodyFont}"
+        FocusManager.FocusedElement="{Binding ElementName=UsernameTextBox}">
+    <Window.DataContext>
+        <viewModels:LoginViewModel />
+    </Window.DataContext>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1.08*" />
+            <ColumnDefinition Width="0.92*" />
+        </Grid.ColumnDefinitions>
+
+        <Grid Grid.Column="0" Margin="56,52,44,52">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <Border Width="6"
+                            Height="38"
+                            VerticalAlignment="Top"
+                            Background="{StaticResource AccentBrush}" />
+                    <StackPanel Margin="14,0,0,0">
+                        <TextBlock Text="AUTOMATION CONTROL"
+                                   FontFamily="{StaticResource MonoFont}"
+                                   FontSize="12"
+                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                        <TextBlock Text="设备控制系统"
+                                   Margin="0,4,0,0"
+                                   FontSize="30"
+                                   FontWeight="SemiBold" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Margin="0,76,18,0">
+                    <TextBlock Text="设备运行状态，尽在掌握。"
+                               FontSize="25"
+                               FontWeight="SemiBold"
+                               TextWrapping="Wrap" />
+                    <TextBlock Margin="0,16,0,0"
+                               FontSize="14"
+                               LineHeight="23"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               Text="登录后进入控制中心，查看设备状态、运行数据与系统告警。"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel HorizontalAlignment="Left"
+                        VerticalAlignment="Bottom"
+                        Orientation="Horizontal">
+                <Ellipse Width="7"
+                         Height="7"
+                         Margin="0,0,9,0"
+                         VerticalAlignment="Center"
+                         Fill="{StaticResource TextSecondaryBrush}"
+                         Opacity="0.7" />
+                <TextBlock FontFamily="{StaticResource MonoFont}"
+                           FontSize="11"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Text="LOCAL NODE · WAITING FOR AUTHENTICATION" />
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Column="1"
+                Background="{StaticResource SurfaceBrush}"
+                BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="1,0,0,0">
+            <StackPanel Width="360"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+                <TextBlock Text="登录控制中心"
+                           FontSize="24"
+                           FontWeight="SemiBold" />
+                <TextBlock Margin="0,8,0,0"
+                           FontSize="13"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Text="请输入操作员账号以继续" />
+
+                <TextBlock Margin="0,28,0,8"
+                           Style="{StaticResource FieldLabelStyle}"
+                           Text="用户名" />
+                <TextBox x:Name="UsernameTextBox"
+                         AutomationProperties.Name="用户名"
+                         Style="{StaticResource IndustrialTextBoxStyle}"
+                         Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" />
+
+                <TextBlock Margin="0,18,0,8"
+                           Style="{StaticResource FieldLabelStyle}"
+                           Text="密码" />
+                <PasswordBox x:Name="PasswordInput"
+                             AutomationProperties.Name="密码"
+                             behaviors:PasswordBoxAssistant.BoundPassword="{Binding Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource IndustrialPasswordBoxStyle}" />
+
+                <TextBlock AutomationProperties.LiveSetting="Assertive"
+                           Style="{StaticResource ErrorTextStyle}"
+                           Text="{Binding ErrorMessage}"
+                           Visibility="{Binding HasError, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+                <Button Margin="0,24,0,0"
+                        AutomationProperties.Name="登录"
+                        Command="{Binding LoginCommand}"
+                        Content="登录"
+                        IsDefault="True"
+                        Style="{StaticResource PrimaryButtonStyle}" />
+
+                <TextBlock Margin="0,16,0,0"
+                           HorizontalAlignment="Center"
+                           Style="{StaticResource HintTextStyle}"
+                           Text="演示环境：admin / 123456" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
