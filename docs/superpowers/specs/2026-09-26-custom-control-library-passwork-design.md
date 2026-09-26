@@ -47,22 +47,24 @@ AutomationControlSystem/
 │   ├── AssemblyInfo.cs
 │   └── WpfControlLibrary.csproj
 ├── Main.Tests/
-├── WpfControlLibrary.Tests/
-│   └── PassworkTests.cs
+│   ├── LoginViewModelTests.cs
+│   ├── MainViewModelTests.cs
+│   ├── PassworkTests.cs
+│   ├── StaTestRunner.cs
 └── AutomationControlSystem.slnx
 ```
 
 ### 3.2 依赖方向
-
 ```text
 Main ───────────────► WpfControlLibrary
 Main.Tests ─────────► Main
-WpfControlLibrary.Tests ──► WpfControlLibrary
+Main.Tests ─────────► WpfControlLibrary
 ```
 
 约束：
 
 - `Main` 可以引用 `WpfControlLibrary`。
+- 所有测试统一放在 `Main.Tests`，不再建立第二个测试项目。
 - `WpfControlLibrary` 不得引用 `Main`。
 - `WpfControlLibrary` 不得直接依赖主项目资源字典。
 - 控件库同时提供可直接使用的默认视觉样式；主项目可以通过控件属性传入工业灰主题资源。

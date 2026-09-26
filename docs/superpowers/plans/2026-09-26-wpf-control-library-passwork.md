@@ -38,13 +38,13 @@
 **Files:**
 - Create: `WpfControlLibrary/WpfControlLibrary.csproj`
 - Create: `WpfControlLibrary/AssemblyInfo.cs`
-- Create: `WpfControlLibrary.Tests/WpfControlLibrary.Tests.csproj`
+- Modify: `Main.Tests/Main.Tests.csproj`
 - Modify: `AutomationControlSystem.slnx`
 - Modify: `Main/Main.csproj`
 
 **Interfaces:**
 - Consumes: 无
-- Produces: 可被 `Main` 和 `WpfControlLibrary.Tests` 引用的 `WpfControlLibrary` 项目；控件命名空间预留为 `WpfControlLibrary.Controls`
+- Produces: 可被 `Main` 和 `Main.Tests` 引用的 `WpfControlLibrary` 项目；控件命名空间预留为 `WpfControlLibrary.Controls`
 
 - [ ] **Step 1: 创建控件库项目文件**
 
@@ -71,9 +71,9 @@ using System.Windows;
     ResourceDictionaryLocation.SourceAssembly)]
 ```
 
-- [ ] **Step 2: 创建测试项目并引用控件库**
+- [ ] **Step 2: 让唯一测试项目引用控件库**
 
-创建 `WpfControlLibrary.Tests/WpfControlLibrary.Tests.csproj`，目标框架为 `net10.0-windows`，启用 `UseWPF`、`Nullable`、`ImplicitUsings`，使用以下测试包版本：`coverlet.collector 6.0.4`、`Microsoft.NET.Test.Sdk 17.14.1`、`xunit 2.9.3`、`xunit.runner.visualstudio 3.1.4`，并添加：
+在 `Main.Tests/Main.Tests.csproj` 中保留现有测试包，并添加：
 
 ```xml
 <ProjectReference Include="..\WpfControlLibrary\WpfControlLibrary.csproj" />
@@ -85,7 +85,6 @@ using System.Windows;
 
 ```xml
 <Project Path="WpfControlLibrary/WpfControlLibrary.csproj" />
-<Project Path="WpfControlLibrary.Tests/WpfControlLibrary.Tests.csproj" />
 ```
 
 在 `Main/Main.csproj` 增加：
@@ -104,12 +103,12 @@ Run:
 dotnet build AutomationControlSystem.slnx
 ```
 
-Expected: 成功生成，`WpfControlLibrary` 和 `WpfControlLibrary.Tests` 均出现在输出中，且首次构建完成 NuGet 还原。
+Expected: 成功生成，`WpfControlLibrary` 和 `Main.Tests` 均出现在输出中，且首次构建完成 NuGet 还原。
 
 - [ ] **Step 5: 提交**
 
 ```bash
-git add AutomationControlSystem.slnx Main/Main.csproj WpfControlLibrary WpfControlLibrary.Tests
+git add AutomationControlSystem.slnx Main/Main.csproj Main.Tests WpfControlLibrary
 git commit -m "chore: scaffold WpfControlLibrary"
 ```
 
@@ -118,8 +117,8 @@ git commit -m "chore: scaffold WpfControlLibrary"
 **Files:**
 - Create: `WpfControlLibrary/Controls/Passwork.cs`
 - Create: `WpfControlLibrary/Themes/Generic.xaml`
-- Create: `WpfControlLibrary.Tests/StaTestRunner.cs`
-- Create: `WpfControlLibrary.Tests/PassworkTests.cs`
+- Create: `Main.Tests/StaTestRunner.cs`
+- Create: `Main.Tests/PassworkTests.cs`
 
 **Interfaces:**
 - Consumes: `WpfControlLibrary` 项目骨架
@@ -219,7 +218,7 @@ public async Task PasswordChanged_FiresOnceForEachNewValue()
 Run:
 
 ```powershell
-dotnet test WpfControlLibrary.Tests/WpfControlLibrary.Tests.csproj --no-restore
+dotnet test Main.Tests/Main.Tests.csproj --no-restore
 ```
 
 Expected: 编译失败，错误为找不到类型 `Passwork`。该失败证明测试覆盖了尚未实现的控件。
@@ -300,7 +299,7 @@ DefaultStyleKeyProperty.OverrideMetadata(
 Run:
 
 ```powershell
-dotnet test WpfControlLibrary.Tests/WpfControlLibrary.Tests.csproj --no-restore
+dotnet test Main.Tests/Main.Tests.csproj --no-restore
 ```
 
 Expected: PASS，4 个测试全部通过。
@@ -318,7 +317,7 @@ Expected: 成功生成，`0` 个警告、`0` 个错误。
 - [ ] **Step 7: 提交**
 
 ```bash
-git add WpfControlLibrary WpfControlLibrary.Tests
+git add WpfControlLibrary Main.Tests
 git commit -m "feat: add Passwork custom control"
 ```
 
@@ -434,7 +433,7 @@ git commit -m "refactor: use Passwork in login view"
 
 **Files:**
 - Modify: 无新增业务文件
-- Verify: `AutomationControlSystem.slnx`、`Main`、`WpfControlLibrary`、`WpfControlLibrary.Tests`
+- Verify: `AutomationControlSystem.slnx`、`Main`、`WpfControlLibrary`、`Main.Tests`
 
 **Interfaces:**
 - Consumes: Task 1 至 Task 3 的全部实现
@@ -479,4 +478,5 @@ git push origin main
 ```
 
 Expected: `main` 成功更新到远程仓库。
+
 

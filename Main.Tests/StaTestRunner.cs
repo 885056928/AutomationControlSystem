@@ -1,7 +1,7 @@
 using System.Runtime.ExceptionServices;
 using System.Threading;
 
-namespace WpfControlLibrary.Tests;
+namespace Main.Tests;
 
 internal static class StaTestRunner
 {
@@ -28,3 +28,4 @@ internal static class StaTestRunner
         return completion.Task;
     }
 }
+

@@ -4,7 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using WpfControlLibrary.Controls;
 
-namespace WpfControlLibrary.Tests;
+namespace Main.Tests;
 
 public sealed class PassworkTests
 {
@@ -99,3 +99,4 @@ public sealed class PassworkTests
         return (Style)resources[typeof(Passwork)];
     }
 }
+

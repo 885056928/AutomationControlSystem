@@ -2,5 +2,4 @@
   <Project Path="Main/Main.csproj" />
   <Project Path="Main.Tests/Main.Tests.csproj" />
   <Project Path="WpfControlLibrary/WpfControlLibrary.csproj" />
-  <Project Path="WpfControlLibrary.Tests/WpfControlLibrary.Tests.csproj" />
 </Solution>
