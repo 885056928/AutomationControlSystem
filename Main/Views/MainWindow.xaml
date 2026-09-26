@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:UI="clr-namespace:WpfControlLibrary.Controls;assembly=WpfControlLibrary"
         mc:Ignorable="d"
         Title="{DynamicResource App_Title}"
@@ -11,30 +12,87 @@
         MinWidth="900"
         MinHeight="600"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource CanvasBrush}"
+        WindowState="Maximized"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        Background="{DynamicResource CanvasBrush}"
         FontFamily="{StaticResource BodyFont}">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="64"
+                            ResizeBorderThickness="6"
+                            GlassFrameThickness="0"
+                            CornerRadius="0"
+                            UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <Style x:Key="WindowButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="46" />
+            <Setter Property="Height" Value="62" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ButtonChrome"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="Transparent"
+                                BorderThickness="0,0,0,1">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ButtonChrome" Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ButtonChrome" Property="Background" Value="{DynamicResource BorderBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="64" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="32" />
+            <RowDefinition Height="36" />
         </Grid.RowDefinitions>
 
         <Border Grid.Row="0"
-                Background="{StaticResource SurfaceBrush}"
-                BorderBrush="{StaticResource BorderBrush}"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid Margin="28,0">
+            <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Width="5"
-                            Height="28"
-                            Background="{StaticResource AccentBrush}" />
-                    <TextBlock Margin="13,0,0,0"
+                <StackPanel Margin="28,0"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center">
+                    <Border Width="34"
+                            Height="34"
+                            Background="{DynamicResource SurfaceRaisedBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4">
+                        <Viewbox Width="22" Height="22">
+                            <Path Data="M3,3 H17 V17 H3 Z M5,5 H15 V15 H5 Z M7,7 H13 V9 H7 Z M7,11 H11 V13 H7 Z"
+                                  Fill="{DynamicResource AccentBrush}"
+                                  Stretch="Uniform" />
+                        </Viewbox>
+                    </Border>
+                    <TextBlock Margin="14,0,0,0"
                                VerticalAlignment="Center"
                                FontSize="20"
                                FontWeight="SemiBold"
@@ -43,26 +101,86 @@
                                VerticalAlignment="Center"
                                FontFamily="{StaticResource MonoFont}"
                                FontSize="11"
-                               Foreground="{StaticResource TextSecondaryBrush}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
                                Text="{DynamicResource Main_ControlCenter}" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="1"
+                            Margin="0,0,0,0"
                             Orientation="Horizontal"
-                            VerticalAlignment="Center">
-                    <UI:LanguageSwitcher Margin="0,0,18,0" VerticalAlignment="Center" />
-                    <Ellipse Width="7"
-                             Height="7"
-                             Margin="0,0,9,0"
-                             Fill="{StaticResource SuccessBrush}" />
-                    <TextBlock VerticalAlignment="Center"
-                               FontSize="12"
-                               Foreground="{StaticResource TextSecondaryBrush}"
-                               Text="{DynamicResource Main_WelcomePrefix}" />
-                    <TextBlock VerticalAlignment="Center"
-                               FontSize="12"
-                               Foreground="{StaticResource TextSecondaryBrush}"
-                               Text="{Binding Username}" />
+                            VerticalAlignment="Center"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Border Margin="0,0,14,0"
+                            Padding="10,5"
+                            Background="{DynamicResource SurfaceRaisedBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="7"
+                                     Height="7"
+                                     Margin="0,0,8,0"
+                                     VerticalAlignment="Center"
+                                     Fill="{DynamicResource SuccessBrush}" />
+                            <TextBlock VerticalAlignment="Center"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Text="{DynamicResource Main_LoginStatusPrefix}" />
+                            <TextBlock VerticalAlignment="Center"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       Text="{Binding Username}" />
+                        </StackPanel>
+                    </Border>
+
+                    <UI:LanguageSwitcher Margin="0,0,10,0" VerticalAlignment="Center" />
+                    <UI:ThemeSwitcher Margin="0,0,10,0" VerticalAlignment="Center" />
+
+                    <Button x:Name="MinimizeButton"
+                            AutomationProperties.Name="{DynamicResource Window_Minimize}"
+                            Click="OnMinimizeClick"
+                            Style="{StaticResource WindowButtonStyle}"
+                            ToolTip="{DynamicResource Window_Minimize}">
+                        <Path Width="12"
+                              Height="12"
+                              Data="M1,6 H11"
+                              Stroke="{DynamicResource TextSecondaryBrush}"
+                              StrokeThickness="1.4"
+                              Stretch="Uniform" />
+                    </Button>
+                    <Button x:Name="MaximizeButton"
+                            AutomationProperties.Name="{DynamicResource Window_Maximize}"
+                            Click="OnMaximizeClick"
+                            Style="{StaticResource WindowButtonStyle}"
+                            ToolTip="{DynamicResource Window_Maximize}">
+                        <Grid Width="12" Height="12">
+                            <Path x:Name="MaximizeIcon"
+                                  Data="M1,1 H11 V11 H1 Z"
+                                  Fill="Transparent"
+                                  Stroke="{DynamicResource TextSecondaryBrush}"
+                                  StrokeThickness="1.2"
+                                  Stretch="Uniform" />
+                            <Path x:Name="RestoreIcon"
+                                  Data="M3,1 H11 V9 M1,3 H9 V11 H1 Z"
+                                  Fill="Transparent"
+                                  Stroke="{DynamicResource TextSecondaryBrush}"
+                                  StrokeThickness="1.2"
+                                  Stretch="Uniform"
+                                  Visibility="Collapsed" />
+                        </Grid>
+                    </Button>
+                    <Button x:Name="CloseButton"
+                            AutomationProperties.Name="{DynamicResource Window_Close}"
+                            Click="OnCloseClick"
+                            Style="{StaticResource WindowButtonStyle}"
+                            ToolTip="{DynamicResource Window_Close}">
+                        <Path Width="12"
+                              Height="12"
+                              Data="M1,1 L11,11 M11,1 L1,11"
+                              Stroke="{DynamicResource TextSecondaryBrush}"
+                              StrokeThickness="1.4"
+                              Stretch="Uniform" />
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>
@@ -76,7 +194,7 @@
             <StackPanel>
                 <TextBlock FontSize="12"
                            FontWeight="SemiBold"
-                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
                            Text="{DynamicResource Main_Workspace}" />
                 <TextBlock Margin="0,7,0,0"
                            FontSize="25"
@@ -86,18 +204,18 @@
 
             <Border Grid.Row="1"
                     Margin="0,24,0,0"
-                    Style="{StaticResource PanelBorderStyle}">
+                    Style="{DynamicResource PanelBorderStyle}">
                 <StackPanel HorizontalAlignment="Center"
                             VerticalAlignment="Center">
                     <Border Width="54"
                             Height="54"
-                            Background="{StaticResource SurfaceRaisedBrush}"
-                            BorderBrush="{StaticResource BorderBrush}"
+                            Background="{DynamicResource SurfaceRaisedBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
                             BorderThickness="1"
                             CornerRadius="27">
                         <Ellipse Width="10"
                                  Height="10"
-                                 Fill="{StaticResource SuccessBrush}" />
+                                 Fill="{DynamicResource SuccessBrush}" />
                     </Border>
                     <TextBlock Margin="0,20,0,0"
                                HorizontalAlignment="Center"
@@ -107,32 +225,32 @@
                     <TextBlock Margin="0,9,0,0"
                                HorizontalAlignment="Center"
                                FontSize="13"
-                               Foreground="{StaticResource TextSecondaryBrush}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
                                Text="{DynamicResource Main_ReadyBody}" />
                     <TextBlock Margin="0,24,0,0"
                                HorizontalAlignment="Center"
-                               Style="{StaticResource HintTextStyle}"
+                               Style="{DynamicResource HintTextStyle}"
                                Text="{DynamicResource Main_ReadyHint}" />
                 </StackPanel>
             </Border>
         </Grid>
 
         <Border Grid.Row="2"
-                Background="{StaticResource SurfaceBrush}"
-                BorderBrush="{StaticResource BorderBrush}"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,1,0,0">
             <Grid Margin="28,0">
                 <TextBlock VerticalAlignment="Center"
                            FontFamily="{StaticResource MonoFont}"
                            FontSize="10"
-                           Foreground="{StaticResource TextSecondaryBrush}"
-                           Text="{DynamicResource Main_LocalMode}" />
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           Text="{DynamicResource Main_Version}" />
                 <TextBlock HorizontalAlignment="Right"
                            VerticalAlignment="Center"
                            FontFamily="{StaticResource MonoFont}"
                            FontSize="10"
-                           Foreground="{StaticResource TextSecondaryBrush}"
-                           Text="{DynamicResource Main_Version}" />
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           Text="{Binding CurrentTime}" />
             </Grid>
         </Border>
     </Grid>

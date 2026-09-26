@@ -53,4 +53,5 @@
 - 特殊控件统一来源：`WpfControlLibrary`
 - 密码输入控件：`WpfControlLibrary.Controls.Passwork`
 - 多语言资源：`Language/Resources/Strings.zh-CN.xaml`、`Language/Resources/Strings.en-US.xaml`
+- 主题资源：`Main/Resources/IndustrialTheme.xaml`、`Main/Resources/IndustrialLightTheme.xaml`
 - Behavior contract: `UX-CONTRACT.md`

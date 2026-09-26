@@ -27,4 +27,9 @@
     <sys:String x:Key="Main_LocalMode">LOCAL CONTROL MODE</sys:String>
     <sys:String x:Key="Main_Version">VERSION 1.0.0</sys:String>
     <sys:String x:Key="Main_WelcomePrefix">Welcome back, </sys:String>
+    <sys:String x:Key="Main_LoginStatusPrefix">Signed in: </sys:String>
+    <sys:String x:Key="Main_ToggleTheme">Toggle theme</sys:String>
+    <sys:String x:Key="Window_Minimize">Minimize</sys:String>
+    <sys:String x:Key="Window_Maximize">Maximize/Restore</sys:String>
+    <sys:String x:Key="Window_Close">Close</sys:String>
 </ResourceDictionary>

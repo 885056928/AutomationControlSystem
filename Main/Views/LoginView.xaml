@@ -12,7 +12,7 @@
         MinWidth="860"
         MinHeight="540"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource CanvasBrush}"
+        Background="{DynamicResource CanvasBrush}"
         FontFamily="{StaticResource BodyFont}"
         FocusManager.FocusedElement="{Binding ElementName=UsernameTextBox}">
     <Window.DataContext>
@@ -31,12 +31,12 @@
                     <Border Width="6"
                             Height="38"
                             VerticalAlignment="Top"
-                            Background="{StaticResource AccentBrush}" />
+                            Background="{DynamicResource AccentBrush}" />
                     <StackPanel Margin="14,0,0,0">
                         <TextBlock Text="{DynamicResource Login_BrandCode}"
                                    FontFamily="{StaticResource MonoFont}"
                                    FontSize="12"
-                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
                         <TextBlock Text="{DynamicResource App_Title}"
                                    Margin="0,4,0,0"
                                    FontSize="30"
@@ -52,7 +52,7 @@
                     <TextBlock Margin="0,16,0,0"
                                FontSize="14"
                                LineHeight="23"
-                               Foreground="{StaticResource TextSecondaryBrush}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
                                Text="{DynamicResource Login_HeroBody}"
                                TextWrapping="Wrap" />
                 </StackPanel>
@@ -65,18 +65,18 @@
                          Height="7"
                          Margin="0,0,9,0"
                          VerticalAlignment="Center"
-                         Fill="{StaticResource TextSecondaryBrush}"
+                         Fill="{DynamicResource TextSecondaryBrush}"
                          Opacity="0.7" />
                 <TextBlock FontFamily="{StaticResource MonoFont}"
                            FontSize="11"
-                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
                            Text="{DynamicResource Login_LocalNode}" />
             </StackPanel>
         </Grid>
 
         <Border Grid.Column="1"
-                Background="{StaticResource SurfaceBrush}"
-                BorderBrush="{StaticResource BorderBrush}"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1,0,0,0">
             <StackPanel Width="360"
                         HorizontalAlignment="Center"
@@ -88,32 +88,32 @@
                            FontWeight="SemiBold" />
                 <TextBlock Margin="0,8,0,0"
                            FontSize="13"
-                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
                            Text="{DynamicResource Login_Subtitle}" />
 
                 <TextBlock Margin="0,28,0,8"
-                           Style="{StaticResource FieldLabelStyle}"
+                           Style="{DynamicResource FieldLabelStyle}"
                            Text="{DynamicResource Login_UsernameLabel}" />
                 <TextBox x:Name="UsernameTextBox"
                          AutomationProperties.Name="{DynamicResource Login_UsernameLabel}"
-                         Style="{StaticResource IndustrialTextBoxStyle}"
+                         Style="{DynamicResource IndustrialTextBoxStyle}"
                          Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" />
 
                 <TextBlock Margin="0,18,0,8"
-                           Style="{StaticResource FieldLabelStyle}"
+                           Style="{DynamicResource FieldLabelStyle}"
                            Text="{DynamicResource Login_PasswordLabel}" />
                 <UI:Passwork x:Name="PasswordInput"
                              AutomationProperties.Name="{DynamicResource Login_PasswordLabel}"
-                             AccentBrush="{StaticResource AccentBrush}"
-                             Background="{StaticResource SurfaceRaisedBrush}"
-                             BorderBrush="{StaticResource BorderBrush}"
+                             AccentBrush="{DynamicResource AccentBrush}"
+                             Background="{DynamicResource SurfaceRaisedBrush}"
+                             BorderBrush="{DynamicResource BorderBrush}"
                              CornerRadius="4"
-                             Foreground="{StaticResource TextPrimaryBrush}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
                              Password="{Binding Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                              Watermark="{DynamicResource Login_PasswordWatermark}" />
 
                 <TextBlock AutomationProperties.LiveSetting="Assertive"
-                           Style="{StaticResource ErrorTextStyle}"
+                           Style="{DynamicResource ErrorTextStyle}"
                            Text="{Binding ErrorMessage}"
                            Visibility="{Binding HasError, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
@@ -122,11 +122,11 @@
                         Command="{Binding LoginCommand}"
                         Content="{DynamicResource Login_Button}"
                         IsDefault="True"
-                        Style="{StaticResource PrimaryButtonStyle}" />
+                        Style="{DynamicResource PrimaryButtonStyle}" />
 
                 <TextBlock Margin="0,16,0,0"
                            HorizontalAlignment="Center"
-                           Style="{StaticResource HintTextStyle}"
+                           Style="{DynamicResource HintTextStyle}"
                            Text="{DynamicResource Login_DemoHint}" />
             </StackPanel>
         </Border>

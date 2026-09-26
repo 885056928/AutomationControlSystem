@@ -25,6 +25,11 @@
     <sys:String x:Key="Main_ReadyBody">登录成功，设备控制工作区已加载。</sys:String>
     <sys:String x:Key="Main_ReadyHint">后续设备状态、运行数据与告警内容可在此区域接入。</sys:String>
     <sys:String x:Key="Main_LocalMode">LOCAL CONTROL MODE</sys:String>
-    <sys:String x:Key="Main_Version">VERSION 1.0.0</sys:String>
+    <sys:String x:Key="Main_Version">版本 1.0.0</sys:String>
     <sys:String x:Key="Main_WelcomePrefix">欢迎回来，</sys:String>
+    <sys:String x:Key="Main_LoginStatusPrefix">已登录：</sys:String>
+    <sys:String x:Key="Main_ToggleTheme">切换主题</sys:String>
+    <sys:String x:Key="Window_Minimize">最小化</sys:String>
+    <sys:String x:Key="Window_Maximize">最大化/还原</sys:String>
+    <sys:String x:Key="Window_Close">关闭</sys:String>
 </ResourceDictionary>
