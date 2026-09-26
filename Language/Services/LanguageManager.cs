@@ -27,9 +27,9 @@ public static class LanguageManager
 
     public static event EventHandler? LanguageChanged;
 
-    public static void Initialize()
+    public static void Initialize(string cultureName = Chinese)
     {
-        SetLanguage(Chinese);
+        SetLanguage(cultureName);
     }
 
     public static void SetLanguage(string cultureName)
