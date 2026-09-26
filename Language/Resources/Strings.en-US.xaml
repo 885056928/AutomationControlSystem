@@ -32,4 +32,26 @@
     <sys:String x:Key="Window_Minimize">Minimize</sys:String>
     <sys:String x:Key="Window_Maximize">Maximize/Restore</sys:String>
     <sys:String x:Key="Window_Close">Close</sys:String>
+    <sys:String x:Key="Menu_Header">Menu</sys:String>
+    <sys:String x:Key="Menu_Overview">Overview</sys:String>
+    <sys:String x:Key="Menu_OverviewDescription">View equipment status and key data.</sys:String>
+    <sys:String x:Key="Menu_Equipment">Equipment</sys:String>
+    <sys:String x:Key="Menu_EquipmentDescription">Manage devices and operating configuration.</sys:String>
+    <sys:String x:Key="Menu_Alarms">Alarms</sys:String>
+    <sys:String x:Key="Menu_AlarmsDescription">View live alarms and handling history.</sys:String>
+    <sys:String x:Key="Menu_Settings">Settings</sys:String>
+    <sys:String x:Key="Menu_SettingsDescription">Adjust system parameters and options.</sys:String>
+    <sys:String x:Key="Page_ContainerPlaceholder">Page container</sys:String>
+    <sys:String x:Key="Page_ContainerHint">The selected menu page will load here.</sys:String>
+    <sys:String x:Key="Right_SpecialFunctions">Special functions</sys:String>
+    <sys:String x:Key="Right_Start">Start</sys:String>
+    <sys:String x:Key="Right_Stop">Stop</sys:String>
+    <sys:String x:Key="Right_Reset">Reset</sys:String>
+    <sys:String x:Key="Right_EmergencyStop">Emergency stop</sys:String>
+    <sys:String x:Key="Right_SpecialParameters">Special parameters</sys:String>
+    <sys:String x:Key="Right_DeviceStatus">Device status</sys:String>
+    <sys:String x:Key="Right_ConnectionStatus">Connection</sys:String>
+    <sys:String x:Key="Right_CurrentOperator">Current operator</sys:String>
+    <sys:String x:Key="Right_Online">Online</sys:String>
+    <sys:String x:Key="Right_Normal">Normal</sys:String>
 </ResourceDictionary>

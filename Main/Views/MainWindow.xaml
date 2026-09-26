@@ -58,6 +58,81 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="MenuItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="ItemBorder"
+                                Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="Transparent"
+                                BorderThickness="1,0,0,0"
+                                CornerRadius="4">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SpecialActionButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Margin" Value="0,0,8,8" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ActionBorder"
+                                Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ActionBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ActionBorder" Property="Background" Value="{DynamicResource BorderBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="ActionBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid>
@@ -185,53 +260,164 @@
             </Grid>
         </Border>
 
-        <Grid Grid.Row="1" Margin="28">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
+        <Grid Grid.Row="1" Margin="24">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="280" />
+            </Grid.ColumnDefinitions>
 
-            <StackPanel>
-                <TextBlock FontSize="12"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           Text="{DynamicResource Main_Workspace}" />
-                <TextBlock Margin="0,7,0,0"
-                           FontSize="25"
-                           FontWeight="SemiBold"
-                           Text="{DynamicResource Main_PanelTitle}" />
-            </StackPanel>
+            <Border Grid.Column="0" Style="{DynamicResource PanelBorderStyle}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top"
+                               Margin="16,16,16,10"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Text="{DynamicResource Menu_Header}" />
+                    <ListBox Margin="8,0,8,8"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             ItemContainerStyle="{StaticResource MenuItemStyle}"
+                             ItemsSource="{Binding MenuItems}"
+                             SelectedItem="{Binding SelectedMenuItem}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="26" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Path Width="16"
+                                          Height="16"
+                                          VerticalAlignment="Center"
+                                          Data="{Binding IconData}"
+                                          Fill="{DynamicResource TextSecondaryBrush}"
+                                          Stretch="Uniform" />
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock FontSize="13"
+                                                   FontWeight="SemiBold"
+                                                   Text="{Binding Title}" />
+                                        <TextBlock Margin="0,3,0,0"
+                                                   FontSize="10"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   Text="{Binding Description}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
 
-            <Border Grid.Row="1"
-                    Margin="0,24,0,0"
-                    Style="{DynamicResource PanelBorderStyle}">
-                <StackPanel HorizontalAlignment="Center"
-                            VerticalAlignment="Center">
-                    <Border Width="54"
-                            Height="54"
+            <Border Grid.Column="2" Style="{DynamicResource PanelBorderStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Margin="20,18,20,0">
+                        <TextBlock FontSize="22"
+                                   FontWeight="SemiBold"
+                                   Text="{Binding SelectedMenuItem.Title}" />
+                        <TextBlock Margin="0,7,0,0"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Text="{Binding SelectedMenuItem.Description}" />
+                    </StackPanel>
+                    <Border Grid.Row="1"
+                            Margin="20,18,20,20"
                             Background="{DynamicResource SurfaceRaisedBrush}"
                             BorderBrush="{DynamicResource BorderBrush}"
                             BorderThickness="1"
-                            CornerRadius="27">
-                        <Ellipse Width="10"
-                                 Height="10"
-                                 Fill="{DynamicResource SuccessBrush}" />
+                            CornerRadius="6">
+                        <StackPanel HorizontalAlignment="Center"
+                                    VerticalAlignment="Center">
+                            <TextBlock HorizontalAlignment="Center"
+                                       FontSize="18"
+                                       FontWeight="SemiBold"
+                                       Text="{DynamicResource Page_ContainerPlaceholder}" />
+                            <TextBlock Margin="0,8,0,0"
+                                       HorizontalAlignment="Center"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Text="{DynamicResource Page_ContainerHint}" />
+                        </StackPanel>
                     </Border>
-                    <TextBlock Margin="0,20,0,0"
-                               HorizontalAlignment="Center"
-                               FontSize="20"
-                               FontWeight="SemiBold"
-                               Text="{DynamicResource Main_ReadyTitle}" />
-                    <TextBlock Margin="0,9,0,0"
-                               HorizontalAlignment="Center"
-                               FontSize="13"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               Text="{DynamicResource Main_ReadyBody}" />
-                    <TextBlock Margin="0,24,0,0"
-                               HorizontalAlignment="Center"
-                               Style="{DynamicResource HintTextStyle}"
-                               Text="{DynamicResource Main_ReadyHint}" />
-                </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="4" Style="{DynamicResource PanelBorderStyle}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="18">
+                        <TextBlock FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Text="{DynamicResource Right_SpecialFunctions}" />
+                        <WrapPanel Margin="0,12,0,0">
+                            <Button Content="{DynamicResource Right_Start}"
+                                    Style="{StaticResource SpecialActionButtonStyle}" />
+                            <Button Content="{DynamicResource Right_Stop}"
+                                    Style="{StaticResource SpecialActionButtonStyle}" />
+                            <Button Content="{DynamicResource Right_Reset}"
+                                    Style="{StaticResource SpecialActionButtonStyle}" />
+                            <Button Content="{DynamicResource Right_EmergencyStop}"
+                                    Foreground="{DynamicResource DangerBrush}"
+                                    Style="{StaticResource SpecialActionButtonStyle}" />
+                        </WrapPanel>
+
+                        <Separator Margin="0,14,0,0" Background="{DynamicResource BorderBrush}" />
+
+                        <TextBlock Margin="0,14,0,0"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Text="{DynamicResource Right_SpecialParameters}" />
+                        <Grid Margin="0,12,0,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Text="{DynamicResource Right_DeviceStatus}" />
+                            <TextBlock Grid.Column="1"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource SuccessBrush}"
+                                       Text="{DynamicResource Right_Online}" />
+                            <TextBlock Grid.Row="1"
+                                       Margin="0,10,0,0"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Text="{DynamicResource Right_ConnectionStatus}" />
+                            <TextBlock Grid.Row="1"
+                                       Grid.Column="1"
+                                       Margin="0,10,0,0"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource SuccessBrush}"
+                                       Text="{DynamicResource Right_Normal}" />
+                            <TextBlock Grid.Row="2"
+                                       Margin="0,10,0,0"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Text="{DynamicResource Right_CurrentOperator}" />
+                            <TextBlock Grid.Row="2"
+                                       Grid.Column="1"
+                                       Margin="0,10,0,0"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       Text="{Binding Username}" />
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
             </Border>
         </Grid>
 

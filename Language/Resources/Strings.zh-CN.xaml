@@ -32,4 +32,26 @@
     <sys:String x:Key="Window_Minimize">最小化</sys:String>
     <sys:String x:Key="Window_Maximize">最大化/还原</sys:String>
     <sys:String x:Key="Window_Close">关闭</sys:String>
+    <sys:String x:Key="Menu_Header">菜单</sys:String>
+    <sys:String x:Key="Menu_Overview">运行总览</sys:String>
+    <sys:String x:Key="Menu_OverviewDescription">查看设备运行状态和关键数据。</sys:String>
+    <sys:String x:Key="Menu_Equipment">设备管理</sys:String>
+    <sys:String x:Key="Menu_EquipmentDescription">维护设备列表和运行配置。</sys:String>
+    <sys:String x:Key="Menu_Alarms">报警中心</sys:String>
+    <sys:String x:Key="Menu_AlarmsDescription">查看实时报警和处理记录。</sys:String>
+    <sys:String x:Key="Menu_Settings">系统设置</sys:String>
+    <sys:String x:Key="Menu_SettingsDescription">调整系统参数和操作选项。</sys:String>
+    <sys:String x:Key="Page_ContainerPlaceholder">页面容器</sys:String>
+    <sys:String x:Key="Page_ContainerHint">菜单页面将在此处加载。</sys:String>
+    <sys:String x:Key="Right_SpecialFunctions">特殊功能</sys:String>
+    <sys:String x:Key="Right_Start">启动</sys:String>
+    <sys:String x:Key="Right_Stop">停止</sys:String>
+    <sys:String x:Key="Right_Reset">复位</sys:String>
+    <sys:String x:Key="Right_EmergencyStop">急停</sys:String>
+    <sys:String x:Key="Right_SpecialParameters">特殊参数</sys:String>
+    <sys:String x:Key="Right_DeviceStatus">设备状态</sys:String>
+    <sys:String x:Key="Right_ConnectionStatus">连接状态</sys:String>
+    <sys:String x:Key="Right_CurrentOperator">当前操作员</sys:String>
+    <sys:String x:Key="Right_Online">在线</sys:String>
+    <sys:String x:Key="Right_Normal">正常</sys:String>
 </ResourceDictionary>
