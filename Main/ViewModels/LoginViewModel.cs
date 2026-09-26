@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using Language.Services;
 using Main.Services;
 
 namespace Main.ViewModels;
@@ -70,14 +71,14 @@ public sealed class LoginViewModel : ObservableObject
 
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(Password))
         {
-            ErrorMessage = "请输入用户名和密码。";
+            ErrorMessage = LanguageManager.GetString("Login_ErrorRequired");
             return;
         }
 
         if (!_authenticationService.Authenticate(username, Password))
         {
             Password = string.Empty;
-            ErrorMessage = "用户名或密码不正确。";
+            ErrorMessage = LanguageManager.GetString("Login_ErrorInvalid");
             return;
         }
 

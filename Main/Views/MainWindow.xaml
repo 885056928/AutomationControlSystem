@@ -3,8 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:UI="clr-namespace:WpfControlLibrary.Controls;assembly=WpfControlLibrary"
         mc:Ignorable="d"
-        Title="设备控制系统"
+        Title="{DynamicResource App_Title}"
         Width="1120"
         Height="720"
         MinWidth="900"
@@ -37,18 +38,19 @@
                                VerticalAlignment="Center"
                                FontSize="20"
                                FontWeight="SemiBold"
-                               Text="设备控制系统" />
+                               Text="{DynamicResource App_Title}" />
                     <TextBlock Margin="16,2,0,0"
                                VerticalAlignment="Center"
                                FontFamily="{StaticResource MonoFont}"
                                FontSize="11"
                                Foreground="{StaticResource TextSecondaryBrush}"
-                               Text="CONTROL CENTER" />
+                               Text="{DynamicResource Main_ControlCenter}" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="1"
                             Orientation="Horizontal"
                             VerticalAlignment="Center">
+                    <UI:LanguageSwitcher Margin="0,0,18,0" VerticalAlignment="Center" />
                     <Ellipse Width="7"
                              Height="7"
                              Margin="0,0,9,0"
@@ -56,7 +58,11 @@
                     <TextBlock VerticalAlignment="Center"
                                FontSize="12"
                                Foreground="{StaticResource TextSecondaryBrush}"
-                               Text="{Binding WelcomeMessage}" />
+                               Text="{DynamicResource Main_WelcomePrefix}" />
+                    <TextBlock VerticalAlignment="Center"
+                               FontSize="12"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               Text="{Binding Username}" />
                 </StackPanel>
             </Grid>
         </Border>
@@ -71,11 +77,11 @@
                 <TextBlock FontSize="12"
                            FontWeight="SemiBold"
                            Foreground="{StaticResource TextSecondaryBrush}"
-                           Text="运行工作区" />
+                           Text="{DynamicResource Main_Workspace}" />
                 <TextBlock Margin="0,7,0,0"
                            FontSize="25"
                            FontWeight="SemiBold"
-                           Text="主控制面板" />
+                           Text="{DynamicResource Main_PanelTitle}" />
             </StackPanel>
 
             <Border Grid.Row="1"
@@ -97,16 +103,16 @@
                                HorizontalAlignment="Center"
                                FontSize="20"
                                FontWeight="SemiBold"
-                               Text="系统已就绪" />
+                               Text="{DynamicResource Main_ReadyTitle}" />
                     <TextBlock Margin="0,9,0,0"
                                HorizontalAlignment="Center"
                                FontSize="13"
                                Foreground="{StaticResource TextSecondaryBrush}"
-                               Text="登录成功，设备控制工作区已加载。" />
+                               Text="{DynamicResource Main_ReadyBody}" />
                     <TextBlock Margin="0,24,0,0"
                                HorizontalAlignment="Center"
                                Style="{StaticResource HintTextStyle}"
-                               Text="后续设备状态、运行数据与告警内容可在此区域接入。" />
+                               Text="{DynamicResource Main_ReadyHint}" />
                 </StackPanel>
             </Border>
         </Grid>
@@ -120,13 +126,13 @@
                            FontFamily="{StaticResource MonoFont}"
                            FontSize="10"
                            Foreground="{StaticResource TextSecondaryBrush}"
-                           Text="LOCAL CONTROL MODE" />
+                           Text="{DynamicResource Main_LocalMode}" />
                 <TextBlock HorizontalAlignment="Right"
                            VerticalAlignment="Center"
                            FontFamily="{StaticResource MonoFont}"
                            FontSize="10"
                            Foreground="{StaticResource TextSecondaryBrush}"
-                           Text="VERSION 1.0.0" />
+                           Text="{DynamicResource Main_Version}" />
             </Grid>
         </Border>
     </Grid>

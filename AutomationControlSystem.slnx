@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="Common/Common.csproj" />
+  <Project Path="Language/Language.csproj" />
   <Project Path="Main/Main.csproj" />
   <Project Path="Tests/Tests.csproj" />
   <Project Path="WpfControlLibrary/WpfControlLibrary.csproj" />

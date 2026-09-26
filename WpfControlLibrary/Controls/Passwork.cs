@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Language.Services;
 
 namespace WpfControlLibrary.Controls;
 
@@ -76,6 +77,7 @@ public sealed class Passwork : Control
     public Passwork()
     {
         Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
     }
 
     public string Password
@@ -163,8 +165,19 @@ public sealed class Passwork : Control
 
     private void OnLoaded(object sender, RoutedEventArgs eventArgs)
     {
+        LanguageManager.LanguageChanged += OnLanguageChanged;
         SynchronizeInputs();
         UpdateInputVisibility();
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs eventArgs)
+    {
+        LanguageManager.LanguageChanged -= OnLanguageChanged;
+    }
+
+    private void OnLanguageChanged(object? sender, EventArgs eventArgs)
+    {
+        UpdateToggleAccessibilityName();
     }
 
     private void OnPasswordBoxPasswordChanged(object sender, RoutedEventArgs eventArgs)
@@ -235,8 +248,22 @@ public sealed class Passwork : Control
         if (_visibilityToggle is not null)
         {
             _visibilityToggle.IsChecked = IsPasswordVisible;
-            AutomationProperties.SetName(_visibilityToggle, IsPasswordVisible ? "隐藏密码" : "显示密码");
+            UpdateToggleAccessibilityName();
         }
+    }
+
+    private void UpdateToggleAccessibilityName()
+    {
+        if (_visibilityToggle is null)
+        {
+            return;
+        }
+
+        AutomationProperties.SetName(
+            _visibilityToggle,
+            IsPasswordVisible
+                ? LanguageManager.GetString("Login_HidePassword")
+                : LanguageManager.GetString("Login_ShowPassword"));
     }
 
     private void FocusActiveInput()

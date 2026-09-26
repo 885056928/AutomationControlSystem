@@ -35,3 +35,10 @@ Login and application entry only.
 - 密码输入：UI:Passwork。
 - 密码显示/隐藏由控件内部维护。
 - 登录页不得直接使用原生 PasswordBox。
+
+## 语言与本地化
+- 默认语言：zh-CN。
+- 支持语言：zh-CN、en-US。
+- 登录页和主界面提供语言切换。
+- 页面文本使用动态资源，切换后立即更新。
+- 语言资源统一存放在 Language 项目。

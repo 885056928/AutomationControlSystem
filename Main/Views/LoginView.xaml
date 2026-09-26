@@ -6,7 +6,7 @@
         xmlns:UI="clr-namespace:WpfControlLibrary.Controls;assembly=WpfControlLibrary"
         xmlns:viewModels="clr-namespace:Main.ViewModels"
         mc:Ignorable="d"
-        Title="登录 - 设备控制系统"
+        Title="{DynamicResource Login_WindowTitle}"
         Width="1000"
         Height="620"
         MinWidth="860"
@@ -33,11 +33,11 @@
                             VerticalAlignment="Top"
                             Background="{StaticResource AccentBrush}" />
                     <StackPanel Margin="14,0,0,0">
-                        <TextBlock Text="AUTOMATION CONTROL"
+                        <TextBlock Text="{DynamicResource Login_BrandCode}"
                                    FontFamily="{StaticResource MonoFont}"
                                    FontSize="12"
                                    Foreground="{StaticResource TextSecondaryBrush}" />
-                        <TextBlock Text="设备控制系统"
+                        <TextBlock Text="{DynamicResource App_Title}"
                                    Margin="0,4,0,0"
                                    FontSize="30"
                                    FontWeight="SemiBold" />
@@ -45,7 +45,7 @@
                 </StackPanel>
 
                 <StackPanel Margin="0,76,18,0">
-                    <TextBlock Text="设备运行状态，尽在掌握。"
+                    <TextBlock Text="{DynamicResource Login_HeroTitle}"
                                FontSize="25"
                                FontWeight="SemiBold"
                                TextWrapping="Wrap" />
@@ -53,7 +53,7 @@
                                FontSize="14"
                                LineHeight="23"
                                Foreground="{StaticResource TextSecondaryBrush}"
-                               Text="登录后进入控制中心，查看设备状态、运行数据与系统告警。"
+                               Text="{DynamicResource Login_HeroBody}"
                                TextWrapping="Wrap" />
                 </StackPanel>
             </StackPanel>
@@ -70,7 +70,7 @@
                 <TextBlock FontFamily="{StaticResource MonoFont}"
                            FontSize="11"
                            Foreground="{StaticResource TextSecondaryBrush}"
-                           Text="LOCAL NODE · WAITING FOR AUTHENTICATION" />
+                           Text="{DynamicResource Login_LocalNode}" />
             </StackPanel>
         </Grid>
 
@@ -81,34 +81,36 @@
             <StackPanel Width="360"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center">
-                <TextBlock Text="登录控制中心"
+                <UI:LanguageSwitcher Margin="0,0,0,18"
+                                       HorizontalAlignment="Right" />
+                <TextBlock Text="{DynamicResource Login_Title}"
                            FontSize="24"
                            FontWeight="SemiBold" />
                 <TextBlock Margin="0,8,0,0"
                            FontSize="13"
                            Foreground="{StaticResource TextSecondaryBrush}"
-                           Text="请输入操作员账号以继续" />
+                           Text="{DynamicResource Login_Subtitle}" />
 
                 <TextBlock Margin="0,28,0,8"
                            Style="{StaticResource FieldLabelStyle}"
-                           Text="用户名" />
+                           Text="{DynamicResource Login_UsernameLabel}" />
                 <TextBox x:Name="UsernameTextBox"
-                         AutomationProperties.Name="用户名"
+                         AutomationProperties.Name="{DynamicResource Login_UsernameLabel}"
                          Style="{StaticResource IndustrialTextBoxStyle}"
                          Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" />
 
                 <TextBlock Margin="0,18,0,8"
                            Style="{StaticResource FieldLabelStyle}"
-                           Text="密码" />
+                           Text="{DynamicResource Login_PasswordLabel}" />
                 <UI:Passwork x:Name="PasswordInput"
-                             AutomationProperties.Name="密码"
+                             AutomationProperties.Name="{DynamicResource Login_PasswordLabel}"
                              AccentBrush="{StaticResource AccentBrush}"
                              Background="{StaticResource SurfaceRaisedBrush}"
                              BorderBrush="{StaticResource BorderBrush}"
                              CornerRadius="4"
                              Foreground="{StaticResource TextPrimaryBrush}"
                              Password="{Binding Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                             Watermark="请输入密码" />
+                             Watermark="{DynamicResource Login_PasswordWatermark}" />
 
                 <TextBlock AutomationProperties.LiveSetting="Assertive"
                            Style="{StaticResource ErrorTextStyle}"
@@ -116,16 +118,16 @@
                            Visibility="{Binding HasError, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
                 <Button Margin="0,24,0,0"
-                        AutomationProperties.Name="登录"
+                        AutomationProperties.Name="{DynamicResource Login_Button}"
                         Command="{Binding LoginCommand}"
-                        Content="登录"
+                        Content="{DynamicResource Login_Button}"
                         IsDefault="True"
                         Style="{StaticResource PrimaryButtonStyle}" />
 
                 <TextBlock Margin="0,16,0,0"
                            HorizontalAlignment="Center"
                            Style="{StaticResource HintTextStyle}"
-                           Text="演示环境：admin / 123456" />
+                           Text="{DynamicResource Login_DemoHint}" />
             </StackPanel>
         </Border>
     </Grid>
