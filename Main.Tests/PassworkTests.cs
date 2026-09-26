@@ -99,4 +99,3 @@ public sealed class PassworkTests
         return (Style)resources[typeof(Passwork)];
     }
 }
-

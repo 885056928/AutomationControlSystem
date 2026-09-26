@@ -28,4 +28,3 @@ internal static class StaTestRunner
         return completion.Task;
     }
 }
-

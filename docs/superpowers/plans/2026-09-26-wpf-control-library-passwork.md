@@ -478,5 +478,3 @@ git push origin main
 ```
 
 Expected: `main` 成功更新到远程仓库。
-
-
