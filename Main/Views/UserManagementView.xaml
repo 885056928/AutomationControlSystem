@@ -162,7 +162,8 @@
                               DisplayMemberPath="DisplayName"
                               Foreground="{DynamicResource TextPrimaryBrush}"
                               ItemsSource="{Binding RoleOptions}"
-                              SelectedItem="{Binding SelectedRole}" />
+                              SelectedItem="{Binding SelectedRole}"
+                              Style="{DynamicResource IndustrialComboBoxStyle}" />
 
                     <CheckBox Grid.Row="5"
                               Grid.Column="1"

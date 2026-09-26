@@ -98,6 +98,7 @@
                           DisplayMemberPath="DisplayLabel"
                           Foreground="{DynamicResource TextPrimaryBrush}"
                           ItemsSource="{Binding Users}"
+                          Style="{DynamicResource IndustrialComboBoxStyle}"
                           SelectedItem="{Binding SelectedUser, Mode=TwoWay}" />
 
                 <TextBlock Margin="0,18,0,8"
