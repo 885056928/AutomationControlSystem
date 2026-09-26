@@ -7,11 +7,12 @@ public sealed class MainViewModelTests
     [Fact]
     public void Constructor_WithUsername_UsesUsernameForWelcomeMessage()
     {
-        using var viewModel = new MainViewModel("operator");
+        using var viewModel = new MainViewModel("operator", new FakeUserService());
 
         Assert.Equal("operator", viewModel.Username);
         Assert.Equal("欢迎回来，operator", viewModel.WelcomeMessage);
-        Assert.Equal(4, viewModel.MenuItems.Count);
+        Assert.Equal(5, viewModel.MenuItems.Count);
         Assert.Same(viewModel.MenuItems[0], viewModel.SelectedMenuItem);
+        Assert.Contains(viewModel.MenuItems, item => item.TitleKey == "Menu_UserManagement");
     }
 }

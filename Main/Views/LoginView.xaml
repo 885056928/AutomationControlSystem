@@ -4,7 +4,6 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:UI="clr-namespace:WpfControlLibrary.Controls;assembly=WpfControlLibrary"
-        xmlns:viewModels="clr-namespace:Main.ViewModels"
         mc:Ignorable="d"
         Title="{DynamicResource Login_WindowTitle}"
         Width="1000"
@@ -14,10 +13,7 @@
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource CanvasBrush}"
         FontFamily="{StaticResource BodyFont}"
-        FocusManager.FocusedElement="{Binding ElementName=UsernameTextBox}">
-    <Window.DataContext>
-        <viewModels:LoginViewModel />
-    </Window.DataContext>
+        FocusManager.FocusedElement="{Binding ElementName=UserSelector}">
 
     <Grid>
         <Grid.ColumnDefinitions>
@@ -94,10 +90,15 @@
                 <TextBlock Margin="0,28,0,8"
                            Style="{DynamicResource FieldLabelStyle}"
                            Text="{DynamicResource Login_UsernameLabel}" />
-                <TextBox x:Name="UsernameTextBox"
-                         AutomationProperties.Name="{DynamicResource Login_UsernameLabel}"
-                         Style="{DynamicResource IndustrialTextBoxStyle}"
-                         Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" />
+                <ComboBox x:Name="UserSelector"
+                          Height="44"
+                          AutomationProperties.Name="{DynamicResource Login_UsernameLabel}"
+                          Background="{DynamicResource SurfaceRaisedBrush}"
+                          BorderBrush="{DynamicResource BorderBrush}"
+                          DisplayMemberPath="DisplayLabel"
+                          Foreground="{DynamicResource TextPrimaryBrush}"
+                          ItemsSource="{Binding Users}"
+                          SelectedItem="{Binding SelectedUser, Mode=TwoWay}" />
 
                 <TextBlock Margin="0,18,0,8"
                            Style="{DynamicResource FieldLabelStyle}"

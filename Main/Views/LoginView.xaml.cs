@@ -1,4 +1,5 @@
 using System.Windows;
+using Main.Services;
 using Main.ViewModels;
 
 namespace Main.Views;
@@ -6,12 +7,15 @@ namespace Main.Views;
 public partial class LoginView : Window
 {
     private readonly LoginViewModel _viewModel;
+    private readonly IUserService _userService;
 
-    public LoginView()
+    public LoginView(IUserService userService)
     {
         InitializeComponent();
 
-        _viewModel = (LoginViewModel)DataContext;
+        _userService = userService;
+        _viewModel = new LoginViewModel(userService);
+        DataContext = _viewModel;
         _viewModel.LoginSucceeded += OnLoginSucceeded;
     }
 
@@ -25,7 +29,7 @@ public partial class LoginView : Window
     {
         var mainWindow = new MainWindow
         {
-            DataContext = new MainViewModel(eventArgs.Username)
+            DataContext = new MainViewModel(eventArgs.Username, _userService)
         };
 
         Application.Current.MainWindow = mainWindow;

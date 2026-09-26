@@ -8,7 +8,7 @@ public sealed class LoginViewModelTests
     [Fact]
     public void LoginCommand_WithValidCredentials_RaisesLoginSucceeded()
     {
-        var viewModel = new LoginViewModel(new AuthenticationService())
+        var viewModel = new LoginViewModel(new FakeUserService())
         {
             Username = "admin",
             Password = "123456"
@@ -27,7 +27,7 @@ public sealed class LoginViewModelTests
     [Fact]
     public void LoginCommand_WithInvalidCredentials_ShowsGenericErrorAndClearsPassword()
     {
-        var viewModel = new LoginViewModel(new AuthenticationService())
+        var viewModel = new LoginViewModel(new FakeUserService())
         {
             Username = "admin",
             Password = "wrong-password"
@@ -47,7 +47,7 @@ public sealed class LoginViewModelTests
     [Fact]
     public void LoginCommand_WithMissingCredentials_ShowsRequiredError()
     {
-        var viewModel = new LoginViewModel(new AuthenticationService())
+        var viewModel = new LoginViewModel(new FakeUserService())
         {
             Username = " ",
             Password = string.Empty

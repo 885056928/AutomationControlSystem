@@ -1,0 +1,160 @@
+using Microsoft.Data.Sqlite;
+using Main.Models;
+
+namespace Main.Data;
+
+public sealed class UserRepository
+{
+    private readonly string _connectionString;
+
+    public UserRepository(string? connectionString = null)
+    {
+        _connectionString = connectionString ?? DatabaseInitializer.ConnectionString;
+    }
+
+    public IReadOnlyList<UserAccount> GetUsers()
+    {
+        var users = new List<UserAccount>();
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT Id, LoginName, DisplayName, Role, IsEnabled
+            FROM Users
+            ORDER BY Id;
+            """;
+
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            users.Add(ReadUser(reader));
+        }
+
+        return users;
+    }
+
+    public UserAccount? GetByLoginName(string loginName)
+    {
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT Id, LoginName, DisplayName, Role, IsEnabled
+            FROM Users
+            WHERE LoginName = $loginName COLLATE NOCASE
+            LIMIT 1;
+            """;
+        command.Parameters.AddWithValue("$loginName", loginName);
+
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? ReadUser(reader) : null;
+    }
+
+    public (string Hash, string Salt)? GetPassword(string loginName)
+    {
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT PasswordHash, PasswordSalt
+            FROM Users
+            WHERE LoginName = $loginName COLLATE NOCASE
+            LIMIT 1;
+            """;
+        command.Parameters.AddWithValue("$loginName", loginName);
+
+        using var reader = command.ExecuteReader();
+        return reader.Read()
+            ? (reader.GetString(0), reader.GetString(1))
+            : null;
+    }
+
+    public void AddUser(
+        string loginName,
+        string displayName,
+        UserRole role,
+        string passwordHash,
+        string passwordSalt)
+    {
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        var now = DateTime.UtcNow.ToString("O");
+        command.CommandText = """
+            INSERT INTO Users
+                (LoginName, DisplayName, Role, PasswordHash, PasswordSalt, IsEnabled, CreatedAt, UpdatedAt)
+            VALUES
+                ($loginName, $displayName, $role, $passwordHash, $passwordSalt, 1, $createdAt, $updatedAt);
+            """;
+        command.Parameters.AddWithValue("$loginName", loginName);
+        command.Parameters.AddWithValue("$displayName", displayName);
+        command.Parameters.AddWithValue("$role", role.ToString());
+        command.Parameters.AddWithValue("$passwordHash", passwordHash);
+        command.Parameters.AddWithValue("$passwordSalt", passwordSalt);
+        command.Parameters.AddWithValue("$createdAt", now);
+        command.Parameters.AddWithValue("$updatedAt", now);
+        command.ExecuteNonQuery();
+    }
+
+    public void UpdateUser(
+        int userId,
+        string loginName,
+        string displayName,
+        UserRole role,
+        bool isEnabled,
+        string passwordHash,
+        string passwordSalt)
+    {
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE Users
+            SET LoginName = $loginName,
+                DisplayName = $displayName,
+                Role = $role,
+                IsEnabled = $isEnabled,
+                PasswordHash = $passwordHash,
+                PasswordSalt = $passwordSalt,
+                UpdatedAt = $updatedAt
+            WHERE Id = $id;
+            """;
+        command.Parameters.AddWithValue("$id", userId);
+        command.Parameters.AddWithValue("$loginName", loginName);
+        command.Parameters.AddWithValue("$displayName", displayName);
+        command.Parameters.AddWithValue("$role", role.ToString());
+        command.Parameters.AddWithValue("$isEnabled", isEnabled ? 1 : 0);
+        command.Parameters.AddWithValue("$passwordHash", passwordHash);
+        command.Parameters.AddWithValue("$passwordSalt", passwordSalt);
+        command.Parameters.AddWithValue("$updatedAt", DateTime.UtcNow.ToString("O"));
+        command.ExecuteNonQuery();
+    }
+
+    public void DeleteUser(int userId)
+    {
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM Users WHERE Id = $id;";
+        command.Parameters.AddWithValue("$id", userId);
+        command.ExecuteNonQuery();
+    }
+
+    private SqliteConnection OpenConnection()
+    {
+        var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        return connection;
+    }
+
+    private static UserAccount ReadUser(SqliteDataReader reader)
+    {
+        var roleText = reader.GetString(3);
+        var role = Enum.TryParse<UserRole>(roleText, ignoreCase: true, out var parsedRole)
+            ? parsedRole
+            : UserRole.Operator;
+
+        return new UserAccount
+        {
+            Id = reader.GetInt32(0),
+            LoginName = reader.GetString(1),
+            DisplayName = reader.GetString(2),
+            Role = role,
+            IsEnabled = reader.GetInt32(4) == 1
+        };
+    }
+}

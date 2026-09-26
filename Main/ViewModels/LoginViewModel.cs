@@ -1,5 +1,7 @@
+using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Language.Services;
+using Main.Models;
 using Main.Services;
 
 namespace Main.ViewModels;
@@ -7,33 +9,45 @@ namespace Main.ViewModels;
 public sealed class LoginViewModel : ObservableObject
 {
     private readonly IAuthenticationService _authenticationService;
-    private string _username = string.Empty;
+    private readonly IUserService _userService;
+    private UserAccount? _selectedUser;
     private string _password = string.Empty;
     private string _errorMessage = string.Empty;
 
-    public LoginViewModel()
-        : this(new AuthenticationService())
+    public LoginViewModel(IUserService userService)
+        : this(new AuthenticationService(userService), userService)
     {
     }
 
-    public LoginViewModel(IAuthenticationService authenticationService)
+    public LoginViewModel(IAuthenticationService authenticationService, IUserService userService)
     {
         _authenticationService = authenticationService ?? throw new ArgumentNullException(nameof(authenticationService));
+        _userService = userService ?? throw new ArgumentNullException(nameof(userService));
         LoginCommand = new RelayCommand(_ => Login());
+        LoadUsers();
     }
 
     public event EventHandler<LoginSucceededEventArgs>? LoginSucceeded;
 
-    public string Username
+    public ObservableCollection<UserAccount> Users { get; } = [];
+
+    public UserAccount? SelectedUser
     {
-        get => _username;
+        get => _selectedUser;
         set
         {
-            if (SetProperty(ref _username, value))
+            if (SetProperty(ref _selectedUser, value))
             {
                 ClearError();
             }
         }
+    }
+
+    public string Username
+    {
+        get => SelectedUser?.LoginName ?? string.Empty;
+        set => SelectedUser = Users.FirstOrDefault(
+            user => string.Equals(user.LoginName, value, StringComparison.OrdinalIgnoreCase));
     }
 
     public string Password
@@ -64,25 +78,42 @@ public sealed class LoginViewModel : ObservableObject
 
     public ICommand LoginCommand { get; }
 
+    private void LoadUsers()
+    {
+        try
+        {
+            Users.Clear();
+            foreach (var user in _userService.GetUsers().Where(user => user.IsEnabled))
+            {
+                Users.Add(user);
+            }
+
+            SelectedUser = Users.FirstOrDefault();
+        }
+        catch
+        {
+            ErrorMessage = LanguageManager.GetString("Login_ErrorUserLoad");
+        }
+    }
+
     private void Login()
     {
         ErrorMessage = string.Empty;
-        var username = Username.Trim();
 
-        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(Password))
+        if (SelectedUser is null || string.IsNullOrWhiteSpace(Password))
         {
             ErrorMessage = LanguageManager.GetString("Login_ErrorRequired");
             return;
         }
 
-        if (!_authenticationService.Authenticate(username, Password))
+        if (!_authenticationService.Authenticate(SelectedUser.LoginName, Password))
         {
             Password = string.Empty;
             ErrorMessage = LanguageManager.GetString("Login_ErrorInvalid");
             return;
         }
 
-        LoginSucceeded?.Invoke(this, new LoginSucceededEventArgs(username));
+        LoginSucceeded?.Invoke(this, new LoginSucceededEventArgs(SelectedUser.LoginName));
     }
 
     private void ClearError()

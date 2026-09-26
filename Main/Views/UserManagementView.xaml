@@ -1,0 +1,203 @@
+<UserControl x:Class="Main.Views.UserManagementView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:UI="clr-namespace:WpfControlLibrary.Controls;assembly=WpfControlLibrary">
+    <UserControl.Resources>
+        <Style x:Key="UserActionButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Margin" Value="0,0,8,8" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ActionBorder"
+                                Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ActionBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ActionBorder" Property="Background" Value="{DynamicResource BorderBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="260" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0"
+                Background="{DynamicResource SurfaceRaisedBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="1"
+                CornerRadius="6">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <TextBlock Margin="14,14,14,8"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           Text="{DynamicResource User_ListTitle}" />
+                <ListBox Grid.Row="1"
+                         Margin="8,0,8,8"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         ItemsSource="{Binding Users}"
+                         SelectedItem="{Binding SelectedUser}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="4">
+                                <TextBlock FontSize="13" Text="{Binding DisplayLabel}" />
+                                <TextBlock Margin="0,3,0,0"
+                                           FontSize="10"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           Text="{Binding RoleDisplayName}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+
+        <Border Grid.Column="2"
+                Padding="20"
+                Background="{DynamicResource SurfaceRaisedBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="1"
+                CornerRadius="6">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="130" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.ColumnSpan="2"
+                               FontSize="18"
+                               FontWeight="SemiBold"
+                               Text="{DynamicResource Menu_UserManagement}" />
+
+                    <TextBlock Grid.Row="1"
+                               Margin="0,18,12,0"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Text="{DynamicResource User_LoginName}" />
+                    <TextBox Grid.Row="1"
+                             Grid.Column="1"
+                             Margin="0,18,0,0"
+                             Style="{DynamicResource IndustrialTextBoxStyle}"
+                             Text="{Binding LoginName, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <TextBlock Grid.Row="2"
+                               Margin="0,12,12,0"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Text="{DynamicResource User_DisplayName}" />
+                    <TextBox Grid.Row="2"
+                             Grid.Column="1"
+                             Margin="0,12,0,0"
+                             Style="{DynamicResource IndustrialTextBoxStyle}"
+                             Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <TextBlock Grid.Row="3"
+                               Margin="0,12,12,0"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Text="{DynamicResource User_Password}" />
+                    <UI:Passwork Grid.Row="3"
+                                 Grid.Column="1"
+                                 Margin="0,12,0,0"
+                                 AccentBrush="{DynamicResource AccentBrush}"
+                                 Background="{DynamicResource SurfaceRaisedBrush}"
+                                 BorderBrush="{DynamicResource BorderBrush}"
+                                 CornerRadius="4"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 Password="{Binding Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 Watermark="{DynamicResource User_PasswordHint}" />
+
+                    <TextBlock Grid.Row="4"
+                               Margin="0,12,12,0"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Text="{DynamicResource User_Role}" />
+                    <ComboBox Grid.Row="4"
+                              Grid.Column="1"
+                              Height="40"
+                              Margin="0,12,0,0"
+                              Background="{DynamicResource SurfaceRaisedBrush}"
+                              BorderBrush="{DynamicResource BorderBrush}"
+                              DisplayMemberPath="DisplayName"
+                              Foreground="{DynamicResource TextPrimaryBrush}"
+                              ItemsSource="{Binding RoleOptions}"
+                              SelectedItem="{Binding SelectedRole}" />
+
+                    <CheckBox Grid.Row="5"
+                              Grid.Column="1"
+                              Margin="0,14,0,0"
+                              Content="{DynamicResource User_IsEnabled}"
+                              Foreground="{DynamicResource TextPrimaryBrush}"
+                              IsChecked="{Binding IsEnabled}" />
+
+                    <StackPanel Grid.Row="6"
+                                Grid.ColumnSpan="2"
+                                Margin="0,20,0,0"
+                                Orientation="Horizontal">
+                        <Button Command="{Binding NewUserCommand}"
+                                Content="{DynamicResource User_New}"
+                                Style="{StaticResource UserActionButtonStyle}" />
+                        <Button Command="{Binding AddUserCommand}"
+                                Content="{DynamicResource User_Add}"
+                                Style="{StaticResource UserActionButtonStyle}" />
+                        <Button Command="{Binding UpdateUserCommand}"
+                                Content="{DynamicResource User_Update}"
+                                Style="{StaticResource UserActionButtonStyle}" />
+                        <Button Command="{Binding DeleteUserCommand}"
+                                Content="{DynamicResource User_Delete}"
+                                Foreground="{DynamicResource DangerBrush}"
+                                Style="{StaticResource UserActionButtonStyle}" />
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="7"
+                               Grid.ColumnSpan="2"
+                               Margin="0,14,0,0"
+                               Foreground="{DynamicResource SuccessBrush}"
+                               Text="{Binding StatusMessage}"
+                               Visibility="{Binding HasStatus, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                </Grid>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</UserControl>

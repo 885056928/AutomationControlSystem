@@ -54,4 +54,6 @@
 - 密码输入控件：`WpfControlLibrary.Controls.Passwork`
 - 多语言资源：`Language/Resources/Strings.zh-CN.xaml`、`Language/Resources/Strings.en-US.xaml`
 - 主题资源：`Main/Resources/IndustrialTheme.xaml`、`Main/Resources/IndustrialLightTheme.xaml`
+- 用户数据库：`%LocalAppData%/AutomationControlSystem/Data/automation-control.db`（SQLite）
+- 密码存储：PBKDF2 + 随机盐，不保存明文
 - Behavior contract: `UX-CONTRACT.md`

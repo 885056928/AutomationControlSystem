@@ -1,5 +1,6 @@
 using System.Windows.Threading;
 using Language.Services;
+using Main.Services;
 
 namespace Main.ViewModels;
 
@@ -8,10 +9,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly DispatcherTimer _clockTimer;
     private MenuItemViewModel _selectedMenuItem;
 
-    public MainViewModel(string username)
+    public MainViewModel(string username, IUserService userService)
     {
-        Username = string.IsNullOrWhiteSpace(username) ? "操作员" : username.Trim();
+        Username = string.IsNullOrWhiteSpace(username) ? "operator" : username.Trim();
         WelcomeMessage = $"欢迎回来，{Username}";
+        UserManagement = new UserManagementViewModel(userService, Username);
 
         MenuItems =
         [
@@ -23,6 +25,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 "Menu_Equipment",
                 "Menu_EquipmentDescription",
                 "M2,4 H14 V14 H2 Z M4,6 H12 V12 H4 Z M7,2 H9 V4 H7 Z"),
+            new MenuItemViewModel(
+                "Menu_UserManagement",
+                "Menu_UserManagementDescription",
+                "M8,2 A3,3 0 1 0 8,8 A3,3 0 1 0 8,2 M2,14 C2,10.5 4.7,9 8,9 C11.3,9 14,10.5 14,14 Z"),
             new MenuItemViewModel(
                 "Menu_Alarms",
                 "Menu_AlarmsDescription",
@@ -51,6 +57,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public IReadOnlyList<MenuItemViewModel> MenuItems { get; }
 
+    public UserManagementViewModel UserManagement { get; }
+
     public MenuItemViewModel SelectedMenuItem
     {
         get => _selectedMenuItem;
@@ -62,6 +70,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _clockTimer.Stop();
         _clockTimer.Tick -= OnClockTick;
         LanguageManager.LanguageChanged -= OnLanguageChanged;
+        UserManagement.Dispose();
     }
 
     private void OnClockTick(object? sender, EventArgs eventArgs)

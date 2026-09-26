@@ -22,3 +22,8 @@
 # OS generated
 Thumbs.db
 Desktop.ini
+
+# Local SQLite data
+*.db
+*.db-shm
+*.db-wal
