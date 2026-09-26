@@ -235,7 +235,6 @@ public sealed class Passwork : Control
         if (_visibilityToggle is not null)
         {
             _visibilityToggle.IsChecked = IsPasswordVisible;
-            _visibilityToggle.Content = IsPasswordVisible ? "隐藏" : "显示";
             AutomationProperties.SetName(_visibilityToggle, IsPasswordVisible ? "隐藏密码" : "显示密码");
         }
     }

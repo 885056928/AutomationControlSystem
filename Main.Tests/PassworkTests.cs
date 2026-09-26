@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Shapes;
 using WpfControlLibrary.Controls;
 
 namespace Main.Tests;
@@ -86,7 +87,35 @@ public sealed class PassworkTests
         });
     }
 
-    private static Passwork CreateControl()
+
+    [Fact]
+    public async Task Toggle_UsesEyeIconsInsteadOfText()
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var control = CreateControl();
+            Assert.True(control.ApplyTemplate());
+
+            var toggle = (ToggleButton)control.Template.FindName("PART_VisibilityToggle", control)!;
+            Assert.True(toggle.ApplyTemplate());
+            var showIcon = toggle.Template.FindName("ShowPasswordIcon", toggle) as Path;
+            var hideIcon = toggle.Template.FindName("HidePasswordIcon", toggle) as Path;
+
+            control.UpdateLayout();
+
+            Assert.Null(toggle.Content);
+            Assert.NotNull(showIcon);
+            Assert.NotNull(hideIcon);
+            Assert.Equal(Visibility.Visible, showIcon!.Visibility);
+            Assert.Equal(Visibility.Collapsed, hideIcon!.Visibility);
+
+            toggle.IsChecked = true;
+            control.UpdateLayout();
+
+            Assert.Equal(Visibility.Collapsed, showIcon.Visibility);
+            Assert.Equal(Visibility.Visible, hideIcon.Visibility);
+        });
+    }    private static Passwork CreateControl()
     {
         return new Passwork { Style = LoadDefaultStyle() };
     }

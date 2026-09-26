@@ -66,7 +66,6 @@
                                           Height="42"
                                           Margin="0,0,1,0"
                                           AutomationProperties.Name="显示密码"
-                                          Content="显示"
                                           Focusable="True"
                                           FontFamily="{TemplateBinding FontFamily}"
                                           FontSize="12"
@@ -87,11 +86,39 @@
                                                             BorderBrush="Transparent"
                                                             BorderThickness="1"
                                                             CornerRadius="0,4,4,0">
-                                                        <ContentPresenter HorizontalAlignment="Center"
-                                                                          VerticalAlignment="Center" />
+                                                        <Grid Width="18" Height="18">
+                                                            <Path x:Name="ShowPasswordIcon"
+                                                                  Width="18"
+                                                                  Height="18"
+                                                                  Fill="Transparent"
+                                                                  Stretch="Uniform"
+                                                                  Stroke="{TemplateBinding Foreground}"
+                                                                  StrokeEndLineCap="Round"
+                                                                  StrokeLineJoin="Round"
+                                                                  StrokeStartLineCap="Round"
+                                                                  StrokeThickness="1.5"
+                                                                  Data="M2,9 C5,5 13,5 16,9 C13,13 5,13 2,9 Z M9,6.75 A2.25,2.25 0 1 0 9,11.25 A2.25,2.25 0 1 0 9,6.75" />
+                                                            <Path x:Name="HidePasswordIcon"
+                                                                  Width="18"
+                                                                  Height="18"
+                                                                  Fill="Transparent"
+                                                                  Stretch="Uniform"
+                                                                  Stroke="{TemplateBinding Foreground}"
+                                                                  StrokeEndLineCap="Round"
+                                                                  StrokeLineJoin="Round"
+                                                                  StrokeStartLineCap="Round"
+                                                                  StrokeThickness="1.5"
+                                                                  Visibility="Collapsed"
+                                                                  Data="M2,9 C5,5 13,5 16,9 C13,13 5,13 2,9 Z M9,6.75 A2.25,2.25 0 1 0 9,11.25 A2.25,2.25 0 1 0 9,6.75 M2.5,2.5 L15.5,15.5" />
+                                                        </Grid>
                                                     </Border>
                                                     <ControlTemplate.Triggers>
-                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                    <Trigger Property="IsChecked" Value="True">
+                                                        <Setter TargetName="ShowPasswordIcon" Property="Visibility" Value="Collapsed" />
+                                                        <Setter TargetName="HidePasswordIcon" Property="Visibility" Value="Visible" />
+                                                    </Trigger>
+
+                                                    <Trigger Property="IsMouseOver" Value="True">
                                                             <Setter TargetName="ToggleBorder" Property="Background" Value="#39434A" />
                                                         </Trigger>
                                                         <Trigger Property="IsKeyboardFocused" Value="True">
@@ -104,12 +131,6 @@
                                                 </ControlTemplate>
                                             </Setter.Value>
                                         </Setter>
-                                        <Style.Triggers>
-                                            <Trigger Property="IsChecked" Value="True">
-                                                <Setter Property="Content" Value="隐藏" />
-                                                <Setter Property="AutomationProperties.Name" Value="隐藏密码" />
-                                            </Trigger>
-                                        </Style.Triggers>
                                     </Style>
                                 </ToggleButton.Style>
                             </ToggleButton>
