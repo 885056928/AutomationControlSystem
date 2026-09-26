@@ -1,7 +1,7 @@
 using System.Runtime.ExceptionServices;
 using System.Threading;
 
-namespace Main.Tests;
+namespace Tests;
 
 internal static class StaTestRunner
 {

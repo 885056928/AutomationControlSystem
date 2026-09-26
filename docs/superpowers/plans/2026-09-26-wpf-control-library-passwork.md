@@ -38,13 +38,13 @@
 **Files:**
 - Create: `WpfControlLibrary/WpfControlLibrary.csproj`
 - Create: `WpfControlLibrary/AssemblyInfo.cs`
-- Modify: `Main.Tests/Main.Tests.csproj`
+- Modify: `Tests/Tests.csproj`
 - Modify: `AutomationControlSystem.slnx`
 - Modify: `Main/Main.csproj`
 
 **Interfaces:**
 - Consumes: 无
-- Produces: 可被 `Main` 和 `Main.Tests` 引用的 `WpfControlLibrary` 项目；控件命名空间预留为 `WpfControlLibrary.Controls`
+- Produces: 可被 `Main` 和 `Tests` 引用的 `WpfControlLibrary` 项目；控件命名空间预留为 `WpfControlLibrary.Controls`
 
 - [ ] **Step 1: 创建控件库项目文件**
 
@@ -73,7 +73,7 @@ using System.Windows;
 
 - [ ] **Step 2: 让唯一测试项目引用控件库**
 
-在 `Main.Tests/Main.Tests.csproj` 中保留现有测试包，并添加：
+在 `Tests/Tests.csproj` 中保留现有测试包，并添加：
 
 ```xml
 <ProjectReference Include="..\WpfControlLibrary\WpfControlLibrary.csproj" />
@@ -103,12 +103,12 @@ Run:
 dotnet build AutomationControlSystem.slnx
 ```
 
-Expected: 成功生成，`WpfControlLibrary` 和 `Main.Tests` 均出现在输出中，且首次构建完成 NuGet 还原。
+Expected: 成功生成，`WpfControlLibrary` 和 `Tests` 均出现在输出中，且首次构建完成 NuGet 还原。
 
 - [ ] **Step 5: 提交**
 
 ```bash
-git add AutomationControlSystem.slnx Main/Main.csproj Main.Tests WpfControlLibrary
+git add AutomationControlSystem.slnx Main/Main.csproj Tests WpfControlLibrary
 git commit -m "chore: scaffold WpfControlLibrary"
 ```
 
@@ -117,8 +117,8 @@ git commit -m "chore: scaffold WpfControlLibrary"
 **Files:**
 - Create: `WpfControlLibrary/Controls/Passwork.cs`
 - Create: `WpfControlLibrary/Themes/Generic.xaml`
-- Create: `Main.Tests/StaTestRunner.cs`
-- Create: `Main.Tests/PassworkTests.cs`
+- Create: `Tests/StaTestRunner.cs`
+- Create: `Tests/PassworkTests.cs`
 
 **Interfaces:**
 - Consumes: `WpfControlLibrary` 项目骨架
@@ -218,7 +218,7 @@ public async Task PasswordChanged_FiresOnceForEachNewValue()
 Run:
 
 ```powershell
-dotnet test Main.Tests/Main.Tests.csproj --no-restore
+dotnet test Tests/Tests.csproj --no-restore
 ```
 
 Expected: 编译失败，错误为找不到类型 `Passwork`。该失败证明测试覆盖了尚未实现的控件。
@@ -299,7 +299,7 @@ DefaultStyleKeyProperty.OverrideMetadata(
 Run:
 
 ```powershell
-dotnet test Main.Tests/Main.Tests.csproj --no-restore
+dotnet test Tests/Tests.csproj --no-restore
 ```
 
 Expected: PASS，4 个测试全部通过。
@@ -317,7 +317,7 @@ Expected: 成功生成，`0` 个警告、`0` 个错误。
 - [ ] **Step 7: 提交**
 
 ```bash
-git add WpfControlLibrary Main.Tests
+git add WpfControlLibrary Tests
 git commit -m "feat: add Passwork custom control"
 ```
 
@@ -329,7 +329,7 @@ git commit -m "feat: add Passwork custom control"
 - Delete: `Main/Behaviors/PasswordBoxAssistant.cs`
 - Modify: `DESIGN.md`
 - Modify: `UX-CONTRACT.md`
-- Test: `Main.Tests/LoginViewModelTests.cs`
+- Test: `Tests/LoginViewModelTests.cs`
 
 **Interfaces:**
 - Consumes: `WpfControlLibrary.Controls.Passwork` 以及其 `Password`、`IsPasswordVisible` 属性
@@ -390,7 +390,7 @@ xmlns:UI="clr-namespace:WpfControlLibrary.Controls;assembly=WpfControlLibrary"
 Run:
 
 ```powershell
-dotnet test Main.Tests/Main.Tests.csproj --no-restore
+dotnet test Tests/Tests.csproj --no-restore
 ```
 
 Expected: 现有 4 个测试全部通过，登录 ViewModel 行为没有回归。
@@ -433,7 +433,7 @@ git commit -m "refactor: use Passwork in login view"
 
 **Files:**
 - Modify: 无新增业务文件
-- Verify: `AutomationControlSystem.slnx`、`Main`、`WpfControlLibrary`、`Main.Tests`
+- Verify: `AutomationControlSystem.slnx`、`Main`、`WpfControlLibrary`、`Tests`
 
 **Interfaces:**
 - Consumes: Task 1 至 Task 3 的全部实现

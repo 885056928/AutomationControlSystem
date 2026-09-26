@@ -5,7 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Shapes;
 using WpfControlLibrary.Controls;
 
-namespace Main.Tests;
+namespace Tests;
 
 public sealed class PassworkTests
 {

@@ -1,7 +1,7 @@
 using Main.Services;
 using Main.ViewModels;
 
-namespace Main.Tests;
+namespace Tests;
 
 public sealed class LoginViewModelTests
 {

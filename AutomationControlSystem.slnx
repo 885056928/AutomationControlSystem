@@ -1,5 +1,5 @@
 <Solution>
   <Project Path="Main/Main.csproj" />
-  <Project Path="Main.Tests/Main.Tests.csproj" />
+  <Project Path="Tests/Tests.csproj" />
   <Project Path="WpfControlLibrary/WpfControlLibrary.csproj" />
 </Solution>

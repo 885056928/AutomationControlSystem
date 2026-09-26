@@ -46,7 +46,7 @@ AutomationControlSystem/
 │   │   └── Generic.xaml
 │   ├── AssemblyInfo.cs
 │   └── WpfControlLibrary.csproj
-├── Main.Tests/
+├── Tests/
 │   ├── LoginViewModelTests.cs
 │   ├── MainViewModelTests.cs
 │   ├── PassworkTests.cs
@@ -57,14 +57,14 @@ AutomationControlSystem/
 ### 3.2 依赖方向
 ```text
 Main ───────────────► WpfControlLibrary
-Main.Tests ─────────► Main
-Main.Tests ─────────► WpfControlLibrary
+Tests ─────────► Main
+Tests ─────────► WpfControlLibrary
 ```
 
 约束：
 
 - `Main` 可以引用 `WpfControlLibrary`。
-- 所有测试统一放在 `Main.Tests`，不再建立第二个测试项目。
+- 所有测试统一放在 `Tests`，不再建立第二个测试项目。
 - `WpfControlLibrary` 不得引用 `Main`。
 - `WpfControlLibrary` 不得直接依赖主项目资源字典。
 - 控件库同时提供可直接使用的默认视觉样式；主项目可以通过控件属性传入工业灰主题资源。
@@ -266,5 +266,3 @@ dotnet test AutomationControlSystem.slnx
 - [ ] 现有登录 ViewModel 行为未回归。
 - [ ] 控件行为测试和现有测试全部通过。
 - [ ] 完整解决方案构建通过，且没有新增警告或错误。
-
-
