@@ -289,4 +289,3 @@ public sealed class Passwork : Control
         _visibilityToggle = null;
     }
 }
-
