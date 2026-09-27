@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:UI="clr-namespace:WpfControlLibrary.Controls;assembly=WpfControlLibrary"
-        xmlns:views="clr-namespace:Main.Views"
+        xmlns:pages="clr-namespace:Pages.Views;assembly=Pages"
         mc:Ignorable="d"
         Title="{DynamicResource App_Title}"
         Width="1120"
@@ -156,7 +156,7 @@
         </DataTemplate>
 
         <DataTemplate x:Key="UserManagementPageTemplate">
-            <views:UserManagementView DataContext="{Binding DataContext.UserManagement, RelativeSource={RelativeSource AncestorType=Window}}" />
+            <pages:UserManagementView DataContext="{Binding DataContext.UserManagement, RelativeSource={RelativeSource AncestorType=Window}}" />
         </DataTemplate>
         <Style x:Key="TopBarActionButtonStyle" TargetType="Button">
             <Setter Property="Height" Value="30" />

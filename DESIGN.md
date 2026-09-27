@@ -57,4 +57,5 @@
 - 用户数据库：`%LocalAppData%/AutomationControlSystem/Data/automation-control.db`（SQLite）
 - 密码存储：PBKDF2 + 随机盐，不保存明文
 - 配置文件：`Config/App/SystemConfig`
+- 页面项目：`Pages`
 - Behavior contract: `UX-CONTRACT.md`

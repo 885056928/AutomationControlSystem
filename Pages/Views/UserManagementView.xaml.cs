@@ -1,6 +1,6 @@
 using System.Windows.Controls;
 
-namespace Main.Views;
+namespace Pages.Views;
 
 public partial class UserManagementView : UserControl
 {

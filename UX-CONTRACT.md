@@ -74,3 +74,8 @@ Login and application entry only.
 - 点击一级菜单后，底部二级菜单切换到对应的菜单集合。
 - 一级菜单切换时默认选中新的第一个二级菜单。
 - 点击二级菜单后，中间页面容器显示对应页面。
+
+## 页面项目
+- 页面类库项目为 Pages。
+- 用户管理页面位于 Pages/Views/UserManagementView.xaml。
+- Main 单向引用 Pages，页面项目不得反向引用主项目。
