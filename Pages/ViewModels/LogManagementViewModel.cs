@@ -114,7 +114,8 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
     {
         if (_appConfigService is not null)
         {
-            LogDirectory = _appConfigService.Current.LogDirectory;
+            LogDirectory = _logService?.LogRootDirectory
+                ?? ResolveLogDirectory(_appConfigService.Current.LogDirectory);
             LogRetentionDays = _appConfigService.Current.LogRetentionDays;
             LogMaxSizeMb = _appConfigService.Current.LogMaxSizeMb;
         }
@@ -122,6 +123,12 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ResolvedLogDirectory));
     }
 
+    private static string ResolveLogDirectory(string logDirectory)
+    {
+        return Path.GetFullPath(Path.IsPathRooted(logDirectory)
+            ? logDirectory
+            : Path.Combine(AppContext.BaseDirectory, logDirectory));
+    }
     private void BrowseLogDirectory()
     {
         var initialDirectory = Directory.Exists(_logService?.LogRootDirectory)
