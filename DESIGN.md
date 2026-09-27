@@ -58,6 +58,9 @@
 - 密码存储：PBKDF2 + 随机盐，不保存明文
 - 配置文件：`Config/App/SystemConfig`
 - 公共项目：Common（模型、数据、服务、MVVM 基础）
+- 基础参数项目：BasicConfig（设备参数模型、默认值、加载和保存）
+- 配方参数项目：RecipeConfig（配方、配方参数、激活配方和持久化）
+- 工具项目：Tool（独立 WPF 参数测试与维护入口）
 - 页面项目：Pages（容器页面和页面 ViewModel）
 - 窗口项目：Windows（非核心窗口、弹窗和工具窗口）
 - 启动项目：Main（核心窗口、启动参数、配置和窗口协调）

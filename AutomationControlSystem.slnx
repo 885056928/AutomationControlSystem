@@ -1,9 +1,12 @@
 <Solution>
+  <Project Path="BasicConfig/BasicConfig.csproj" />
   <Project Path="Common/Common.csproj" />
   <Project Path="Language/Language.csproj" />
   <Project Path="Main/Main.csproj" />
   <Project Path="Pages/Pages.csproj" />
+  <Project Path="RecipeConfig/RecipeConfig.csproj" />
   <Project Path="Tests/Tests.csproj" />
+  <Project Path="Tool/Tool.csproj" />
   <Project Path="Windows/Windows.csproj" />
   <Project Path="WpfControlLibrary/WpfControlLibrary.csproj" />
 </Solution>

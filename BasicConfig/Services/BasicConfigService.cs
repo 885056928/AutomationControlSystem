@@ -1,0 +1,173 @@
+using System.IO;
+using BasicConfig.Models;
+using Common.Persistence;
+
+namespace BasicConfig.Services;
+
+public sealed class BasicConfigService
+{
+    public const int CurrentSchemaVersion = 1;
+
+    private readonly JsonFileStore<DeviceConfiguration> _store;
+
+    public BasicConfigService(string? configPath = null)
+    {
+        configPath ??= Path.Combine(
+            AppContext.BaseDirectory,
+            "Config",
+            "BasicConfig",
+            "DeviceParameters.json");
+
+        _store = new JsonFileStore<DeviceConfiguration>(configPath);
+    }
+
+    public string ConfigPath => _store.FilePath;
+
+    public DeviceConfiguration Load()
+    {
+        var configuration = _store.Load(CreateDefault);
+        Normalize(configuration);
+        return configuration;
+    }
+
+    public void Save(DeviceConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        Normalize(configuration);
+        configuration.ModifiedAt = DateTimeOffset.UtcNow;
+        _store.Save(configuration);
+    }
+
+    public DeviceConfiguration ResetToDefaults()
+    {
+        var configuration = CreateDefault();
+        Save(configuration);
+        return configuration;
+    }
+
+    public void UpsertParameter(DeviceParameter parameter)
+    {
+        ArgumentNullException.ThrowIfNull(parameter);
+
+        var configuration = Load();
+        var existing = configuration.Parameters.FirstOrDefault(item => item.Id == parameter.Id);
+        if (existing is null)
+        {
+            configuration.Parameters.Add(parameter);
+        }
+        else
+        {
+            configuration.Parameters[configuration.Parameters.IndexOf(existing)] = parameter;
+        }
+
+        Save(configuration);
+    }
+
+    public bool DeleteParameter(Guid parameterId)
+    {
+        var configuration = Load();
+        var removed = configuration.Parameters.RemoveAll(item => item.Id == parameterId) > 0;
+        if (removed)
+        {
+            Save(configuration);
+        }
+
+        return removed;
+    }
+
+    public static DeviceConfiguration CreateDefault()
+    {
+        return new DeviceConfiguration
+        {
+            SchemaVersion = CurrentSchemaVersion,
+            Parameters =
+            [
+                new DeviceParameter
+                {
+                    Key = "DeviceCode",
+                    DisplayName = "设备代码",
+                    Category = "基础信息",
+                    ValueType = ParameterValueType.String,
+                    Value = "DEVICE-001",
+                    DefaultValue = "DEVICE-001",
+                    Description = "设备唯一标识。"
+                },
+                new DeviceParameter
+                {
+                    Key = "StationName",
+                    DisplayName = "工位名称",
+                    Category = "基础信息",
+                    ValueType = ParameterValueType.String,
+                    Value = "ASSEMBLY-01",
+                    DefaultValue = "ASSEMBLY-01",
+                    Description = "当前设备所在工位名称。"
+                },
+                new DeviceParameter
+                {
+                    Key = "CommunicationPort",
+                    DisplayName = "通讯端口",
+                    Category = "通讯",
+                    ValueType = ParameterValueType.String,
+                    Value = "COM1",
+                    DefaultValue = "COM1",
+                    Description = "设备通讯串口或逻辑端口。"
+                },
+                new DeviceParameter
+                {
+                    Key = "MaxSpeed",
+                    DisplayName = "最大速度",
+                    Category = "运动",
+                    ValueType = ParameterValueType.Decimal,
+                    Value = "1200",
+                    DefaultValue = "1200",
+                    Unit = "mm/s",
+                    Minimum = 0,
+                    Maximum = 5000,
+                    Description = "设备允许的最大运动速度。"
+                },
+                new DeviceParameter
+                {
+                    Key = "SafetyDoorDelay",
+                    DisplayName = "安全门延时",
+                    Category = "安全",
+                    ValueType = ParameterValueType.Integer,
+                    Value = "500",
+                    DefaultValue = "500",
+                    Unit = "ms",
+                    Minimum = 0,
+                    Maximum = 10000,
+                    Description = "安全门信号确认延时。"
+                },
+                new DeviceParameter
+                {
+                    Key = "EnableSimulation",
+                    DisplayName = "启用仿真",
+                    Category = "调试",
+                    ValueType = ParameterValueType.Boolean,
+                    Value = "true",
+                    DefaultValue = "true",
+                    Description = "开启后可使用无硬件仿真模式。"
+                }
+            ]
+        };
+    }
+
+    private static void Normalize(DeviceConfiguration configuration)
+    {
+        configuration.SchemaVersion = CurrentSchemaVersion;
+        configuration.Parameters ??= [];
+
+        foreach (var parameter in configuration.Parameters)
+        {
+            parameter.Id = parameter.Id == Guid.Empty ? Guid.NewGuid() : parameter.Id;
+            parameter.Key = parameter.Key?.Trim() ?? string.Empty;
+            parameter.DisplayName = parameter.DisplayName?.Trim() ?? string.Empty;
+            parameter.Category = string.IsNullOrWhiteSpace(parameter.Category) ? "General" : parameter.Category.Trim();
+            parameter.Value ??= string.Empty;
+            parameter.DefaultValue ??= string.Empty;
+            parameter.Unit ??= string.Empty;
+            parameter.Description ??= string.Empty;
+        }
+    }
+}

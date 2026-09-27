@@ -1,0 +1,179 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <FontFamily x:Key="ToolBodyFont">Segoe UI, Microsoft YaHei UI</FontFamily>
+    <FontFamily x:Key="ToolMonoFont">Consolas, Microsoft YaHei UI</FontFamily>
+
+    <SolidColorBrush x:Key="ToolCanvasBrush" Color="#15191C" />
+    <SolidColorBrush x:Key="ToolSurfaceBrush" Color="#20262A" />
+    <SolidColorBrush x:Key="ToolSurfaceRaisedBrush" Color="#293036" />
+    <SolidColorBrush x:Key="ToolBorderBrush" Color="#3B454C" />
+    <SolidColorBrush x:Key="ToolTextPrimaryBrush" Color="#E9EDF0" />
+    <SolidColorBrush x:Key="ToolTextSecondaryBrush" Color="#9CA8B0" />
+    <SolidColorBrush x:Key="ToolAccentBrush" Color="#D7A33D" />
+    <SolidColorBrush x:Key="ToolSuccessBrush" Color="#62B58C" />
+    <SolidColorBrush x:Key="ToolDangerBrush" Color="#E06A64" />
+
+    <Style TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource ToolBodyFont}" />
+        <Setter Property="Foreground" Value="{StaticResource ToolTextPrimaryBrush}" />
+    </Style>
+
+    <Style x:Key="ToolSectionTitleStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource ToolTextSecondaryBrush}" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+
+    <Style TargetType="Button">
+        <Setter Property="Height" Value="34" />
+        <Setter Property="MinWidth" Value="78" />
+        <Setter Property="Margin" Value="0,0,8,0" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="Background" Value="{StaticResource ToolSurfaceRaisedBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ToolBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{StaticResource ToolTextPrimaryBrush}" />
+        <Setter Property="FontFamily" Value="{StaticResource ToolBodyFont}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="ButtonBorder"
+                            Padding="{TemplateBinding Padding}"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="4">
+                        <ContentPresenter HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="{StaticResource ToolAccentBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="ButtonBorder" Property="Background" Value="{StaticResource ToolBorderBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="ToolPrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="{StaticResource ToolAccentBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ToolAccentBrush}" />
+        <Setter Property="Foreground" Value="#15191C" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style TargetType="TextBox">
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="Background" Value="{StaticResource ToolSurfaceRaisedBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ToolBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{StaticResource ToolTextPrimaryBrush}" />
+        <Setter Property="CaretBrush" Value="{StaticResource ToolAccentBrush}" />
+        <Setter Property="FontFamily" Value="{StaticResource ToolBodyFont}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style TargetType="ListBox">
+        <Setter Property="Background" Value="{StaticResource ToolSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ToolBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{StaticResource ToolTextPrimaryBrush}" />
+    </Style>
+
+    <Style TargetType="ListBoxItem">
+        <Setter Property="Padding" Value="10,9" />
+        <Setter Property="Margin" Value="3" />
+        <Setter Property="Foreground" Value="{StaticResource ToolTextSecondaryBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="ItemBorder"
+                            Padding="{TemplateBinding Padding}"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="4">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="ItemBorder" Property="Background" Value="{StaticResource ToolSurfaceRaisedBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="ItemBorder" Property="Background" Value="{StaticResource ToolSurfaceRaisedBrush}" />
+                            <Setter Property="Foreground" Value="{StaticResource ToolTextPrimaryBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="TabControl">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{StaticResource ToolBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <Style TargetType="TabItem">
+        <Setter Property="Padding" Value="18,10" />
+        <Setter Property="Foreground" Value="{StaticResource ToolTextSecondaryBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Background" Value="{StaticResource ToolSurfaceBrush}" />
+    </Style>
+
+    <Style TargetType="DataGrid">
+        <Setter Property="Background" Value="{StaticResource ToolSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ToolBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{StaticResource ToolTextPrimaryBrush}" />
+        <Setter Property="GridLinesVisibility" Value="Horizontal" />
+        <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource ToolBorderBrush}" />
+        <Setter Property="RowBackground" Value="{StaticResource ToolSurfaceBrush}" />
+        <Setter Property="AlternatingRowBackground" Value="#252C31" />
+        <Setter Property="HeadersVisibility" Value="Column" />
+        <Setter Property="CanUserAddRows" Value="False" />
+        <Setter Property="CanUserDeleteRows" Value="False" />
+        <Setter Property="AutoGenerateColumns" Value="False" />
+        <Setter Property="SelectionUnit" Value="FullRow" />
+        <Setter Property="SelectionMode" Value="Single" />
+    </Style>
+
+    <Style TargetType="DataGridColumnHeader">
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="Background" Value="{StaticResource ToolSurfaceRaisedBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ToolBorderBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,1,1" />
+        <Setter Property="Foreground" Value="{StaticResource ToolTextSecondaryBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style TargetType="DataGridRow">
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="Foreground" Value="{StaticResource ToolTextPrimaryBrush}" />
+        <Style.Triggers>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="#3B454C" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style TargetType="DataGridCell">
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{StaticResource ToolTextPrimaryBrush}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+</ResourceDictionary>

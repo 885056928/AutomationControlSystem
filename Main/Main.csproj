@@ -20,6 +20,8 @@
     <ProjectReference Include="..\Pages\Pages.csproj" />
     <ProjectReference Include="..\Windows\Windows.csproj" />
     <ProjectReference Include="..\WpfControlLibrary\WpfControlLibrary.csproj" />
+    <ProjectReference Include="..\BasicConfig\BasicConfig.csproj" />
+    <ProjectReference Include="..\RecipeConfig\RecipeConfig.csproj" />
   </ItemGroup>
 
 </Project>
