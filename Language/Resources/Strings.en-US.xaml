@@ -150,5 +150,11 @@
     <sys:String x:Key="Log_Time">Time</sys:String>
     <sys:String x:Key="Log_User">User</sys:String>
     <sys:String x:Key="Log_Content">Content</sys:String>
-    <sys:String x:Key="Log_ServiceUnavailable">The log service is unavailable.</sys:String>
+    <sys:String x:Key="Log_Settings">Log settings</sys:String>
+    <sys:String x:Key="Log_SaveDirectory">Save directory</sys:String>
+    <sys:String x:Key="Log_RetentionDays">Retention days</sys:String>
+    <sys:String x:Key="Log_MaxSizeMb">Max size (MB)</sys:String>
+    <sys:String x:Key="Log_SaveSettings">Save settings</sys:String>
+    <sys:String x:Key="Log_SettingsSaved">Log storage settings saved and applied.</sys:String>
+    <sys:String x:Key="Log_SettingsError">Failed to save log storage settings.</sys:String>    <sys:String x:Key="Log_ServiceUnavailable">The log service is unavailable.</sys:String>
     <sys:String x:Key="Log_StatusLoaded">Loaded {1} for {0}: {2} entries.</sys:String></ResourceDictionary>

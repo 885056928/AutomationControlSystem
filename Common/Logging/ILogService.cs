@@ -6,6 +6,10 @@ public interface ILogService : IDisposable
 {
     string LogRootDirectory { get; }
 
+    LogStorageOptions Options { get; }
+
+    void ApplyOptions(LogStorageOptions options);
+
     string CurrentUser { get; }
 
     void SetCurrentUser(string userName);

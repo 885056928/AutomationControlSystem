@@ -41,7 +41,7 @@ public partial class App : Application
         DatabaseInitializer.Initialize();
         var userService = new UserService(new UserRepository());
         var recipeConfigService = new RecipeConfigService();
-        var loginView = new LoginView(userService, recipeConfigService, _logService);
+        var loginView = new LoginView(userService, recipeConfigService, _logService, _appConfigService!);
         MainWindow = loginView;
         loginView.Show();
     }

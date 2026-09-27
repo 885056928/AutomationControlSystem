@@ -12,14 +12,16 @@ public partial class LoginView : Window
     private readonly IUserService _userService;
     private readonly RecipeConfigService _recipeConfigService;
     private readonly ILogService _logService;
+    private readonly AppConfigService _appConfigService;
 
-    public LoginView(IUserService userService, RecipeConfigService recipeConfigService, ILogService logService)
+    public LoginView(IUserService userService, RecipeConfigService recipeConfigService, ILogService logService, AppConfigService appConfigService)
     {
         InitializeComponent();
 
         _userService = userService;
         _recipeConfigService = recipeConfigService;
         _logService = logService;
+        _appConfigService = appConfigService;
         _viewModel = new LoginViewModel(userService, _logService);
         DataContext = _viewModel;
         _viewModel.LoginSucceeded += OnLoginSucceeded;
@@ -33,9 +35,9 @@ public partial class LoginView : Window
 
     private void OnLoginSucceeded(object? sender, LoginSucceededEventArgs eventArgs)
     {
-        var mainWindow = new MainWindow(_userService, _recipeConfigService, _logService)
+        var mainWindow = new MainWindow(_userService, _recipeConfigService, _logService, _appConfigService)
         {
-            DataContext = new MainViewModel(eventArgs.Username, _userService, _recipeConfigService, _logService)
+            DataContext = new MainViewModel(eventArgs.Username, _userService, _recipeConfigService, _logService, _appConfigService)
         };
 
         Application.Current.MainWindow = mainWindow;

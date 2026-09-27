@@ -18,12 +18,16 @@ public sealed class AppConfigServiceTests
             Assert.Equal("Dark", service.Current.Theme);
             Assert.Equal("1.0.0", service.Current.Version);
             Assert.Equal("DEVICE-001", service.Current.DeviceCode);
+            Assert.Equal("Logs", service.Current.LogDirectory);
+            Assert.Equal(30, service.Current.LogRetentionDays);
+            Assert.Equal(1024, service.Current.LogMaxSizeMb);
             Assert.True(File.Exists(configPath));
 
             service.SetLanguage("en-US");
             service.SetTheme(true);
             service.SetVersion("1.2.0");
             service.SetDeviceCode("DEVICE-002");
+            service.SetLogSettings("D:\\AutomationLogs", 15, 512);
 
             var reloaded = new AppConfigService(configPath);
 
@@ -31,6 +35,9 @@ public sealed class AppConfigServiceTests
             Assert.Equal("Light", reloaded.Current.Theme);
             Assert.Equal("1.2.0", reloaded.Current.Version);
             Assert.Equal("DEVICE-002", reloaded.Current.DeviceCode);
+            Assert.Equal("D:\\AutomationLogs", reloaded.Current.LogDirectory);
+            Assert.Equal(15, reloaded.Current.LogRetentionDays);
+            Assert.Equal(512, reloaded.Current.LogMaxSizeMb);
         }
         finally
         {

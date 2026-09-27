@@ -20,16 +20,25 @@ public sealed class SerilogLogService : ILogService
     private readonly string _baseDirectory;
     private readonly Func<DateTime> _dateTimeProvider;
     private readonly Timer _rotationTimer;
+    private LogStorageOptions _options;
     private Serilog.ILogger? _logger;
     private DateTime _currentDate;
     private string _currentUser = "SYSTEM";
     private bool _disposed;
 
     public SerilogLogService(string? baseDirectory = null, Func<DateTime>? dateTimeProvider = null)
+        : this(LogStorageOptions.CreateDefault(baseDirectory), baseDirectory, dateTimeProvider)
+    {
+    }
+
+    public SerilogLogService(
+        LogStorageOptions options,
+        string? baseDirectory = null,
+        Func<DateTime>? dateTimeProvider = null)
     {
         _baseDirectory = Path.GetFullPath(baseDirectory ?? AppContext.BaseDirectory);
+        _options = options ?? throw new ArgumentNullException(nameof(options));
         _dateTimeProvider = dateTimeProvider ?? (() => DateTime.Now);
-        LogRootDirectory = Path.Combine(_baseDirectory, "Logs");
 
         lock (_syncRoot)
         {
@@ -38,7 +47,42 @@ public sealed class SerilogLogService : ILogService
         }
     }
 
-    public string LogRootDirectory { get; }
+    public string LogRootDirectory
+    {
+        get
+        {
+            lock (_syncRoot)
+            {
+                return _options.ResolveLogDirectory(_baseDirectory);
+            }
+        }
+    }
+
+    public LogStorageOptions Options
+    {
+        get
+        {
+            lock (_syncRoot)
+            {
+                return _options;
+            }
+        }
+    }
+
+    public void ApplyOptions(LogStorageOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+
+        lock (_syncRoot)
+        {
+            ThrowIfDisposed();
+            _options = options;
+            _currentDate = default;
+            (_logger as IDisposable)?.Dispose();
+            _logger = null;
+            RotateIfNeededCore();
+        }
+    }
 
     public string CurrentUser
     {
@@ -181,17 +225,107 @@ public sealed class SerilogLogService : ILogService
             return;
         }
 
+        (_logger as IDisposable)?.Dispose();
+        _logger = null;
+
+        CleanupStorageCore(currentDate);
+
         var directory = Path.Combine(LogRootDirectory, currentDate.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
         Directory.CreateDirectory(directory);
         EnsureLogFilesExist(directory);
 
-        var newLogger = CreateLogger(directory);
-        var previousLogger = _logger;
-        _logger = newLogger;
+        _logger = CreateLogger(directory);
         _currentDate = currentDate;
-        (previousLogger as IDisposable)?.Dispose();
     }
 
+    private void CleanupStorageCore(DateTime currentDate)
+    {
+        var rootDirectory = LogRootDirectory;
+        if (!Directory.Exists(rootDirectory))
+        {
+            return;
+        }
+
+        DeleteExpiredFolders(rootDirectory, currentDate);
+        EnforceCapacity(rootDirectory);
+    }
+
+    private void DeleteExpiredFolders(string rootDirectory, DateTime currentDate)
+    {
+        var cutoffDate = currentDate.Date.AddDays(-_options.RetentionDays);
+        foreach (var directory in Directory.EnumerateDirectories(rootDirectory))
+        {
+            var folderName = Path.GetFileName(directory);
+            if (!DateTime.TryParseExact(
+                    folderName,
+                    "yyyyMMdd",
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out var folderDate))
+            {
+                continue;
+            }
+
+            if (folderDate.Date >= cutoffDate)
+            {
+                continue;
+            }
+
+            TryDeleteDirectory(directory);
+        }
+    }
+
+    private void EnforceCapacity(string rootDirectory)
+    {
+        var files = Directory
+            .EnumerateFiles(rootDirectory, "*.log", SearchOption.AllDirectories)
+            .Select(path => new FileInfo(path))
+            .Where(file => file.Exists)
+            .OrderBy(file => file.LastWriteTimeUtc)
+            .ThenBy(file => file.FullName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var totalBytes = files.Sum(file => file.Length);
+        if (totalBytes <= _options.MaxTotalBytes)
+        {
+            return;
+        }
+
+        foreach (var file in files)
+        {
+            if (totalBytes <= _options.MaxTotalBytes)
+            {
+                break;
+            }
+
+            try
+            {
+                var fileSize = file.Length;
+                file.Delete();
+                totalBytes -= fileSize;
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+    }
+
+    private static void TryDeleteDirectory(string directory)
+    {
+        try
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+    }
     private static Serilog.ILogger CreateLogger(string directory)
     {
         var configuration = new LoggerConfiguration()

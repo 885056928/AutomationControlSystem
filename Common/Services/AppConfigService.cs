@@ -10,6 +10,9 @@ public sealed class AppConfigService
     private const string DefaultTheme = "Dark";
     private const string DefaultVersion = "1.0.0";
     private const string DefaultDeviceCode = "DEVICE-001";
+    private const string DefaultLogDirectory = "Logs";
+    private const int DefaultLogRetentionDays = 30;
+    private const int DefaultLogMaxSizeMb = 1024;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -49,6 +52,14 @@ public sealed class AppConfigService
         Save();
     }
 
+    public void SetLogSettings(string logDirectory, int retentionDays, int maxSizeMb)
+    {
+        Current.LogDirectory = string.IsNullOrWhiteSpace(logDirectory) ? DefaultLogDirectory : logDirectory.Trim();
+        Current.LogRetentionDays = Math.Max(1, retentionDays);
+        Current.LogMaxSizeMb = Math.Max(1, maxSizeMb);
+        Save();
+    }
+
     public void SetDeviceCode(string deviceCode)
     {
         Current.DeviceCode = deviceCode;
@@ -75,7 +86,10 @@ public sealed class AppConfigService
                 Language = DefaultLanguage,
                 Theme = DefaultTheme,
                 Version = DefaultVersion,
-                DeviceCode = DefaultDeviceCode
+                DeviceCode = DefaultDeviceCode,
+                LogDirectory = DefaultLogDirectory,
+                LogRetentionDays = DefaultLogRetentionDays,
+                LogMaxSizeMb = DefaultLogMaxSizeMb
             };
             Current = defaultConfig;
             Save();
@@ -90,6 +104,9 @@ public sealed class AppConfigService
             config.Theme = string.IsNullOrWhiteSpace(config.Theme) ? DefaultTheme : config.Theme;
             config.Version = string.IsNullOrWhiteSpace(config.Version) ? DefaultVersion : config.Version;
             config.DeviceCode = string.IsNullOrWhiteSpace(config.DeviceCode) ? DefaultDeviceCode : config.DeviceCode;
+            config.LogDirectory = string.IsNullOrWhiteSpace(config.LogDirectory) ? DefaultLogDirectory : config.LogDirectory.Trim();
+            config.LogRetentionDays = Math.Max(1, config.LogRetentionDays);
+            config.LogMaxSizeMb = Math.Max(1, config.LogMaxSizeMb);
             return config;
         }
         catch (JsonException)
@@ -99,7 +116,10 @@ public sealed class AppConfigService
                 Language = DefaultLanguage,
                 Theme = DefaultTheme,
                 Version = DefaultVersion,
-                DeviceCode = DefaultDeviceCode
+                DeviceCode = DefaultDeviceCode,
+                LogDirectory = DefaultLogDirectory,
+                LogRetentionDays = DefaultLogRetentionDays,
+                LogMaxSizeMb = DefaultLogMaxSizeMb
             };
         }
     }

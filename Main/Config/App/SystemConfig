@@ -2,5 +2,8 @@
   "language": "zh-CN",
   "theme": "Dark",
   "version": "1.0.0",
-  "deviceCode": "DEVICE-001"
+  "deviceCode": "DEVICE-001",
+  "logDirectory": "Logs",
+  "logRetentionDays": 30,
+  "logMaxSizeMb": 1024
 }

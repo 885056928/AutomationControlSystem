@@ -15,13 +15,15 @@ public partial class MainWindow : Window
     private readonly IUserService _userService;
     private readonly RecipeConfigService _recipeConfigService;
     private readonly ILogService _logService;
+    private readonly AppConfigService _appConfigService;
     private HwndSource? _windowSource;
 
-    public MainWindow(IUserService userService, RecipeConfigService recipeConfigService, ILogService logService)
+    public MainWindow(IUserService userService, RecipeConfigService recipeConfigService, ILogService logService, AppConfigService appConfigService)
     {
         _userService = userService;
         _recipeConfigService = recipeConfigService;
         _logService = logService;
+        _appConfigService = appConfigService;
         InitializeComponent();
         StateChanged += OnWindowStateChanged;
         SourceInitialized += OnSourceInitialized;
@@ -43,7 +45,7 @@ public partial class MainWindow : Window
 
     private void OnReloginRequested(object? sender, EventArgs eventArgs)
     {
-        var loginView = new LoginView(_userService, _recipeConfigService, _logService);
+        var loginView = new LoginView(_userService, _recipeConfigService, _logService, _appConfigService);
         Application.Current.MainWindow = loginView;
         loginView.Show();
         Close();

@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows.Input;
 using Common.Logging;
 using Common.Mvvm;
+using Common.Services;
 using Language.Services;
 
 namespace Pages.ViewModels;
@@ -11,13 +12,18 @@ namespace Pages.ViewModels;
 public sealed class LogManagementViewModel : ObservableObject, IDisposable
 {
     private readonly ILogService? _logService;
+    private readonly AppConfigService? _appConfigService;
     private LogCategoryOption _selectedCategory;
     private DateTime _selectedDate = DateTime.Today;
     private string _statusMessage = string.Empty;
+    private string _logDirectory = "Logs";
+    private int _logRetentionDays = LogStorageOptions.DefaultRetentionDays;
+    private int _logMaxSizeMb = LogStorageOptions.DefaultMaxSizeMb;
 
-    public LogManagementViewModel(ILogService? logService)
+    public LogManagementViewModel(ILogService? logService, AppConfigService? appConfigService = null)
     {
         _logService = logService;
+        _appConfigService = appConfigService;
         Categories =
         [
             new LogCategoryOption(LogCategory.Operation),
@@ -30,6 +36,8 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
         _selectedCategory = Categories[0];
         RefreshCommand = new RelayCommand(_ => Refresh());
         OpenLogFolderCommand = new RelayCommand(_ => OpenLogFolder());
+        SaveSettingsCommand = new RelayCommand(_ => SaveSettings());
+        LoadSettings();
         LanguageManager.LanguageChanged += OnLanguageChanged;
         Refresh();
     }
@@ -62,6 +70,26 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
         }
     }
 
+    public string LogDirectory
+    {
+        get => _logDirectory;
+        set => SetProperty(ref _logDirectory, value);
+    }
+
+    public int LogRetentionDays
+    {
+        get => _logRetentionDays;
+        set => SetProperty(ref _logRetentionDays, value);
+    }
+
+    public int LogMaxSizeMb
+    {
+        get => _logMaxSizeMb;
+        set => SetProperty(ref _logMaxSizeMb, value);
+    }
+
+    public string ResolvedLogDirectory => _logService?.LogRootDirectory ?? "--";
+
     public string StatusMessage
     {
         get => _statusMessage;
@@ -72,9 +100,56 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
 
     public ICommand OpenLogFolderCommand { get; }
 
+    public ICommand SaveSettingsCommand { get; }
+
     public void Dispose()
     {
         LanguageManager.LanguageChanged -= OnLanguageChanged;
+    }
+
+    private void LoadSettings()
+    {
+        if (_appConfigService is not null)
+        {
+            LogDirectory = _appConfigService.Current.LogDirectory;
+            LogRetentionDays = _appConfigService.Current.LogRetentionDays;
+            LogMaxSizeMb = _appConfigService.Current.LogMaxSizeMb;
+        }
+
+        OnPropertyChanged(nameof(ResolvedLogDirectory));
+    }
+
+    private void SaveSettings()
+    {
+        if (_appConfigService is null || _logService is null)
+        {
+            StatusMessage = LanguageManager.GetString("Log_ServiceUnavailable");
+            return;
+        }
+
+        try
+        {
+            _appConfigService.SetLogSettings(LogDirectory, LogRetentionDays, LogMaxSizeMb);
+            _logService.ApplyOptions(new LogStorageOptions(
+                _appConfigService.Current.LogDirectory,
+                _appConfigService.Current.LogRetentionDays,
+                _appConfigService.Current.LogMaxSizeMb));
+
+            LoadSettings();
+            _logService.Operation("修改日志存储配置", "LogManagement", new
+            {
+                _appConfigService.Current.LogDirectory,
+                _appConfigService.Current.LogRetentionDays,
+                _appConfigService.Current.LogMaxSizeMb
+            });
+
+            StatusMessage = LanguageManager.GetString("Log_SettingsSaved");
+        }
+        catch (Exception exception)
+        {
+            _logService.Alarm("应用日志存储配置失败", "LogManagement", exception: exception);
+            StatusMessage = LanguageManager.GetString("Log_SettingsError");
+        }
     }
 
     private void Refresh()

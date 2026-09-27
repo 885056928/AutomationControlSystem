@@ -34,13 +34,23 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         IUserService userService,
         RecipeConfigService? recipeConfigService,
         ILogService? logService)
+        : this(username, userService, recipeConfigService, logService, null)
+    {
+    }
+
+    public MainViewModel(
+        string username,
+        IUserService userService,
+        RecipeConfigService? recipeConfigService,
+        ILogService? logService,
+        AppConfigService? appConfigService)
     {
         _logService = logService;
         CurrentRecipeName = ResolveCurrentRecipeName(recipeConfigService);
         Username = string.IsNullOrWhiteSpace(username) ? "operator" : username.Trim();
         WelcomeMessage = $"欢迎回来，{Username}";
         UserManagement = new UserManagementViewModel(userService, Username, _logService);
-        LogManagement = new LogManagementViewModel(_logService);
+        LogManagement = new LogManagementViewModel(_logService, appConfigService);
         ReloginCommand = new RelayCommand(_ =>
         {
             _logService?.Operation("触发重新登录", "MainWindow");
