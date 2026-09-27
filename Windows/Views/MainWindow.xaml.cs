@@ -1,10 +1,10 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
-using Main.Services;
-using Main.ViewModels;
+using Common.Services;
+using Windows.ViewModels;
 
-namespace Main.Views;
+namespace Windows.Views;
 
 public partial class MainWindow : Window
 {

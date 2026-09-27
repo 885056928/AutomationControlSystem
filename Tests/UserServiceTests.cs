@@ -1,7 +1,7 @@
 using System.IO;
-using Main.Data;
-using Main.Models;
-using Main.Services;
+using Common.Data;
+using Common.Models;
+using Common.Services;
 
 namespace Tests;
 

@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
-namespace Main.ViewModels;
+namespace Common.Mvvm;
 
 public abstract class ObservableObject : INotifyPropertyChanged
 {

@@ -1,16 +1,17 @@
+using Common.Mvvm;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Language.Services;
-using Main.Models;
-using Main.Services;
+using Common.Models;
+using Common.Services;
 
-namespace Main.ViewModels;
+namespace Pages.ViewModels;
 
 public sealed class UserManagementViewModel : ObservableObject
 {
     private readonly IUserService _userService;
     private readonly string _currentLoginName;
-    private UserAccount? _selectedUser;
+    private UserItemViewModel? _selectedUser;
     private string _loginName = string.Empty;
     private string _displayName = string.Empty;
     private string _password = string.Empty;
@@ -39,11 +40,11 @@ public sealed class UserManagementViewModel : ObservableObject
         LanguageManager.LanguageChanged += OnLanguageChanged;
     }
 
-    public ObservableCollection<UserAccount> Users { get; } = [];
+    public ObservableCollection<UserItemViewModel> Users { get; } = [];
 
     public IReadOnlyList<UserRoleOption> RoleOptions { get; }
 
-    public UserAccount? SelectedUser
+    public UserItemViewModel? SelectedUser
     {
         get => _selectedUser;
         set
@@ -130,16 +131,16 @@ public sealed class UserManagementViewModel : ObservableObject
             }
 
             _userService.UpdateUser(
-                SelectedUser.Id,
+                SelectedUser.Account.Id,
                 LoginName,
                 DisplayName,
                 SelectedRole?.Role ?? UserRole.Operator,
                 IsEnabled,
                 Password);
             SetStatus("User_StatusUpdated");
-            var selectedId = SelectedUser.Id;
+            var selectedId = SelectedUser.Account.Id;
             ReloadUsers();
-            SelectedUser = Users.FirstOrDefault(user => user.Id == selectedId);
+            SelectedUser = Users.FirstOrDefault(user => user.Account.Id == selectedId);
             Password = string.Empty;
         }
         catch (UserServiceException exception)
@@ -158,13 +159,13 @@ public sealed class UserManagementViewModel : ObservableObject
                 return;
             }
 
-            if (string.Equals(SelectedUser.LoginName, _currentLoginName, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(SelectedUser.Account.LoginName, _currentLoginName, StringComparison.OrdinalIgnoreCase))
             {
                 SetStatus("User_ErrorCannotDeleteSelf");
                 return;
             }
 
-            _userService.DeleteUser(SelectedUser.Id);
+            _userService.DeleteUser(SelectedUser.Account.Id);
             SetStatus("User_StatusDeleted");
             ReloadUsers();
             ClearEditor();
@@ -180,21 +181,21 @@ public sealed class UserManagementViewModel : ObservableObject
         Users.Clear();
         foreach (var user in _userService.GetUsers())
         {
-            Users.Add(user);
+            Users.Add(new UserItemViewModel(user));
         }
     }
 
-    private void PopulateEditor(UserAccount? user)
+    private void PopulateEditor(UserItemViewModel? user)
     {
         if (user is null)
         {
             return;
         }
 
-        LoginName = user.LoginName;
-        DisplayName = user.DisplayName;
-        SelectedRole = RoleOptions.FirstOrDefault(option => option.Role == user.Role) ?? RoleOptions[0];
-        IsEnabled = user.IsEnabled;
+        LoginName = user.Account.LoginName;
+        DisplayName = user.Account.DisplayName;
+        SelectedRole = RoleOptions.FirstOrDefault(option => option.Role == user.Account.Role) ?? RoleOptions[0];
+        IsEnabled = user.Account.IsEnabled;
         Password = string.Empty;
     }
 

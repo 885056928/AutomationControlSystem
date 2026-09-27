@@ -1,8 +1,8 @@
 using System.IO;
 using System.Text.Json;
-using Main.Models;
+using Common.Models;
 
-namespace Main.Services;
+namespace Common.Services;
 
 public sealed class AppConfigService
 {
@@ -104,5 +104,3 @@ public sealed class AppConfigService
         }
     }
 }
-
-

@@ -1,5 +1,5 @@
-using Main.Models;
-using Main.Services;
+using Common.Models;
+using Common.Services;
 
 namespace Tests;
 

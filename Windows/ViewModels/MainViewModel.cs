@@ -1,9 +1,11 @@
+using Pages.ViewModels;
+using Common.Mvvm;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Language.Services;
-using Main.Services;
+using Common.Services;
 
-namespace Main.ViewModels;
+namespace Windows.ViewModels;
 
 public sealed class MainViewModel : ObservableObject, IDisposable
 {

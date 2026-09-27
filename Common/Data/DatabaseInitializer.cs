@@ -2,7 +2,7 @@ using System.IO;
 using Common.Security;
 using Microsoft.Data.Sqlite;
 
-namespace Main.Data;
+namespace Common.Data;
 
 public static class DatabaseInitializer
 {

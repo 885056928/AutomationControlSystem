@@ -1,10 +1,11 @@
+using Common.Mvvm;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Language.Services;
-using Main.Models;
-using Main.Services;
+using Common.Models;
+using Common.Services;
 
-namespace Main.ViewModels;
+namespace Windows.ViewModels;
 
 public sealed class LoginViewModel : ObservableObject
 {

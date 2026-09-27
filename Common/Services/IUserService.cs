@@ -1,6 +1,6 @@
-using Main.Models;
+using Common.Models;
 
-namespace Main.Services;
+namespace Common.Services;
 
 public interface IUserService
 {

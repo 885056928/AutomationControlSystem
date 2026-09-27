@@ -16,8 +16,8 @@ Login and application entry only.
 - Errors use inline text and do not replace the user's username.
 
 ## Navigation
-- Startup destination: `Views/LoginView`.
-- Success destination: `Views/MainWindow`.
+- Startup destination: `Windows/Views/LoginView.xaml`.
+- Success destination: `Windows/Views/MainWindow.xaml`.
 - Login ViewModel never references WPF windows; the view translates a successful authentication event into navigation.
 
 ## Accessibility
@@ -75,7 +75,9 @@ Login and application entry only.
 - 一级菜单切换时默认选中新的第一个二级菜单。
 - 点击二级菜单后，中间页面容器显示对应页面。
 
-## 页面项目
-- 页面类库项目为 Pages。
-- 用户管理页面位于 Pages/Views/UserManagementView.xaml。
-- Main 单向引用 Pages，页面项目不得反向引用主项目。
+## 项目分层
+- `Common`：公共模型、SQLite 数据层、服务和 MVVM 基础。
+- `Pages`：容器页面和页面 ViewModel。
+- `Windows`：窗口界面和窗口 ViewModel。
+- `Main`：程序启动、启动参数、配置加载和窗口协调。
+- 依赖方向必须保持为 `Common → Pages/Windows → Main`，下层不得反向引用 Main。

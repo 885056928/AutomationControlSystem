@@ -1,4 +1,4 @@
-namespace Main.Models;
+namespace Common.Models;
 
 public sealed class AppConfig
 {

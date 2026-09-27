@@ -1,6 +1,4 @@
-using Language.Services;
-
-namespace Main.Models;
+namespace Common.Models;
 
 public enum UserRole
 {
@@ -22,8 +20,6 @@ public sealed class UserAccount
     public bool IsEnabled { get; init; }
 
     public string DisplayLabel => $"{DisplayName} ({LoginName})";
-
-    public string RoleDisplayName => LanguageManager.GetString(RoleKey);
 
     public override string ToString()
     {

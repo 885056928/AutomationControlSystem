@@ -1,8 +1,8 @@
 using Common.Security;
-using Main.Data;
-using Main.Models;
+using Common.Data;
+using Common.Models;
 
-namespace Main.Services;
+namespace Common.Services;
 
 public sealed class UserService : IUserService
 {

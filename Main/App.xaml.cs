@@ -1,9 +1,9 @@
 using System.Reflection;
 using System.Windows;
 using Language.Services;
-using Main.Data;
-using Main.Services;
-using Main.Views;
+using Common.Data;
+using Common.Services;
+using Windows.Views;
 using WpfControlLibrary.Services;
 
 namespace Main;

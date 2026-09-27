@@ -1,4 +1,4 @@
-using Main.ViewModels;
+using Windows.ViewModels;
 
 namespace Tests;
 

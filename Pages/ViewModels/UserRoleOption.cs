@@ -1,7 +1,8 @@
+using Common.Mvvm;
 using Language.Services;
-using Main.Models;
+using Common.Models;
 
-namespace Main.ViewModels;
+namespace Pages.ViewModels;
 
 public sealed class UserRoleOption : ObservableObject
 {

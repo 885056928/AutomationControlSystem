@@ -1,7 +1,7 @@
 using Microsoft.Data.Sqlite;
-using Main.Models;
+using Common.Models;
 
-namespace Main.Data;
+namespace Common.Data;
 
 public sealed class UserRepository
 {

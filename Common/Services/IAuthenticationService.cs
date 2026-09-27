@@ -1,4 +1,4 @@
-namespace Main.Services;
+namespace Common.Services;
 
 public interface IAuthenticationService
 {

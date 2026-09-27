@@ -48,8 +48,8 @@
 
 ## Runtime mapping
 - WPF resources: `Main/Resources/IndustrialTheme.xaml`
-- Login view: `Main/Views/LoginView.xaml`
-- Main view: `Main/Views/MainWindow.xaml`
+- Login window: `Windows/Views/LoginView.xaml`
+- Main window: `Windows/Views/MainWindow.xaml`
 - 特殊控件统一来源：`WpfControlLibrary`
 - 密码输入控件：`WpfControlLibrary.Controls.Passwork`
 - 多语言资源：`Language/Resources/Strings.zh-CN.xaml`、`Language/Resources/Strings.en-US.xaml`
@@ -57,5 +57,8 @@
 - 用户数据库：`%LocalAppData%/AutomationControlSystem/Data/automation-control.db`（SQLite）
 - 密码存储：PBKDF2 + 随机盐，不保存明文
 - 配置文件：`Config/App/SystemConfig`
-- 页面项目：`Pages`
+- 公共项目：Common（模型、数据、服务、MVVM 基础）
+- 页面项目：Pages（容器页面和页面 ViewModel）
+- 窗口项目：Windows（窗口和窗口 ViewModel）
+- 启动项目：Main（启动参数、配置和窗口协调）
 - Behavior contract: `UX-CONTRACT.md`

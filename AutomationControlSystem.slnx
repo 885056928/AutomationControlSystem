@@ -4,5 +4,6 @@
   <Project Path="Main/Main.csproj" />
   <Project Path="Pages/Pages.csproj" />
   <Project Path="Tests/Tests.csproj" />
+  <Project Path="Windows/Windows.csproj" />
   <Project Path="WpfControlLibrary/WpfControlLibrary.csproj" />
 </Solution>
