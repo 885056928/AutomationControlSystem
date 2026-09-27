@@ -4,6 +4,7 @@ using Language.Services;
 using Common.Data;
 using Common.Services;
 using Main.Views;
+using RecipeConfig.Services;
 using WpfControlLibrary.Services;
 
 namespace Main;
@@ -31,7 +32,8 @@ public partial class App : Application
 
         DatabaseInitializer.Initialize();
         var userService = new UserService(new UserRepository());
-        var loginView = new LoginView(userService);
+        var recipeConfigService = new RecipeConfigService();
+        var loginView = new LoginView(userService, recipeConfigService);
         MainWindow = loginView;
         loginView.Show();
     }

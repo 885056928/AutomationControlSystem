@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Interop;
 using Common.Services;
 using Main.ViewModels;
+using RecipeConfig.Services;
 
 namespace Main.Views;
 
@@ -11,11 +12,13 @@ public partial class MainWindow : Window
     private const int WmGetMinMaxInfo = 0x0024;
     private const uint MonitorDefaultToNearest = 0x00000002;
     private readonly IUserService _userService;
+    private readonly RecipeConfigService _recipeConfigService;
     private HwndSource? _windowSource;
 
-    public MainWindow(IUserService userService)
+    public MainWindow(IUserService userService, RecipeConfigService recipeConfigService)
     {
         _userService = userService;
+        _recipeConfigService = recipeConfigService;
         InitializeComponent();
         StateChanged += OnWindowStateChanged;
         SourceInitialized += OnSourceInitialized;
@@ -37,7 +40,7 @@ public partial class MainWindow : Window
 
     private void OnReloginRequested(object? sender, EventArgs eventArgs)
     {
-        var loginView = new LoginView(_userService);
+        var loginView = new LoginView(_userService, _recipeConfigService);
         Application.Current.MainWindow = loginView;
         loginView.Show();
         Close();

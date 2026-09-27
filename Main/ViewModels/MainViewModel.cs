@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using Language.Services;
 using Common.Services;
+using RecipeConfig.Services;
 
 namespace Main.ViewModels;
 
@@ -12,9 +13,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly DispatcherTimer _clockTimer;
     private MenuItemViewModel _selectedMenuItem;
     private SubMenuItemViewModel? _selectedSubMenuItem;
+    private string _batchNumber = "--";
+    private string _waferNumber = "--";
+    private string _tapeNumber = "--";
 
     public MainViewModel(string username, IUserService userService)
+        : this(username, userService, null)
     {
+    }
+
+    public MainViewModel(string username, IUserService userService, RecipeConfigService? recipeConfigService)
+    {
+        CurrentRecipeName = ResolveCurrentRecipeName(recipeConfigService);
         Username = string.IsNullOrWhiteSpace(username) ? "operator" : username.Trim();
         WelcomeMessage = $"欢迎回来，{Username}";
         UserManagement = new UserManagementViewModel(userService, Username);
@@ -74,6 +84,26 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public string CurrentTime => DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
 
+    public string CurrentRecipeName { get; }
+
+    public string BatchNumber
+    {
+        get => _batchNumber;
+        private set => SetProperty(ref _batchNumber, value);
+    }
+
+    public string WaferNumber
+    {
+        get => _waferNumber;
+        private set => SetProperty(ref _waferNumber, value);
+    }
+
+    public string TapeNumber
+    {
+        get => _tapeNumber;
+        private set => SetProperty(ref _tapeNumber, value);
+    }
+
     public IReadOnlyList<MenuItemViewModel> MenuItems { get; }
 
     public UserManagementViewModel UserManagement { get; }
@@ -104,12 +134,38 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    public void SetTraceabilityNumbers(string? batchNumber, string? waferNumber, string? tapeNumber)
+    {
+        BatchNumber = NormalizeTraceabilityNumber(batchNumber);
+        WaferNumber = NormalizeTraceabilityNumber(waferNumber);
+        TapeNumber = NormalizeTraceabilityNumber(tapeNumber);
+    }
+
     public void Dispose()
     {
         _clockTimer.Stop();
         _clockTimer.Tick -= OnClockTick;
         LanguageManager.LanguageChanged -= OnLanguageChanged;
         UserManagement.Dispose();
+    }
+
+    private static string ResolveCurrentRecipeName(RecipeConfigService? recipeConfigService)
+    {
+        if (recipeConfigService is null)
+        {
+            return "--";
+        }
+
+        var configuration = recipeConfigService.Load();
+        var activeRecipe = configuration.Recipes.FirstOrDefault(recipe => recipe.Id == configuration.ActiveRecipeId)
+            ?? configuration.Recipes.FirstOrDefault();
+
+        return string.IsNullOrWhiteSpace(activeRecipe?.Name) ? "--" : activeRecipe.Name;
+    }
+
+    private static string NormalizeTraceabilityNumber(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? "--" : value.Trim();
     }
 
     private void OnClockTick(object? sender, EventArgs eventArgs)

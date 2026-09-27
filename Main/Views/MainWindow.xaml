@@ -528,6 +528,10 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -562,6 +566,62 @@
                                        FontSize="12"
                                        Foreground="{DynamicResource TextPrimaryBrush}"
                                        Text="{Binding Username}" />
+                            <TextBlock Grid.Row="3"
+                                       Margin="0,10,0,0"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Text="{DynamicResource Right_CurrentRecipe}" />
+                            <TextBlock Grid.Row="3"
+                                       Grid.Column="1"
+                                       MaxWidth="150"
+                                       Margin="0,10,0,0"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       Text="{Binding CurrentRecipeName}"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding CurrentRecipeName}" />
+                            <TextBlock Grid.Row="4"
+                                       Margin="0,10,0,0"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Text="{DynamicResource Right_BatchNumber}" />
+                            <TextBlock Grid.Row="4"
+                                       Grid.Column="1"
+                                       MaxWidth="150"
+                                       Margin="0,10,0,0"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       Text="{Binding BatchNumber}"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding BatchNumber}" />
+                            <TextBlock Grid.Row="5"
+                                       Margin="0,10,0,0"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Text="{DynamicResource Right_WaferNumber}" />
+                            <TextBlock Grid.Row="5"
+                                       Grid.Column="1"
+                                       MaxWidth="150"
+                                       Margin="0,10,0,0"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       Text="{Binding WaferNumber}"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding WaferNumber}" />
+                            <TextBlock Grid.Row="6"
+                                       Margin="0,10,0,0"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Text="{DynamicResource Right_TapeNumber}" />
+                            <TextBlock Grid.Row="6"
+                                       Grid.Column="1"
+                                       MaxWidth="150"
+                                       Margin="0,10,0,0"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       Text="{Binding TapeNumber}"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding TapeNumber}" />
                         </Grid>
                     </StackPanel>
                 </ScrollViewer>

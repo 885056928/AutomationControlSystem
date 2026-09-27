@@ -49,6 +49,10 @@
     <sys:String x:Key="Right_Reset">复位</sys:String>
     <sys:String x:Key="Right_EmergencyStop">急停</sys:String>
     <sys:String x:Key="Right_SpecialParameters">特殊参数</sys:String>
+    <sys:String x:Key="Right_CurrentRecipe">当前配方</sys:String>
+    <sys:String x:Key="Right_BatchNumber">批次编号</sys:String>
+    <sys:String x:Key="Right_WaferNumber">晶圆编号</sys:String>
+    <sys:String x:Key="Right_TapeNumber">编带编号</sys:String>
     <sys:String x:Key="Right_DeviceStatus">设备状态</sys:String>
     <sys:String x:Key="Right_ConnectionStatus">连接状态</sys:String>
     <sys:String x:Key="Right_CurrentOperator">当前操作员</sys:String>

@@ -49,6 +49,10 @@
     <sys:String x:Key="Right_Reset">Reset</sys:String>
     <sys:String x:Key="Right_EmergencyStop">Emergency stop</sys:String>
     <sys:String x:Key="Right_SpecialParameters">Special parameters</sys:String>
+    <sys:String x:Key="Right_CurrentRecipe">Current recipe</sys:String>
+    <sys:String x:Key="Right_BatchNumber">Batch No.</sys:String>
+    <sys:String x:Key="Right_WaferNumber">Wafer No.</sys:String>
+    <sys:String x:Key="Right_TapeNumber">Tape No.</sys:String>
     <sys:String x:Key="Right_DeviceStatus">Device status</sys:String>
     <sys:String x:Key="Right_ConnectionStatus">Connection</sys:String>
     <sys:String x:Key="Right_CurrentOperator">Current operator</sys:String>

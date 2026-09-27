@@ -1,4 +1,6 @@
+using System.IO;
 using Main.ViewModels;
+using RecipeConfig.Services;
 
 namespace Tests;
 
@@ -16,6 +18,42 @@ public sealed class MainViewModelTests
         Assert.Equal(5, viewModel.MenuItems.Single(item => item.TitleKey == "Menu_Home").SubMenuItems.Count);
         Assert.Equal(6, viewModel.MenuItems.Single(item => item.TitleKey == "Menu_MotionControl").SubMenuItems.Count);
         Assert.Single(viewModel.MenuItems.Single(item => item.TitleKey == "Menu_SystemSettings").SubMenuItems);
+    }
+
+    [Fact]
+    public void Constructor_WithRecipeConfig_LoadsActiveRecipeAndTraceabilityDefaults()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"main-view-model-recipe-tests-{Guid.NewGuid():N}");
+        var configPath = Path.Combine(directory, "Recipes.json");
+
+        try
+        {
+            var recipeService = new RecipeConfigService(configPath);
+            var recipeConfiguration = recipeService.Load();
+            recipeConfiguration.Recipes[0].Name = "当前测试配方";
+            recipeConfiguration.ActiveRecipeId = recipeConfiguration.Recipes[0].Id;
+            recipeService.Save(recipeConfiguration);
+
+            using var viewModel = new MainViewModel("operator", new FakeUserService(), recipeService);
+
+            Assert.Equal("当前测试配方", viewModel.CurrentRecipeName);
+            Assert.Equal("--", viewModel.BatchNumber);
+            Assert.Equal("--", viewModel.WaferNumber);
+            Assert.Equal("--", viewModel.TapeNumber);
+
+            viewModel.SetTraceabilityNumbers("BATCH-001", "WAFER-002", "TAPE-003");
+
+            Assert.Equal("BATCH-001", viewModel.BatchNumber);
+            Assert.Equal("WAFER-002", viewModel.WaferNumber);
+            Assert.Equal("TAPE-003", viewModel.TapeNumber);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
     }
 
     [Fact]
