@@ -11,3 +11,6 @@
 ## 默认文件
 
 `Config/BasicConfig/DeviceParameters.json`
+## 显示窗口
+
+- Views/DeviceParametersWindow.xaml：只读显示设备基础参数。

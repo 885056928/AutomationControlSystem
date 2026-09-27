@@ -12,3 +12,6 @@
 ## 默认文件
 
 `Config/RecipeConfig/Recipes.json`
+## 显示窗口
+
+- Views/RecipeParametersWindow.xaml：显示配方及配方参数。
