@@ -5,7 +5,7 @@ using Language.Services;
 using Common.Models;
 using Common.Services;
 
-namespace Windows.ViewModels;
+namespace Main.ViewModels;
 
 public sealed class LoginViewModel : ObservableObject
 {

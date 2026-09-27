@@ -16,8 +16,8 @@ Login and application entry only.
 - Errors use inline text and do not replace the user's username.
 
 ## Navigation
-- Startup destination: `Windows/Views/LoginView.xaml`.
-- Success destination: `Windows/Views/MainWindow.xaml`.
+- Startup destination: `Main/Views/LoginView.xaml`.
+- Success destination: `Main/Views/MainWindow.xaml`.
 - Login ViewModel never references WPF windows; the view translates a successful authentication event into navigation.
 
 ## Accessibility

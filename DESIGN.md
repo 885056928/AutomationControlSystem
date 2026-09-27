@@ -48,8 +48,8 @@
 
 ## Runtime mapping
 - WPF resources: `Main/Resources/IndustrialTheme.xaml`
-- Login window: `Windows/Views/LoginView.xaml`
-- Main window: `Windows/Views/MainWindow.xaml`
+- Login window: `Main/Views/LoginView.xaml`
+- Main window: `Main/Views/MainWindow.xaml`
 - 特殊控件统一来源：`WpfControlLibrary`
 - 密码输入控件：`WpfControlLibrary.Controls.Passwork`
 - 多语言资源：`Language/Resources/Strings.zh-CN.xaml`、`Language/Resources/Strings.en-US.xaml`
@@ -59,6 +59,6 @@
 - 配置文件：`Config/App/SystemConfig`
 - 公共项目：Common（模型、数据、服务、MVVM 基础）
 - 页面项目：Pages（容器页面和页面 ViewModel）
-- 窗口项目：Windows（窗口和窗口 ViewModel）
-- 启动项目：Main（启动参数、配置和窗口协调）
+- 窗口项目：Windows（非核心窗口、弹窗和工具窗口）
+- 启动项目：Main（核心窗口、启动参数、配置和窗口协调）
 - Behavior contract: `UX-CONTRACT.md`

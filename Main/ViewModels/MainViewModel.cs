@@ -5,7 +5,7 @@ using System.Windows.Threading;
 using Language.Services;
 using Common.Services;
 
-namespace Windows.ViewModels;
+namespace Main.ViewModels;
 
 public sealed class MainViewModel : ObservableObject, IDisposable
 {

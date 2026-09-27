@@ -3,7 +3,7 @@ using System.Windows;
 using Language.Services;
 using Common.Data;
 using Common.Services;
-using Windows.Views;
+using Main.Views;
 using WpfControlLibrary.Services;
 
 namespace Main;

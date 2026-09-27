@@ -1,8 +1,8 @@
 using System.Windows;
 using Common.Services;
-using Windows.ViewModels;
+using Main.ViewModels;
 
-namespace Windows.Views;
+namespace Main.Views;
 
 public partial class LoginView : Window
 {

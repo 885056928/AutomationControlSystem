@@ -1,7 +1,7 @@
 using Common.Mvvm;
 using Language.Services;
 
-namespace Windows.ViewModels;
+namespace Main.ViewModels;
 
 public sealed class SubMenuItemViewModel : ObservableObject
 {

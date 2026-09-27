@@ -1,5 +1,5 @@
 using Common.Services;
-using Windows.ViewModels;
+using Main.ViewModels;
 
 namespace Tests;
 
