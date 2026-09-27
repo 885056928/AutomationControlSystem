@@ -82,4 +82,24 @@
     <sys:String x:Key="User_ErrorLastUser">At least one user must remain.</sys:String>
     <sys:String x:Key="User_ErrorCannotDeleteSelf">The signed-in user cannot be deleted.</sys:String>
     <sys:String x:Key="Main_Relogin">Sign in again</sys:String>
+    <sys:String x:Key="Sub_Overview_Status">Live status</sys:String>
+    <sys:String x:Key="Sub_Overview_StatusDescription">View live equipment status.</sys:String>
+    <sys:String x:Key="Sub_Overview_History">History</sys:String>
+    <sys:String x:Key="Sub_Overview_HistoryDescription">View historical equipment trends.</sys:String>
+    <sys:String x:Key="Sub_Equipment_List">Device list</sys:String>
+    <sys:String x:Key="Sub_Equipment_ListDescription">View and manage devices.</sys:String>
+    <sys:String x:Key="Sub_Equipment_Parameters">Parameters</sys:String>
+    <sys:String x:Key="Sub_Equipment_ParametersDescription">Configure operating parameters.</sys:String>
+    <sys:String x:Key="Sub_UserManagement_Users">User list</sys:String>
+    <sys:String x:Key="Sub_UserManagement_UsersDescription">Add, update and delete users.</sys:String>
+    <sys:String x:Key="Sub_UserManagement_Roles">Role settings</sys:String>
+    <sys:String x:Key="Sub_UserManagement_RolesDescription">Configure roles and permissions.</sys:String>
+    <sys:String x:Key="Sub_Alarms_Current">Active alarms</sys:String>
+    <sys:String x:Key="Sub_Alarms_CurrentDescription">View active unhandled alarms.</sys:String>
+    <sys:String x:Key="Sub_Alarms_History">Alarm history</sys:String>
+    <sys:String x:Key="Sub_Alarms_HistoryDescription">Search historical alarms.</sys:String>
+    <sys:String x:Key="Sub_Settings_System">System parameters</sys:String>
+    <sys:String x:Key="Sub_Settings_SystemDescription">Adjust runtime parameters.</sys:String>
+    <sys:String x:Key="Sub_Settings_Config">Configuration</sys:String>
+    <sys:String x:Key="Sub_Settings_ConfigDescription">Manage application settings.</sys:String>
 </ResourceDictionary>

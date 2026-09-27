@@ -4,11 +4,16 @@ namespace Main.ViewModels;
 
 public sealed class MenuItemViewModel : ObservableObject
 {
-    public MenuItemViewModel(string titleKey, string descriptionKey, string iconData)
+    public MenuItemViewModel(
+        string titleKey,
+        string descriptionKey,
+        string iconData,
+        IReadOnlyList<SubMenuItemViewModel> subMenuItems)
     {
         TitleKey = titleKey;
         DescriptionKey = descriptionKey;
         IconData = iconData;
+        SubMenuItems = subMenuItems;
     }
 
     public string TitleKey { get; }
@@ -16,6 +21,8 @@ public sealed class MenuItemViewModel : ObservableObject
     public string DescriptionKey { get; }
 
     public string IconData { get; }
+
+    public IReadOnlyList<SubMenuItemViewModel> SubMenuItems { get; }
 
     public string Title => LanguageManager.GetString(TitleKey);
 
@@ -25,5 +32,10 @@ public sealed class MenuItemViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(Description));
+
+        foreach (var subMenuItem in SubMenuItems)
+        {
+            subMenuItem.RefreshLocalization();
+        }
     }
 }

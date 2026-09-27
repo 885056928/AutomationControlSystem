@@ -197,6 +197,42 @@
             </Setter>
         </Style>
 
+        <Style x:Key="SecondaryMenuItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="Padding" Value="14,8" />
+            <Setter Property="Margin" Value="0,0,4,0" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="SubItemBorder"
+                                Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="Transparent"
+                                BorderThickness="0,0,0,2"
+                                CornerRadius="4,4,0,0">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="SubItemBorder" Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="SubItemBorder" Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+                                <Setter TargetName="SubItemBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="SubItemBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
     </Window.Resources>
 
     <Grid>
@@ -403,30 +439,61 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <StackPanel Margin="20,18,20,0">
-                        <TextBlock FontSize="22"
-                                   FontWeight="SemiBold"
+                        <TextBlock FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                    Text="{Binding SelectedMenuItem.Title}" />
+                        <TextBlock Margin="0,5,0,0"
+                                   FontSize="22"
+                                   FontWeight="SemiBold"
+                                   Text="{Binding SelectedSubMenuItem.Title}" />
                         <TextBlock Margin="0,7,0,0"
                                    FontSize="12"
                                    Foreground="{DynamicResource TextSecondaryBrush}"
-                                   Text="{Binding SelectedMenuItem.Description}" />
+                                   Text="{Binding SelectedSubMenuItem.Description}" />
                     </StackPanel>
                     <ContentControl Grid.Row="1"
-                                    Margin="20,18,20,20"
-                                    Content="{Binding SelectedMenuItem}">
+                                    Margin="20,18,20,12"
+                                    Content="{Binding SelectedSubMenuItem}">
                         <ContentControl.Style>
                             <Style TargetType="ContentControl">
                                 <Setter Property="ContentTemplate" Value="{DynamicResource DefaultPageTemplate}" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Content.TitleKey, RelativeSource={RelativeSource Self}}" Value="Menu_UserManagement">
+                                    <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="UserManagement">
                                         <Setter Property="ContentTemplate" Value="{DynamicResource UserManagementPageTemplate}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </ContentControl.Style>
                     </ContentControl>
+                    <Border Grid.Row="2"
+                            Margin="20,0,20,16"
+                            Padding="4,0"
+                            Background="{DynamicResource SurfaceBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1,0,0,0"
+                            CornerRadius="0,0,4,4">
+                        <ListBox Background="Transparent"
+                                 BorderThickness="0"
+                                 ItemContainerStyle="{StaticResource SecondaryMenuItemStyle}"
+                                 ItemsSource="{Binding SelectedMenuItem.SubMenuItems}"
+                                 SelectedItem="{Binding SelectedSubMenuItem}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                 ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock FontSize="12" Text="{Binding Title}" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
                 </Grid>
             </Border>
 

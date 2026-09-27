@@ -82,4 +82,24 @@
     <sys:String x:Key="User_ErrorLastUser">至少保留一个用户。</sys:String>
     <sys:String x:Key="User_ErrorCannotDeleteSelf">不能删除当前登录用户。</sys:String>
     <sys:String x:Key="Main_Relogin">重新登录</sys:String>
+    <sys:String x:Key="Sub_Overview_Status">实时状态</sys:String>
+    <sys:String x:Key="Sub_Overview_StatusDescription">查看设备实时运行状态。</sys:String>
+    <sys:String x:Key="Sub_Overview_History">历史趋势</sys:String>
+    <sys:String x:Key="Sub_Overview_HistoryDescription">查看设备历史数据趋势。</sys:String>
+    <sys:String x:Key="Sub_Equipment_List">设备列表</sys:String>
+    <sys:String x:Key="Sub_Equipment_ListDescription">查看和管理设备列表。</sys:String>
+    <sys:String x:Key="Sub_Equipment_Parameters">参数配置</sys:String>
+    <sys:String x:Key="Sub_Equipment_ParametersDescription">配置设备运行参数。</sys:String>
+    <sys:String x:Key="Sub_UserManagement_Users">用户列表</sys:String>
+    <sys:String x:Key="Sub_UserManagement_UsersDescription">新增、修改和删除用户。</sys:String>
+    <sys:String x:Key="Sub_UserManagement_Roles">角色配置</sys:String>
+    <sys:String x:Key="Sub_UserManagement_RolesDescription">配置用户角色和权限。</sys:String>
+    <sys:String x:Key="Sub_Alarms_Current">当前报警</sys:String>
+    <sys:String x:Key="Sub_Alarms_CurrentDescription">查看当前未处理报警。</sys:String>
+    <sys:String x:Key="Sub_Alarms_History">报警记录</sys:String>
+    <sys:String x:Key="Sub_Alarms_HistoryDescription">查询历史报警记录。</sys:String>
+    <sys:String x:Key="Sub_Settings_System">系统参数</sys:String>
+    <sys:String x:Key="Sub_Settings_SystemDescription">调整系统运行参数。</sys:String>
+    <sys:String x:Key="Sub_Settings_Config">配置中心</sys:String>
+    <sys:String x:Key="Sub_Settings_ConfigDescription">管理软件配置项。</sys:String>
 </ResourceDictionary>
