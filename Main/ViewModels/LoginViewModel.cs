@@ -4,6 +4,7 @@ using System.Windows.Input;
 using Language.Services;
 using Common.Models;
 using Common.Services;
+using Common.Logging;
 
 namespace Main.ViewModels;
 
@@ -11,17 +12,32 @@ public sealed class LoginViewModel : ObservableObject
 {
     private readonly IAuthenticationService _authenticationService;
     private readonly IUserService _userService;
+    private readonly ILogService? _logService;
     private UserAccount? _selectedUser;
     private string _password = string.Empty;
     private string _errorMessage = string.Empty;
 
     public LoginViewModel(IUserService userService)
-        : this(new AuthenticationService(userService), userService)
+        : this(new AuthenticationService(userService), userService, null)
     {
     }
 
     public LoginViewModel(IAuthenticationService authenticationService, IUserService userService)
+        : this(authenticationService, userService, null)
     {
+    }
+
+    public LoginViewModel(IUserService userService, ILogService? logService)
+        : this(new AuthenticationService(userService), userService, logService)
+    {
+    }
+
+    public LoginViewModel(
+        IAuthenticationService authenticationService,
+        IUserService userService,
+        ILogService? logService)
+    {
+        _logService = logService;
         _authenticationService = authenticationService ?? throw new ArgumentNullException(nameof(authenticationService));
         _userService = userService ?? throw new ArgumentNullException(nameof(userService));
         LoginCommand = new RelayCommand(_ => Login());
@@ -91,8 +107,9 @@ public sealed class LoginViewModel : ObservableObject
 
             SelectedUser = Users.FirstOrDefault();
         }
-        catch
+        catch (Exception exception)
         {
+            _logService?.Alarm("加载用户列表失败", "Login", exception: exception);
             ErrorMessage = LanguageManager.GetString("Login_ErrorUserLoad");
         }
     }
@@ -103,17 +120,21 @@ public sealed class LoginViewModel : ObservableObject
 
         if (SelectedUser is null || string.IsNullOrWhiteSpace(Password))
         {
+            _logService?.Operation("登录校验失败：必填项为空", "Login", new { Username = SelectedUser?.LoginName });
             ErrorMessage = LanguageManager.GetString("Login_ErrorRequired");
             return;
         }
 
         if (!_authenticationService.Authenticate(SelectedUser.LoginName, Password))
         {
+            _logService?.Operation("登录失败：用户名或密码错误", "Login", new { Username = SelectedUser.LoginName });
             Password = string.Empty;
             ErrorMessage = LanguageManager.GetString("Login_ErrorInvalid");
             return;
         }
 
+        _logService?.SetCurrentUser(SelectedUser.LoginName);
+        _logService?.Operation("用户登录成功", "Login", new { Username = SelectedUser.LoginName });
         LoginSucceeded?.Invoke(this, new LoginSucceededEventArgs(SelectedUser.LoginName));
     }
 

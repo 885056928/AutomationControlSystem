@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using Common.Services;
+using Common.Logging;
 using Main.ViewModels;
 using RecipeConfig.Services;
 
@@ -13,12 +14,14 @@ public partial class MainWindow : Window
     private const uint MonitorDefaultToNearest = 0x00000002;
     private readonly IUserService _userService;
     private readonly RecipeConfigService _recipeConfigService;
+    private readonly ILogService _logService;
     private HwndSource? _windowSource;
 
-    public MainWindow(IUserService userService, RecipeConfigService recipeConfigService)
+    public MainWindow(IUserService userService, RecipeConfigService recipeConfigService, ILogService logService)
     {
         _userService = userService;
         _recipeConfigService = recipeConfigService;
+        _logService = logService;
         InitializeComponent();
         StateChanged += OnWindowStateChanged;
         SourceInitialized += OnSourceInitialized;
@@ -40,7 +43,7 @@ public partial class MainWindow : Window
 
     private void OnReloginRequested(object? sender, EventArgs eventArgs)
     {
-        var loginView = new LoginView(_userService, _recipeConfigService);
+        var loginView = new LoginView(_userService, _recipeConfigService, _logService);
         Application.Current.MainWindow = loginView;
         loginView.Show();
         Close();
@@ -48,11 +51,13 @@ public partial class MainWindow : Window
 
     private void OnMinimizeClick(object sender, RoutedEventArgs eventArgs)
     {
+        LogWindowAction("窗口最小化");
         WindowState = WindowState.Minimized;
     }
 
     private void OnMaximizeClick(object sender, RoutedEventArgs eventArgs)
     {
+        LogWindowAction("窗口最大化/还原");
         WindowState = WindowState == WindowState.Maximized
             ? WindowState.Normal
             : WindowState.Maximized;
@@ -61,6 +66,14 @@ public partial class MainWindow : Window
     private void OnCloseClick(object sender, RoutedEventArgs eventArgs)
     {
         Close();
+    }
+
+    private void LogWindowAction(string action)
+    {
+        if (DataContext is MainViewModel viewModel)
+        {
+            viewModel.LogWindowAction(action);
+        }
     }
 
     private void OnWindowStateChanged(object? sender, EventArgs eventArgs)

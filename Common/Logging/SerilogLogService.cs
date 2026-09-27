@@ -1,0 +1,298 @@
+using System.Globalization;
+using System.IO;
+using System.Text;
+using System.Text.Json;
+using Serilog;
+using Serilog.Events;
+using Serilog.Filters;
+
+namespace Common.Logging;
+
+public sealed class SerilogLogService : ILogService
+{
+    private const string OutputTemplate = "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} | {CurrentUser} | {Message:lj}{NewLine}{Exception}";
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = false
+    };
+
+    private readonly object _syncRoot = new();
+    private readonly string _baseDirectory;
+    private readonly Func<DateTime> _dateTimeProvider;
+    private readonly Timer _rotationTimer;
+    private Serilog.ILogger? _logger;
+    private DateTime _currentDate;
+    private string _currentUser = "SYSTEM";
+    private bool _disposed;
+
+    public SerilogLogService(string? baseDirectory = null, Func<DateTime>? dateTimeProvider = null)
+    {
+        _baseDirectory = Path.GetFullPath(baseDirectory ?? AppContext.BaseDirectory);
+        _dateTimeProvider = dateTimeProvider ?? (() => DateTime.Now);
+        LogRootDirectory = Path.Combine(_baseDirectory, "Logs");
+
+        lock (_syncRoot)
+        {
+            RotateIfNeededCore();
+            _rotationTimer = new Timer(OnRotationTimer, null, GetDelayUntilNextDay(), Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    public string LogRootDirectory { get; }
+
+    public string CurrentUser
+    {
+        get
+        {
+            lock (_syncRoot)
+            {
+                return _currentUser;
+            }
+        }
+    }
+
+    public void SetCurrentUser(string userName)
+    {
+        lock (_syncRoot)
+        {
+            ThrowIfDisposed();
+            _currentUser = NormalizeUser(userName);
+        }
+    }
+
+    public void Write(
+        LogCategory category,
+        LogEventLevel level,
+        string message,
+        string? source = null,
+        object? details = null,
+        Exception? exception = null)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            message = "(empty message)";
+        }
+
+        lock (_syncRoot)
+        {
+            ThrowIfDisposed();
+            RotateIfNeededCore();
+
+            var content = BuildContent(message, source, details);
+            _logger!
+                .ForContext("LogCategory", category.ToString())
+                .ForContext("CurrentUser", _currentUser)
+                .ForContext("LogSource", string.IsNullOrWhiteSpace(source) ? "Application" : source.Trim())
+                .Write(level, exception, "{LogContent}", content);
+        }
+    }
+
+    public void Operation(string message, string? source = null, object? details = null)
+    {
+        Write(LogCategory.Operation, LogEventLevel.Information, message, source, details);
+    }
+
+    public void Alarm(string message, string? source = null, object? details = null, Exception? exception = null)
+    {
+        Write(LogCategory.Alarm, LogEventLevel.Warning, message, source, details, exception);
+    }
+
+    public void Debug(string message, string? source = null, object? details = null)
+    {
+        Write(LogCategory.Debug, LogEventLevel.Debug, message, source, details);
+    }
+
+    public void Communication(string message, string? source = null, object? details = null)
+    {
+        Write(LogCategory.Communication, LogEventLevel.Information, message, source, details);
+    }
+
+    public void Process(string message, string? source = null, object? details = null)
+    {
+        Write(LogCategory.Process, LogEventLevel.Information, message, source, details);
+    }
+
+    public IReadOnlyList<LogEntry> Query(DateTime date, LogCategory category, int maxEntries = 500)
+    {
+        if (maxEntries <= 0)
+        {
+            return [];
+        }
+
+        var filePath = GetLogFilePath(
+            Path.Combine(LogRootDirectory, date.Date.ToString("yyyyMMdd", CultureInfo.InvariantCulture)),
+            category);
+        if (!File.Exists(filePath))
+        {
+            return [];
+        }
+
+        var entries = new List<LogEntry>();
+        using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+
+        while (reader.ReadLine() is { } line)
+        {
+            if (TryParseLine(line, category, out var entry))
+            {
+                entries.Add(entry);
+            }
+        }
+
+        entries.Reverse();
+        return entries.Take(maxEntries).ToList();
+    }
+
+    public void Dispose()
+    {
+        lock (_syncRoot)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            _rotationTimer.Dispose();
+            (_logger as IDisposable)?.Dispose();
+            _logger = null;
+        }
+    }
+    private void OnRotationTimer(object? state)
+    {
+        lock (_syncRoot)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            RotateIfNeededCore();
+            _rotationTimer.Change(GetDelayUntilNextDay(), Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    private void RotateIfNeededCore()
+    {
+        var currentDateTime = _dateTimeProvider();
+        var currentDate = currentDateTime.Date;
+        if (_logger is not null && _currentDate == currentDate)
+        {
+            return;
+        }
+
+        var directory = Path.Combine(LogRootDirectory, currentDate.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
+        Directory.CreateDirectory(directory);
+        EnsureLogFilesExist(directory);
+
+        var newLogger = CreateLogger(directory);
+        var previousLogger = _logger;
+        _logger = newLogger;
+        _currentDate = currentDate;
+        (previousLogger as IDisposable)?.Dispose();
+    }
+
+    private static Serilog.ILogger CreateLogger(string directory)
+    {
+        var configuration = new LoggerConfiguration()
+            .MinimumLevel.Verbose();
+
+        AddCategorySink(configuration, directory, LogCategory.Operation);
+        AddCategorySink(configuration, directory, LogCategory.Alarm);
+        AddCategorySink(configuration, directory, LogCategory.Debug);
+        AddCategorySink(configuration, directory, LogCategory.Communication);
+        AddCategorySink(configuration, directory, LogCategory.Process);
+
+        return configuration.CreateLogger();
+    }
+
+    private static void AddCategorySink(LoggerConfiguration configuration, string directory, LogCategory category)
+    {
+        configuration.WriteTo.Logger(loggerConfiguration => loggerConfiguration
+            .Filter.ByIncludingOnly(logEvent => IsCategory(logEvent, category))
+            .WriteTo.File(
+                GetLogFilePath(directory, category),
+                outputTemplate: OutputTemplate,
+                encoding: Encoding.UTF8,
+                shared: true,
+                flushToDiskInterval: TimeSpan.FromSeconds(1)));
+    }
+
+    private static bool IsCategory(LogEvent logEvent, LogCategory category)
+    {
+        return logEvent.Properties.TryGetValue("LogCategory", out var property)
+            && property is ScalarValue { Value: string categoryText }
+            && string.Equals(categoryText, category.ToString(), StringComparison.Ordinal);
+    }
+    private static string BuildContent(string message, string? source, object? details)
+    {
+        var content = string.IsNullOrWhiteSpace(source)
+            ? message
+            : $"[{source.Trim()}] {message}";
+
+        if (details is not null)
+        {
+            content += $" | {JsonSerializer.Serialize(details, JsonOptions)}";
+        }
+
+        return content;
+    }
+
+    private static bool TryParseLine(string line, LogCategory category, out LogEntry entry)
+    {
+        entry = null!;
+        var parts = line.Split(" | ", 3, StringSplitOptions.None);
+        if (parts.Length != 3
+            || !DateTimeOffset.TryParse(parts[0], CultureInfo.InvariantCulture, DateTimeStyles.None, out var timestamp))
+        {
+            return false;
+        }
+
+        entry = new LogEntry(timestamp, category, parts[1], parts[2]);
+        return true;
+    }
+
+    private static void EnsureLogFilesExist(string directory)
+    {
+        foreach (var category in Enum.GetValues<LogCategory>())
+        {
+            var filePath = GetLogFilePath(directory, category);
+            using var stream = new FileStream(filePath, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite);
+        }
+    }
+    private static string GetLogFilePath(string directory, LogCategory category)
+    {
+        return Path.Combine(directory, GetFileName(category));
+    }
+
+    private static string GetFileName(LogCategory category)
+    {
+        return category switch
+        {
+            LogCategory.Operation => "操作日志.log",
+            LogCategory.Alarm => "报警日志.log",
+            LogCategory.Debug => "调试日志.log",
+            LogCategory.Communication => "通讯日志.log",
+            LogCategory.Process => "流程日志.log",
+            _ => throw new ArgumentOutOfRangeException(nameof(category), category, null)
+        };
+    }
+
+    private static string NormalizeUser(string? userName)
+    {
+        return string.IsNullOrWhiteSpace(userName) ? "SYSTEM" : userName.Trim();
+    }
+
+    private TimeSpan GetDelayUntilNextDay()
+    {
+        var now = _dateTimeProvider();
+        var nextDay = now.Date.AddDays(1);
+        var delay = nextDay - now;
+        return delay > TimeSpan.Zero ? delay : TimeSpan.FromMinutes(1);
+    }
+
+    private void ThrowIfDisposed()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+    }
+}

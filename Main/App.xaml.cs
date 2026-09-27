@@ -1,8 +1,10 @@
 using System.Reflection;
 using System.Windows;
+using System.Windows.Threading;
 using Language.Services;
 using Common.Data;
 using Common.Services;
+using Common.Logging;
 using Main.Views;
 using RecipeConfig.Services;
 using WpfControlLibrary.Services;
@@ -12,10 +14,16 @@ namespace Main;
 public partial class App : Application
 {
     private AppConfigService? _appConfigService;
+    private ILogService? _logService;
 
     protected override void OnStartup(StartupEventArgs eventArgs)
     {
         base.OnStartup(eventArgs);
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+
+        _logService = new SerilogLogService();
+        _logService.SetCurrentUser("SYSTEM");
+        _logService.Operation("软件启动", "Main");
 
         _appConfigService = new AppConfigService();
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
@@ -33,18 +41,29 @@ public partial class App : Application
         DatabaseInitializer.Initialize();
         var userService = new UserService(new UserRepository());
         var recipeConfigService = new RecipeConfigService();
-        var loginView = new LoginView(userService, recipeConfigService);
+        var loginView = new LoginView(userService, recipeConfigService, _logService);
         MainWindow = loginView;
         loginView.Show();
     }
 
     protected override void OnExit(ExitEventArgs eventArgs)
     {
+        DispatcherUnhandledException -= OnDispatcherUnhandledException;
         LanguageManager.LanguageChanged -= OnLanguageChanged;
         ThemeManager.ThemeChanged -= OnThemeChanged;
+        _logService?.Operation("软件退出", "Main");
+        _logService?.Dispose();
         base.OnExit(eventArgs);
     }
 
+    private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs eventArgs)
+    {
+        _logService?.Alarm(
+            "界面发生未处理异常",
+            "Application",
+            new { ExceptionType = eventArgs.Exception.GetType().FullName, eventArgs.Exception.Message },
+            eventArgs.Exception);
+    }
     private void OnLanguageChanged(object? sender, EventArgs eventArgs)
     {
         _appConfigService?.SetLanguage(LanguageManager.CurrentLanguage);

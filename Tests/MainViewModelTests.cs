@@ -17,7 +17,8 @@ public sealed class MainViewModelTests
         Assert.Same(viewModel.MenuItems[0], viewModel.SelectedMenuItem);
         Assert.Equal(5, viewModel.MenuItems.Single(item => item.TitleKey == "Menu_Home").SubMenuItems.Count);
         Assert.Equal(6, viewModel.MenuItems.Single(item => item.TitleKey == "Menu_MotionControl").SubMenuItems.Count);
-        Assert.Single(viewModel.MenuItems.Single(item => item.TitleKey == "Menu_SystemSettings").SubMenuItems);
+        Assert.Equal(2, viewModel.MenuItems.Single(item => item.TitleKey == "Menu_SystemSettings").SubMenuItems.Count);
+        Assert.Contains(viewModel.MenuItems.Single(item => item.TitleKey == "Menu_SystemSettings").SubMenuItems, item => item.PageKey == "LogManagement");
     }
 
     [Fact]

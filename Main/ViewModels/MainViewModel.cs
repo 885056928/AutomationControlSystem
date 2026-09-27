@@ -1,5 +1,6 @@
 using Pages.ViewModels;
 using Common.Mvvm;
+using Common.Logging;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Language.Services;
@@ -11,6 +12,7 @@ namespace Main.ViewModels;
 public sealed class MainViewModel : ObservableObject, IDisposable
 {
     private readonly DispatcherTimer _clockTimer;
+    private readonly ILogService? _logService;
     private MenuItemViewModel _selectedMenuItem;
     private SubMenuItemViewModel? _selectedSubMenuItem;
     private string _batchNumber = "--";
@@ -18,17 +20,33 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private string _tapeNumber = "--";
 
     public MainViewModel(string username, IUserService userService)
-        : this(username, userService, null)
+        : this(username, userService, null, null)
     {
     }
 
     public MainViewModel(string username, IUserService userService, RecipeConfigService? recipeConfigService)
+        : this(username, userService, recipeConfigService, null)
     {
+    }
+
+    public MainViewModel(
+        string username,
+        IUserService userService,
+        RecipeConfigService? recipeConfigService,
+        ILogService? logService)
+    {
+        _logService = logService;
         CurrentRecipeName = ResolveCurrentRecipeName(recipeConfigService);
         Username = string.IsNullOrWhiteSpace(username) ? "operator" : username.Trim();
         WelcomeMessage = $"欢迎回来，{Username}";
-        UserManagement = new UserManagementViewModel(userService, Username);
-        ReloginCommand = new RelayCommand(_ => ReloginRequested?.Invoke(this, EventArgs.Empty));
+        UserManagement = new UserManagementViewModel(userService, Username, _logService);
+        LogManagement = new LogManagementViewModel(_logService);
+        ReloginCommand = new RelayCommand(_ =>
+        {
+            _logService?.Operation("触发重新登录", "MainWindow");
+            ReloginRequested?.Invoke(this, EventArgs.Empty);
+        });
+        SpecialActionCommand = new RelayCommand(ExecuteSpecialAction);
 
         MenuItems =
         [
@@ -60,7 +78,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 "Menu_SystemSettingsDescription",
                 "M2,3 H14 V5 H2 Z M2,7 H14 V9 H2 Z M2,11 H14 V13 H2 Z",
                 [
-                    new SubMenuItemViewModel("Sub_System_UserManagement", "Sub_System_UserManagementDescription", "UserManagement")
+                    new SubMenuItemViewModel("Sub_System_UserManagement", "Sub_System_UserManagementDescription", "UserManagement"),
+                    new SubMenuItemViewModel("Sub_System_LogManagement", "Sub_System_LogManagementDescription", "LogManagement")
                 ])
         ];
 
@@ -108,7 +127,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public UserManagementViewModel UserManagement { get; }
 
+    public LogManagementViewModel LogManagement { get; }
+
     public ICommand ReloginCommand { get; }
+
+    public ICommand SpecialActionCommand { get; }
 
     public MenuItemViewModel SelectedMenuItem
     {
@@ -117,6 +140,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             if (SetProperty(ref _selectedMenuItem, value))
             {
+                _logService?.Operation("切换一级菜单", "MainNavigation", new { Menu = value?.TitleKey });
                 SelectedSubMenuItem = value?.SubMenuItems.FirstOrDefault();
             }
         }
@@ -129,6 +153,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             if (SetProperty(ref _selectedSubMenuItem, value))
             {
+                _logService?.Operation("切换二级菜单", "MainNavigation", new { Page = value?.PageKey });
                 OnPropertyChanged(nameof(SelectedMenuItem));
             }
         }
@@ -139,6 +164,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         BatchNumber = NormalizeTraceabilityNumber(batchNumber);
         WaferNumber = NormalizeTraceabilityNumber(waferNumber);
         TapeNumber = NormalizeTraceabilityNumber(tapeNumber);
+        _logService?.Process("追溯编号更新", "MainWindow", new { BatchNumber, WaferNumber, TapeNumber });
     }
 
     public void Dispose()
@@ -146,9 +172,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _clockTimer.Stop();
         _clockTimer.Tick -= OnClockTick;
         LanguageManager.LanguageChanged -= OnLanguageChanged;
+        LogManagement.Dispose();
         UserManagement.Dispose();
     }
 
+    public void LogWindowAction(string action)
+    {
+        _logService?.Operation(action, "MainWindow");
+    }
+    private void ExecuteSpecialAction(object? parameter)
+    {
+        var action = parameter?.ToString() ?? "Unknown";
+        _logService?.Operation($"触发特殊功能：{action}", "MainWindow", new { Action = action });
+    }
     private static string ResolveCurrentRecipeName(RecipeConfigService? recipeConfigService)
     {
         if (recipeConfigService is null)

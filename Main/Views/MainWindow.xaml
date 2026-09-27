@@ -158,6 +158,9 @@
         <DataTemplate x:Key="UserManagementPageTemplate">
             <pages:UserManagementView DataContext="{Binding DataContext.UserManagement, RelativeSource={RelativeSource AncestorType=Window}}" />
         </DataTemplate>
+        <DataTemplate x:Key="LogManagementPageTemplate">
+            <pages:LogManagementView DataContext="{Binding DataContext.LogManagement, RelativeSource={RelativeSource AncestorType=Window}}" />
+        </DataTemplate>
         <Style x:Key="TopBarActionButtonStyle" TargetType="Button">
             <Setter Property="Height" Value="30" />
             <Setter Property="Margin" Value="0,0,10,0" />
@@ -461,8 +464,11 @@
                             <Style TargetType="ContentControl">
                                 <Setter Property="ContentTemplate" Value="{DynamicResource DefaultPageTemplate}" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="UserManagement">
+                                                                        <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="UserManagement">
                                         <Setter Property="ContentTemplate" Value="{DynamicResource UserManagementPageTemplate}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="LogManagement">
+                                        <Setter Property="ContentTemplate" Value="{DynamicResource LogManagementPageTemplate}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -505,13 +511,21 @@
                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                    Text="{DynamicResource Right_SpecialFunctions}" />
                         <WrapPanel Margin="0,12,0,0">
-                            <Button Content="{DynamicResource Right_Start}"
+                            <Button Command="{Binding SpecialActionCommand}"
+                                    CommandParameter="Start"
+                                    Content="{DynamicResource Right_Start}"
                                     Style="{StaticResource SpecialActionButtonStyle}" />
-                            <Button Content="{DynamicResource Right_Stop}"
+                            <Button Command="{Binding SpecialActionCommand}"
+                                    CommandParameter="Stop"
+                                    Content="{DynamicResource Right_Stop}"
                                     Style="{StaticResource SpecialActionButtonStyle}" />
-                            <Button Content="{DynamicResource Right_Reset}"
+                            <Button Command="{Binding SpecialActionCommand}"
+                                    CommandParameter="Reset"
+                                    Content="{DynamicResource Right_Reset}"
                                     Style="{StaticResource SpecialActionButtonStyle}" />
-                            <Button Content="{DynamicResource Right_EmergencyStop}"
+                            <Button Command="{Binding SpecialActionCommand}"
+                                    CommandParameter="EmergencyStop"
+                                    Content="{DynamicResource Right_EmergencyStop}"
                                     Foreground="{DynamicResource DangerBrush}"
                                     Style="{StaticResource SpecialActionButtonStyle}" />
                         </WrapPanel>

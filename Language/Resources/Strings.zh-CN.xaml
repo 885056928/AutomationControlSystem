@@ -136,4 +136,19 @@
     <sys:String x:Key="Menu_SystemSettingsDescription">用户和系统配置。</sys:String>
     <sys:String x:Key="Sub_System_UserManagement">用户管理</sys:String>
     <sys:String x:Key="Sub_System_UserManagementDescription">管理用户和登录信息。</sys:String>
-</ResourceDictionary>
+    <sys:String x:Key="Sub_System_LogManagement">日志管理</sys:String>
+    <sys:String x:Key="Sub_System_LogManagementDescription">查看操作、报警、调试、通讯和流程日志。</sys:String>
+    <sys:String x:Key="Log_Category">日志类型</sys:String>
+    <sys:String x:Key="Log_Category_Operation">操作日志</sys:String>
+    <sys:String x:Key="Log_Category_Alarm">报警日志</sys:String>
+    <sys:String x:Key="Log_Category_Debug">调试日志</sys:String>
+    <sys:String x:Key="Log_Category_Communication">通讯日志</sys:String>
+    <sys:String x:Key="Log_Category_Process">流程日志</sys:String>
+    <sys:String x:Key="Log_Date">日期</sys:String>
+    <sys:String x:Key="Log_Refresh">刷新</sys:String>
+    <sys:String x:Key="Log_OpenFolder">打开目录</sys:String>
+    <sys:String x:Key="Log_Time">时间</sys:String>
+    <sys:String x:Key="Log_User">用户</sys:String>
+    <sys:String x:Key="Log_Content">内容</sys:String>
+    <sys:String x:Key="Log_ServiceUnavailable">日志服务不可用。</sys:String>
+    <sys:String x:Key="Log_StatusLoaded">已加载 {0} 的 {1}，共 {2} 条。</sys:String></ResourceDictionary>

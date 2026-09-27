@@ -57,6 +57,10 @@
 - 用户数据库：`%LocalAppData%/AutomationControlSystem/Data/automation-control.db`（SQLite）
 - 密码存储：PBKDF2 + 随机盐，不保存明文
 - 配置文件：`Config/App/SystemConfig`
+- 日志框架：Serilog
+- 日志目录：Logs/yyyyMMdd，每天 00:00 自动创建五类日志文件
+- 日志分类：操作日志、报警日志、调试日志、通讯日志、流程日志
+- 日志格式：完整时间、当前用户、日志内容
 - 公共项目：Common（模型、数据、服务、MVVM 基础）
 - 基础参数项目：BasicConfig（设备参数模型、默认值、加载和保存）
 - 配方参数项目：RecipeConfig（配方、配方参数、激活配方和持久化）

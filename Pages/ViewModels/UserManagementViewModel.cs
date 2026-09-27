@@ -4,12 +4,14 @@ using System.Windows.Input;
 using Language.Services;
 using Common.Models;
 using Common.Services;
+using Common.Logging;
 
 namespace Pages.ViewModels;
 
 public sealed class UserManagementViewModel : ObservableObject
 {
     private readonly IUserService _userService;
+    private readonly ILogService? _logService;
     private readonly string _currentLoginName;
     private UserItemViewModel? _selectedUser;
     private string _loginName = string.Empty;
@@ -19,9 +21,10 @@ public sealed class UserManagementViewModel : ObservableObject
     private bool _isEnabled = true;
     private string _statusKey = string.Empty;
 
-    public UserManagementViewModel(IUserService userService, string currentLoginName)
+    public UserManagementViewModel(IUserService userService, string currentLoginName, ILogService? logService = null)
     {
         _userService = userService;
+        _logService = logService;
         _currentLoginName = currentLoginName;
         RoleOptions =
         [
@@ -110,12 +113,15 @@ public sealed class UserManagementViewModel : ObservableObject
         try
         {
             _userService.AddUser(LoginName, DisplayName, SelectedRole?.Role ?? UserRole.Operator, Password);
+            _logService?.Operation("新增用户", "UserManagement", new { LoginName, DisplayName, Role = SelectedRole?.Role });
+            _logService?.Operation("新增用户", "UserManagement", new { LoginName, DisplayName, Role = SelectedRole?.Role });
             SetStatus("User_StatusAdded");
             ReloadUsers();
             ClearEditor();
         }
         catch (UserServiceException exception)
         {
+            _logService?.Operation("用户管理操作失败", "UserManagement", new { Error = exception.ResourceKey });
             SetStatus(exception.ResourceKey);
         }
     }
@@ -137,6 +143,7 @@ public sealed class UserManagementViewModel : ObservableObject
                 SelectedRole?.Role ?? UserRole.Operator,
                 IsEnabled,
                 Password);
+            _logService?.Operation("修改用户", "UserManagement", new { UserId = SelectedUser.Account.Id, LoginName, DisplayName, Role = SelectedRole?.Role, IsEnabled });
             SetStatus("User_StatusUpdated");
             var selectedId = SelectedUser.Account.Id;
             ReloadUsers();
@@ -145,6 +152,7 @@ public sealed class UserManagementViewModel : ObservableObject
         }
         catch (UserServiceException exception)
         {
+            _logService?.Operation("用户管理操作失败", "UserManagement", new { Error = exception.ResourceKey });
             SetStatus(exception.ResourceKey);
         }
     }
@@ -165,6 +173,7 @@ public sealed class UserManagementViewModel : ObservableObject
                 return;
             }
 
+            _logService?.Operation("删除用户", "UserManagement", new { UserId = SelectedUser.Account.Id, LoginName = SelectedUser.Account.LoginName });
             _userService.DeleteUser(SelectedUser.Account.Id);
             SetStatus("User_StatusDeleted");
             ReloadUsers();
@@ -172,6 +181,7 @@ public sealed class UserManagementViewModel : ObservableObject
         }
         catch (UserServiceException exception)
         {
+            _logService?.Operation("用户管理操作失败", "UserManagement", new { Error = exception.ResourceKey });
             SetStatus(exception.ResourceKey);
         }
     }

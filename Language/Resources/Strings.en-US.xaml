@@ -136,4 +136,19 @@
     <sys:String x:Key="Menu_SystemSettingsDescription">User and system configuration.</sys:String>
     <sys:String x:Key="Sub_System_UserManagement">User Management</sys:String>
     <sys:String x:Key="Sub_System_UserManagementDescription">Manage users and sign-in information.</sys:String>
-</ResourceDictionary>
+    <sys:String x:Key="Sub_System_LogManagement">Log Management</sys:String>
+    <sys:String x:Key="Sub_System_LogManagementDescription">View operation, alarm, debug, communication and process logs.</sys:String>
+    <sys:String x:Key="Log_Category">Log type</sys:String>
+    <sys:String x:Key="Log_Category_Operation">Operation log</sys:String>
+    <sys:String x:Key="Log_Category_Alarm">Alarm log</sys:String>
+    <sys:String x:Key="Log_Category_Debug">Debug log</sys:String>
+    <sys:String x:Key="Log_Category_Communication">Communication log</sys:String>
+    <sys:String x:Key="Log_Category_Process">Process log</sys:String>
+    <sys:String x:Key="Log_Date">Date</sys:String>
+    <sys:String x:Key="Log_Refresh">Refresh</sys:String>
+    <sys:String x:Key="Log_OpenFolder">Open folder</sys:String>
+    <sys:String x:Key="Log_Time">Time</sys:String>
+    <sys:String x:Key="Log_User">User</sys:String>
+    <sys:String x:Key="Log_Content">Content</sys:String>
+    <sys:String x:Key="Log_ServiceUnavailable">The log service is unavailable.</sys:String>
+    <sys:String x:Key="Log_StatusLoaded">Loaded {1} for {0}: {2} entries.</sys:String></ResourceDictionary>
