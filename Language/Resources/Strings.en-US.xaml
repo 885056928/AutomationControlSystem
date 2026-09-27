@@ -48,6 +48,9 @@
     <sys:String x:Key="Right_Stop">Stop</sys:String>
     <sys:String x:Key="Right_Reset">Reset</sys:String>
     <sys:String x:Key="Right_EmergencyStop">Emergency stop</sys:String>
+    <sys:String x:Key="Right_ParameterWindows">Parameter windows</sys:String>
+    <sys:String x:Key="Right_DeviceParameters">Device parameters</sys:String>
+    <sys:String x:Key="Right_RecipeParameters">Recipe parameters</sys:String>
     <sys:String x:Key="Right_SpecialParameters">Special parameters</sys:String>
     <sys:String x:Key="Right_CurrentRecipe">Current recipe</sys:String>
     <sys:String x:Key="Right_BatchNumber">Batch No.</sys:String>

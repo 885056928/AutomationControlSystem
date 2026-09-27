@@ -3,7 +3,9 @@ using System.Windows;
 using System.Windows.Interop;
 using Common.Services;
 using Common.Logging;
+using BasicConfig.Services;
 using Main.ViewModels;
+using BasicConfig.Views;
 using RecipeConfig.Services;
 
 namespace Main.Views;
@@ -14,14 +16,16 @@ public partial class MainWindow : Window
     private const uint MonitorDefaultToNearest = 0x00000002;
     private readonly IUserService _userService;
     private readonly RecipeConfigService _recipeConfigService;
+    private readonly BasicConfigService _basicConfigService;
     private readonly ILogService _logService;
     private readonly AppConfigService _appConfigService;
     private HwndSource? _windowSource;
 
-    public MainWindow(IUserService userService, RecipeConfigService recipeConfigService, ILogService logService, AppConfigService appConfigService)
+    public MainWindow(IUserService userService, RecipeConfigService recipeConfigService, BasicConfigService basicConfigService, ILogService logService, AppConfigService appConfigService)
     {
         _userService = userService;
         _recipeConfigService = recipeConfigService;
+        _basicConfigService = basicConfigService;
         _logService = logService;
         _appConfigService = appConfigService;
         InitializeComponent();
@@ -45,12 +49,31 @@ public partial class MainWindow : Window
 
     private void OnReloginRequested(object? sender, EventArgs eventArgs)
     {
-        var loginView = new LoginView(_userService, _recipeConfigService, _logService, _appConfigService);
+        var loginView = new LoginView(_userService, _recipeConfigService, _basicConfigService, _logService, _appConfigService);
         Application.Current.MainWindow = loginView;
         loginView.Show();
         Close();
     }
 
+    private void OnOpenDeviceParametersClick(object sender, RoutedEventArgs eventArgs)
+    {
+        LogWindowAction("打开设备参数窗口");
+        var window = new DeviceParametersWindow(_basicConfigService)
+        {
+            Owner = this
+        };
+        window.ShowDialog();
+    }
+
+    private void OnOpenRecipeParametersClick(object sender, RoutedEventArgs eventArgs)
+    {
+        LogWindowAction("打开配方参数窗口");
+        var window = new RecipeConfig.Views.RecipeParametersWindow(_recipeConfigService)
+        {
+            Owner = this
+        };
+        window.ShowDialog();
+    }
     private void OnMinimizeClick(object sender, RoutedEventArgs eventArgs)
     {
         LogWindowAction("窗口最小化");

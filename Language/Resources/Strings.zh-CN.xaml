@@ -48,6 +48,9 @@
     <sys:String x:Key="Right_Stop">停止</sys:String>
     <sys:String x:Key="Right_Reset">复位</sys:String>
     <sys:String x:Key="Right_EmergencyStop">急停</sys:String>
+    <sys:String x:Key="Right_ParameterWindows">参数窗口</sys:String>
+    <sys:String x:Key="Right_DeviceParameters">设备参数</sys:String>
+    <sys:String x:Key="Right_RecipeParameters">配方参数</sys:String>
     <sys:String x:Key="Right_SpecialParameters">特殊参数</sys:String>
     <sys:String x:Key="Right_CurrentRecipe">当前配方</sys:String>
     <sys:String x:Key="Right_BatchNumber">批次编号</sys:String>
