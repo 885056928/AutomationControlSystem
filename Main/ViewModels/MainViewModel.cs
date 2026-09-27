@@ -21,44 +21,34 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         MenuItems =
         [
             new MenuItemViewModel(
-                "Menu_Overview",
-                "Menu_OverviewDescription",
-                "M3,3 H15 V15 H3 Z M5,5 H13 V7 H5 Z M5,9 H9 V13 H5 Z M11,9 H13 V13 H11 Z",
+                "Menu_Home",
+                "Menu_HomeDescription",
+                "M2,8 L8,2 L14,8 V14 H10 V10 H6 V14 H2 Z",
                 [
-                    new SubMenuItemViewModel("Sub_Overview_Status", "Sub_Overview_StatusDescription", "OverviewStatus"),
-                    new SubMenuItemViewModel("Sub_Overview_History", "Sub_Overview_HistoryDescription", "OverviewHistory")
+                    new SubMenuItemViewModel("Sub_Home_ProductInfo", "Sub_Home_ProductInfoDescription", "ProductInfo"),
+                    new SubMenuItemViewModel("Sub_Home_HeightMeasurement", "Sub_Home_HeightMeasurementDescription", "HeightMeasurement"),
+                    new SubMenuItemViewModel("Sub_Home_MapOverview", "Sub_Home_MapOverviewDescription", "MapOverview"),
+                    new SubMenuItemViewModel("Sub_Home_Consumables", "Sub_Home_ConsumablesDescription", "Consumables"),
+                    new SubMenuItemViewModel("Sub_Home_VisionInfo", "Sub_Home_VisionInfoDescription", "VisionInfo")
                 ]),
             new MenuItemViewModel(
-                "Menu_Equipment",
-                "Menu_EquipmentDescription",
-                "M2,4 H14 V14 H2 Z M4,6 H12 V12 H4 Z M7,2 H9 V4 H7 Z",
+                "Menu_MotionControl",
+                "Menu_MotionControlDescription",
+                "M2,2 H14 V14 H2 Z M7,4 H9 V12 H7 Z M4,7 H12 V9 H4 Z",
                 [
-                    new SubMenuItemViewModel("Sub_Equipment_List", "Sub_Equipment_ListDescription", "EquipmentList"),
-                    new SubMenuItemViewModel("Sub_Equipment_Parameters", "Sub_Equipment_ParametersDescription", "EquipmentParameters")
+                    new SubMenuItemViewModel("Sub_Motion_AxisControl", "Sub_Motion_AxisControlDescription", "AxisControl"),
+                    new SubMenuItemViewModel("Sub_Motion_IOControl", "Sub_Motion_IOControlDescription", "IOControl"),
+                    new SubMenuItemViewModel("Sub_Motion_SolenoidValve", "Sub_Motion_SolenoidValveDescription", "SolenoidValve"),
+                    new SubMenuItemViewModel("Sub_Motion_TeachControl", "Sub_Motion_TeachControlDescription", "TeachControl"),
+                    new SubMenuItemViewModel("Sub_Motion_AIAO", "Sub_Motion_AIAODescription", "AIAO"),
+                    new SubMenuItemViewModel("Sub_Motion_ConditionConfig", "Sub_Motion_ConditionConfigDescription", "ConditionConfig")
                 ]),
             new MenuItemViewModel(
-                "Menu_UserManagement",
-                "Menu_UserManagementDescription",
-                "M8,2 A3,3 0 1 0 8,8 A3,3 0 1 0 8,2 M2,14 C2,10.5 4.7,9 8,9 C11.3,9 14,10.5 14,14 Z",
-                [
-                    new SubMenuItemViewModel("Sub_UserManagement_Users", "Sub_UserManagement_UsersDescription", "UserManagement"),
-                    new SubMenuItemViewModel("Sub_UserManagement_Roles", "Sub_UserManagement_RolesDescription", "UserRoles")
-                ]),
-            new MenuItemViewModel(
-                "Menu_Alarms",
-                "Menu_AlarmsDescription",
-                "M8,2 L14,13 H2 Z M7,6 H9 V10 H7 Z M7,11 H9 V13 H7 Z",
-                [
-                    new SubMenuItemViewModel("Sub_Alarms_Current", "Sub_Alarms_CurrentDescription", "AlarmsCurrent"),
-                    new SubMenuItemViewModel("Sub_Alarms_History", "Sub_Alarms_HistoryDescription", "AlarmsHistory")
-                ]),
-            new MenuItemViewModel(
-                "Menu_Settings",
-                "Menu_SettingsDescription",
+                "Menu_SystemSettings",
+                "Menu_SystemSettingsDescription",
                 "M2,3 H14 V5 H2 Z M2,7 H14 V9 H2 Z M2,11 H14 V13 H2 Z",
                 [
-                    new SubMenuItemViewModel("Sub_Settings_System", "Sub_Settings_SystemDescription", "SettingsSystem"),
-                    new SubMenuItemViewModel("Sub_Settings_Config", "Sub_Settings_ConfigDescription", "SettingsConfig")
+                    new SubMenuItemViewModel("Sub_System_UserManagement", "Sub_System_UserManagementDescription", "UserManagement")
                 ])
         ];
 

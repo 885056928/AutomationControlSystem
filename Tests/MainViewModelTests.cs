@@ -11,9 +11,11 @@ public sealed class MainViewModelTests
 
         Assert.Equal("operator", viewModel.Username);
         Assert.Equal("欢迎回来，operator", viewModel.WelcomeMessage);
-        Assert.Equal(5, viewModel.MenuItems.Count);
+        Assert.Equal(3, viewModel.MenuItems.Count);
         Assert.Same(viewModel.MenuItems[0], viewModel.SelectedMenuItem);
-        Assert.Contains(viewModel.MenuItems, item => item.TitleKey == "Menu_UserManagement");
+        Assert.Equal(5, viewModel.MenuItems.Single(item => item.TitleKey == "Menu_Home").SubMenuItems.Count);
+        Assert.Equal(6, viewModel.MenuItems.Single(item => item.TitleKey == "Menu_MotionControl").SubMenuItems.Count);
+        Assert.Single(viewModel.MenuItems.Single(item => item.TitleKey == "Menu_SystemSettings").SubMenuItems);
     }
 
     [Fact]
@@ -33,10 +35,11 @@ public sealed class MainViewModelTests
     {
         using var viewModel = new MainViewModel("operator", new FakeUserService());
 
-        var equipmentMenu = viewModel.MenuItems.Single(item => item.TitleKey == "Menu_Equipment");
-        viewModel.SelectedMenuItem = equipmentMenu;
+        var motionMenu = viewModel.MenuItems.Single(item => item.TitleKey == "Menu_MotionControl");
+        viewModel.SelectedMenuItem = motionMenu;
 
         Assert.NotNull(viewModel.SelectedSubMenuItem);
-        Assert.Same(equipmentMenu.SubMenuItems[0], viewModel.SelectedSubMenuItem);
+        Assert.Same(motionMenu.SubMenuItems[0], viewModel.SelectedSubMenuItem);
+        Assert.Equal("Sub_Motion_AxisControl", viewModel.SelectedSubMenuItem.TitleKey);
     }
 }
