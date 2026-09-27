@@ -156,5 +156,7 @@
     <sys:String x:Key="Log_MaxSizeMb">Max size (MB)</sys:String>
     <sys:String x:Key="Log_SaveSettings">Save settings</sys:String>
     <sys:String x:Key="Log_SettingsSaved">Log storage settings saved and applied.</sys:String>
-    <sys:String x:Key="Log_SettingsError">Failed to save log storage settings.</sys:String>    <sys:String x:Key="Log_ServiceUnavailable">The log service is unavailable.</sys:String>
+    <sys:String x:Key="Log_SettingsError">Failed to save log storage settings.</sys:String>    <sys:String x:Key="Log_BrowseDirectory">Browse</sys:String>
+    <sys:String x:Key="Log_SelectDirectory">Select log directory</sys:String>
+    <sys:String x:Key="Log_ServiceUnavailable">The log service is unavailable.</sys:String>
     <sys:String x:Key="Log_StatusLoaded">Loaded {1} for {0}: {2} entries.</sys:String></ResourceDictionary>

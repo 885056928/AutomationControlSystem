@@ -37,6 +37,7 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
         RefreshCommand = new RelayCommand(_ => Refresh());
         OpenLogFolderCommand = new RelayCommand(_ => OpenLogFolder());
         SaveSettingsCommand = new RelayCommand(_ => SaveSettings());
+        BrowseLogDirectoryCommand = new RelayCommand(_ => BrowseLogDirectory());
         LoadSettings();
         LanguageManager.LanguageChanged += OnLanguageChanged;
         Refresh();
@@ -102,6 +103,8 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
 
     public ICommand SaveSettingsCommand { get; }
 
+    public ICommand BrowseLogDirectoryCommand { get; }
+
     public void Dispose()
     {
         LanguageManager.LanguageChanged -= OnLanguageChanged;
@@ -119,6 +122,24 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ResolvedLogDirectory));
     }
 
+    private void BrowseLogDirectory()
+    {
+        var initialDirectory = Directory.Exists(_logService?.LogRootDirectory)
+            ? _logService!.LogRootDirectory
+            : AppContext.BaseDirectory;
+
+        var dialog = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = LanguageManager.GetString("Log_SelectDirectory"),
+            InitialDirectory = initialDirectory,
+            Multiselect = false
+        };
+
+        if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.FolderName))
+        {
+            LogDirectory = dialog.FolderName;
+        }
+    }
     private void SaveSettings()
     {
         if (_appConfigService is null || _logService is null)

@@ -156,5 +156,7 @@
     <sys:String x:Key="Log_MaxSizeMb">容量上限(MB)</sys:String>
     <sys:String x:Key="Log_SaveSettings">保存设置</sys:String>
     <sys:String x:Key="Log_SettingsSaved">日志存储设置已保存并生效。</sys:String>
-    <sys:String x:Key="Log_SettingsError">日志存储设置保存失败。</sys:String>    <sys:String x:Key="Log_ServiceUnavailable">日志服务不可用。</sys:String>
+    <sys:String x:Key="Log_SettingsError">日志存储设置保存失败。</sys:String>    <sys:String x:Key="Log_BrowseDirectory">选择目录</sys:String>
+    <sys:String x:Key="Log_SelectDirectory">选择日志保存目录</sys:String>
+    <sys:String x:Key="Log_ServiceUnavailable">日志服务不可用。</sys:String>
     <sys:String x:Key="Log_StatusLoaded">已加载 {0} 的 {1}，共 {2} 条。</sys:String></ResourceDictionary>
