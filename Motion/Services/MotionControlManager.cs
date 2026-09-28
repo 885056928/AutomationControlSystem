@@ -1,0 +1,116 @@
+using Motion.Abstractions;
+using Motion.Models;
+using RunTimeData.Services;
+
+namespace Motion.Services;
+
+public sealed class MotionControlManager : IAsyncDisposable
+{
+    private readonly IMotionController _controller;
+    private readonly RuntimeDataStore _runtimeDataStore;
+
+    public MotionControlManager(
+        IMotionController controller,
+        RuntimeDataStore runtimeDataStore)
+    {
+        _controller = controller ?? throw new ArgumentNullException(nameof(controller));
+        _runtimeDataStore = runtimeDataStore ?? throw new ArgumentNullException(nameof(runtimeDataStore));
+    }
+
+    public RuntimeDataStore RuntimeDataStore => _runtimeDataStore;
+
+    public Task<MotionOperationResult> ConnectAsync(CancellationToken cancellationToken = default)
+    {
+        return ExecuteAndRefreshAsync(
+            () => _controller.ConnectAsync(cancellationToken),
+            cancellationToken);
+    }
+
+    public Task<MotionOperationResult> DisconnectAsync(CancellationToken cancellationToken = default)
+    {
+        return ExecuteAndRefreshAsync(
+            () => _controller.DisconnectAsync(cancellationToken),
+            cancellationToken);
+    }
+
+    public Task<MotionOperationResult> EnableAxisAsync(
+        string axisId,
+        bool enabled,
+        CancellationToken cancellationToken = default)
+    {
+        return ExecuteAndRefreshAsync(
+            () => _controller.EnableAxisAsync(axisId, enabled, cancellationToken),
+            cancellationToken);
+    }
+
+    public Task<MotionOperationResult> HomeAsync(
+        string axisId,
+        CancellationToken cancellationToken = default)
+    {
+        return ExecuteAndRefreshAsync(
+            () => _controller.HomeAsync(axisId, cancellationToken),
+            cancellationToken);
+    }
+
+    public Task<MotionOperationResult> MoveAbsoluteAsync(
+        string axisId,
+        decimal position,
+        decimal velocity,
+        CancellationToken cancellationToken = default)
+    {
+        return ExecuteAndRefreshAsync(
+            () => _controller.MoveAbsoluteAsync(axisId, position, velocity, cancellationToken),
+            cancellationToken);
+    }
+
+    public Task<MotionOperationResult> MoveRelativeAsync(
+        string axisId,
+        decimal distance,
+        decimal velocity,
+        CancellationToken cancellationToken = default)
+    {
+        return ExecuteAndRefreshAsync(
+            () => _controller.MoveRelativeAsync(axisId, distance, velocity, cancellationToken),
+            cancellationToken);
+    }
+
+    public Task<MotionOperationResult> StopAsync(
+        string axisId,
+        CancellationToken cancellationToken = default)
+    {
+        return ExecuteAndRefreshAsync(
+            () => _controller.StopAsync(axisId, cancellationToken),
+            cancellationToken);
+    }
+
+    public Task<MotionOperationResult> EmergencyStopAsync(CancellationToken cancellationToken = default)
+    {
+        return ExecuteAndRefreshAsync(
+            () => _controller.EmergencyStopAsync(cancellationToken),
+            cancellationToken);
+    }
+
+    public async Task RefreshRuntimeDataAsync(CancellationToken cancellationToken = default)
+    {
+        var snapshot = await _controller.ReadSnapshotAsync(cancellationToken).ConfigureAwait(false);
+        _runtimeDataStore.Publish(snapshot);
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        return _controller.DisposeAsync();
+    }
+
+    private async Task<MotionOperationResult> ExecuteAndRefreshAsync(
+        Func<Task<MotionOperationResult>> operation,
+        CancellationToken cancellationToken)
+    {
+        var result = await operation().ConfigureAwait(false);
+        if (result.Success)
+        {
+            await RefreshRuntimeDataAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return result;
+    }
+}

@@ -3,8 +3,10 @@
   <Project Path="Common/Common.csproj" />
   <Project Path="Language/Language.csproj" />
   <Project Path="Main/Main.csproj" />
+  <Project Path="Motion/Motion.csproj" />
   <Project Path="Pages/Pages.csproj" />
   <Project Path="RecipeConfig/RecipeConfig.csproj" />
+  <Project Path="RunTimeData/RunTimeData.csproj" />
   <Project Path="Tests/Tests.csproj" />
   <Project Path="Tool/Tool.csproj" />
   <Project Path="Windows/Windows.csproj" />
