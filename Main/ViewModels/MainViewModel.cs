@@ -18,6 +18,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly IUserService _userService;
     private readonly IReadOnlyList<MenuItemViewModel> _allMenuItems;
     private bool _sessionEnded;
+    private int _accessRefreshTicks;
     private SubMenuItemViewModel? _selectedSubMenuItem;
     private string _batchNumber = "--";
     private string _waferNumber = "--";
@@ -284,7 +285,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private void OnClockTick(object? sender, EventArgs eventArgs)
     {
         OnPropertyChanged(nameof(CurrentTime));
-        try { _userService.RefreshAccess(); }
+
+        _accessRefreshTicks++;
+        if (_accessRefreshTicks < 5)
+        {
+            return;
+        }
+
+        _accessRefreshTicks = 0;
+        try
+        {
+            _userService.RefreshAccess();
+        }
         catch (Exception exception)
         {
             _logService?.Alarm("权限状态刷新失败", "MainWindow", exception: exception);

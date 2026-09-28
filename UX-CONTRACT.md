@@ -36,7 +36,7 @@ Login and application entry only.
 
 ## Theme ownership
 - Visual tokens and rationale: `DESIGN.md`.
-- Runtime resource dictionary: `Main/Resources/IndustrialTheme.xaml`.
+- Runtime resource dictionary: `WpfControlLibrary/Themes/IndustrialTheme.xaml`.
 
 
 ## 特殊控件所有权

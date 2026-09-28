@@ -16,6 +16,9 @@ public static class DatabaseInitializer
             PasswordHash TEXT NOT NULL,
             PasswordSalt TEXT NOT NULL,
             IsEnabled INTEGER NOT NULL DEFAULT 1,
+            MustChangePassword INTEGER NOT NULL DEFAULT 0,
+            FailedLoginCount INTEGER NOT NULL DEFAULT 0,
+            LockoutUntil TEXT NULL,
             CreatedAt TEXT NOT NULL,
             UpdatedAt TEXT NOT NULL
         );
@@ -54,6 +57,8 @@ public static class DatabaseInitializer
         createCommand.CommandText = CreateUsersTableSql;
         createCommand.ExecuteNonQuery();
 
+        EnsureUserSecurityColumns(connection);
+
         using var permissionSchema = connection.CreateCommand();
         permissionSchema.CommandText = """
             CREATE TABLE IF NOT EXISTS RolePermissions
@@ -80,6 +85,41 @@ public static class DatabaseInitializer
         }
 
         EnsureDeveloper(connection);
+    }
+
+    private static void EnsureUserSecurityColumns(SqliteConnection connection)
+    {
+        var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "PRAGMA table_info(Users);";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                columns.Add(reader.GetString(1));
+            }
+        }
+
+        EnsureColumn(connection, columns, "MustChangePassword", "INTEGER NOT NULL DEFAULT 0");
+        EnsureColumn(connection, columns, "FailedLoginCount", "INTEGER NOT NULL DEFAULT 0");
+        EnsureColumn(connection, columns, "LockoutUntil", "TEXT NULL");
+    }
+
+    private static void EnsureColumn(
+        SqliteConnection connection,
+        ISet<string> existingColumns,
+        string columnName,
+        string definition)
+    {
+        if (existingColumns.Contains(columnName))
+        {
+            return;
+        }
+
+        using var command = connection.CreateCommand();
+        command.CommandText = $"ALTER TABLE Users ADD COLUMN {columnName} {definition};";
+        command.ExecuteNonQuery();
+        existingColumns.Add(columnName);
     }
 
     private static void EnsureDeveloper(SqliteConnection connection)
@@ -109,8 +149,11 @@ public static class DatabaseInitializer
 
             var (hash, salt) = PasswordHasher.HashPassword("123456");
             command.CommandText = """
-                INSERT INTO Users (LoginName, DisplayName, Role, PasswordHash, PasswordSalt, IsEnabled, CreatedAt, UpdatedAt)
-                VALUES ($loginName, '开发者', 'Developer', $hash, $salt, 1, $now, $now);
+                INSERT INTO Users
+                    (LoginName, DisplayName, Role, PasswordHash, PasswordSalt, IsEnabled,
+                     MustChangePassword, FailedLoginCount, LockoutUntil, CreatedAt, UpdatedAt)
+                VALUES
+                    ($loginName, '开发者', 'Developer', $hash, $salt, 1, 1, 0, NULL, $now, $now);
                 """;
             command.Parameters.AddWithValue("$hash", hash);
             command.Parameters.AddWithValue("$salt", salt);
@@ -139,9 +182,11 @@ public static class DatabaseInitializer
             using var command = connection.CreateCommand();
             command.CommandText = """
                 INSERT INTO Users
-                    (LoginName, DisplayName, Role, PasswordHash, PasswordSalt, IsEnabled, CreatedAt, UpdatedAt)
+                    (LoginName, DisplayName, Role, PasswordHash, PasswordSalt, IsEnabled,
+                     MustChangePassword, FailedLoginCount, LockoutUntil, CreatedAt, UpdatedAt)
                 VALUES
-                    ($loginName, $displayName, $role, $passwordHash, $passwordSalt, 1, $createdAt, $updatedAt);
+                    ($loginName, $displayName, $role, $passwordHash, $passwordSalt, 1, 1, 0, NULL,
+                     $createdAt, $updatedAt);
                 """;
             command.Parameters.AddWithValue("$loginName", user.LoginName);
             command.Parameters.AddWithValue("$displayName", user.DisplayName);

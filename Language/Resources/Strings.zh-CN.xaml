@@ -217,4 +217,17 @@
     <sys:String x:Key="Parameter_SaveFailed">保存失败，原参数未改变。请检查文件权限或占用情况后重试。</sys:String>
     <sys:String x:Key="Parameter_DeviceRequired">设备编号和工位名称不能为空。</sys:String>
     <sys:String x:Key="Parameter_RecipeRequired">所有配方的名称、代码和版本不能为空。</sys:String>
+<sys:String x:Key="PasswordChange_Title">首次登录修改密码</sys:String>
+    <sys:String x:Key="PasswordChange_Hint">初始密码仅用于首次登录，请设置新密码后继续。</sys:String>
+    <sys:String x:Key="PasswordChange_Current">当前密码</sys:String>
+    <sys:String x:Key="PasswordChange_CurrentWatermark">请输入当前密码</sys:String>
+    <sys:String x:Key="PasswordChange_New">新密码</sys:String>
+    <sys:String x:Key="PasswordChange_NewWatermark">至少 6 位</sys:String>
+    <sys:String x:Key="PasswordChange_Confirm">确认新密码</sys:String>
+    <sys:String x:Key="PasswordChange_ConfirmWatermark">再次输入新密码</sys:String>
+    <sys:String x:Key="PasswordChange_Submit">确认修改</sys:String>
+    <sys:String x:Key="PasswordChange_Cancel">取消</sys:String>
+    <sys:String x:Key="User_ErrorCurrentPassword">当前密码不正确。</sys:String>
+    <sys:String x:Key="User_ErrorPasswordMismatch">两次输入的新密码不一致。</sys:String>
+    <sys:String x:Key="User_ErrorPasswordChangeFailed">密码修改失败，请稍后重试。</sys:String>
 </ResourceDictionary>

@@ -43,7 +43,11 @@ public sealed class AuthorizationTests : IDisposable
                     CREATE TABLE Users (Id INTEGER PRIMARY KEY AUTOINCREMENT,
                         LoginName TEXT NOT NULL COLLATE NOCASE UNIQUE, DisplayName TEXT NOT NULL,
                         Role TEXT NOT NULL, PasswordHash TEXT NOT NULL, PasswordSalt TEXT NOT NULL,
-                        IsEnabled INTEGER NOT NULL DEFAULT 1, CreatedAt TEXT NOT NULL, UpdatedAt TEXT NOT NULL);
+                        IsEnabled INTEGER NOT NULL DEFAULT 1,
+                        MustChangePassword INTEGER NOT NULL DEFAULT 0,
+                        FailedLoginCount INTEGER NOT NULL DEFAULT 0,
+                        LockoutUntil TEXT NULL,
+                        CreatedAt TEXT NOT NULL, UpdatedAt TEXT NOT NULL);
                     """;
                 command.ExecuteNonQuery();
             }

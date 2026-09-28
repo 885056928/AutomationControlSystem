@@ -45,8 +45,8 @@ public partial class App : Application
         LanguageManager.LanguageChanged += OnLanguageChanged;
 
         ThemeManager.Configure(
-            new Uri("Resources/IndustrialTheme.xaml", UriKind.Relative),
-            new Uri("Resources/IndustrialLightTheme.xaml", UriKind.Relative));
+            new Uri("pack://application:,,,/WpfControlLibrary;component/Themes/IndustrialTheme.xaml", UriKind.Absolute),
+            new Uri("pack://application:,,,/WpfControlLibrary;component/Themes/IndustrialLightTheme.xaml", UriKind.Absolute));
         ThemeManager.SetTheme(string.Equals(_appConfigService.Current.Theme, "Light", StringComparison.OrdinalIgnoreCase));
         ThemeManager.ThemeChanged += OnThemeChanged;
 

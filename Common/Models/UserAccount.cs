@@ -20,6 +20,8 @@ public sealed class UserAccount
 
     public bool IsEnabled { get; init; }
 
+    public bool MustChangePassword { get; init; }
+
     public string DisplayLabel => $"{DisplayName} ({LoginName})";
 
     public override string ToString()

@@ -18,13 +18,9 @@
     <ProjectReference Include="..\Common\Common.csproj" />
     <ProjectReference Include="..\Language\Language.csproj" />
     <ProjectReference Include="..\Pages\Pages.csproj" />
-    <ProjectReference Include="..\Windows\Windows.csproj" />
     <ProjectReference Include="..\WpfControlLibrary\WpfControlLibrary.csproj" />
     <ProjectReference Include="..\BasicConfig\BasicConfig.csproj" />
     <ProjectReference Include="..\RecipeConfig\RecipeConfig.csproj" />
-    <ProjectReference Include="..\Motion\Motion.csproj" />
-    <ProjectReference Include="..\RunTimeData\RunTimeData.csproj" />
-    <ProjectReference Include="..\Hardware\Hardware.csproj" />
   </ItemGroup>
 
 </Project>

@@ -186,10 +186,7 @@ public sealed class SerilogLogService : ILogService
         }
 
         var entries = new List<LogEntry>();
-        using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-
-        while (reader.ReadLine() is { } line)
+        foreach (var line in ReadLastLines(filePath, maxEntries))
         {
             if (TryParseLine(line, category, out var entry))
             {
@@ -198,7 +195,7 @@ public sealed class SerilogLogService : ILogService
         }
 
         entries.Reverse();
-        return entries.Take(maxEntries).ToList();
+        return entries;
     }
 
     public void Dispose()
@@ -397,6 +394,25 @@ public sealed class SerilogLogService : ILogService
         }
 
         return content;
+    }
+
+    private static IReadOnlyList<string> ReadLastLines(string filePath, int maxLines)
+    {
+        var recentLines = new Queue<string>(maxLines);
+        using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+
+        while (reader.ReadLine() is { } line)
+        {
+            if (recentLines.Count == maxLines)
+            {
+                recentLines.Dequeue();
+            }
+
+            recentLines.Enqueue(line);
+        }
+
+        return recentLines.ToList();
     }
 
     private static bool TryParseLine(string line, LogCategory category, out LogEntry entry)

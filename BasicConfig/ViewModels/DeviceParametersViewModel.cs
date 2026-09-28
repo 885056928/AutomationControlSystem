@@ -96,6 +96,7 @@ public sealed class DeviceParametersViewModel : ObservableObject, IDisposable
         _draft = null;
         Parameters.Clear();
         _statusKey = null;
+        _users?.RefreshAccess();
         if (_users is not null && !_users.HasPermission("DeviceParametersView"))
         {
             _statusKey = "Permission_Denied";

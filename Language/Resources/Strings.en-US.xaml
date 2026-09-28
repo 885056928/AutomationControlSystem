@@ -217,4 +217,17 @@
     <sys:String x:Key="Parameter_SaveFailed">Save failed; previous values are unchanged. Check file access and try again.</sys:String>
     <sys:String x:Key="Parameter_DeviceRequired">Device code and station name are required.</sys:String>
     <sys:String x:Key="Parameter_RecipeRequired">Every recipe must have a name, code, and version.</sys:String>
+<sys:String x:Key="PasswordChange_Title">Change Initial Password</sys:String>
+    <sys:String x:Key="PasswordChange_Hint">The initial password is for first sign-in only. Please set a new password to continue.</sys:String>
+    <sys:String x:Key="PasswordChange_Current">Current password</sys:String>
+    <sys:String x:Key="PasswordChange_CurrentWatermark">Enter current password</sys:String>
+    <sys:String x:Key="PasswordChange_New">New password</sys:String>
+    <sys:String x:Key="PasswordChange_NewWatermark">At least 6 characters</sys:String>
+    <sys:String x:Key="PasswordChange_Confirm">Confirm new password</sys:String>
+    <sys:String x:Key="PasswordChange_ConfirmWatermark">Enter new password again</sys:String>
+    <sys:String x:Key="PasswordChange_Submit">Change password</sys:String>
+    <sys:String x:Key="PasswordChange_Cancel">Cancel</sys:String>
+    <sys:String x:Key="User_ErrorCurrentPassword">The current password is incorrect.</sys:String>
+    <sys:String x:Key="User_ErrorPasswordMismatch">The new passwords do not match.</sys:String>
+    <sys:String x:Key="User_ErrorPasswordChangeFailed">Password change failed. Please try again.</sys:String>
 </ResourceDictionary>

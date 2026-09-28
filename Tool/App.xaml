@@ -5,6 +5,7 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/WpfControlLibrary;component/Themes/IndustrialTheme.xaml" />
                 <ResourceDictionary Source="Resources/ToolTheme.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

@@ -87,6 +87,7 @@ public sealed class RecipeParametersViewModel : ObservableObject, IDisposable
         SaveCommand.RaiseCanExecuteChanged();
         SelectedRecipe = null;
         _statusKey = null;
+        _users?.RefreshAccess();
         if (_users is not null && !_users.HasPermission("RecipeParametersView"))
         {
             _statusKey = "Permission_Denied";

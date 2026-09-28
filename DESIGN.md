@@ -47,15 +47,15 @@
 - Error text is announced through the view's accessible description and is not conveyed by color alone.
 
 ## Runtime mapping
-- WPF resources: `Main/Resources/IndustrialTheme.xaml`
+- WPF resources: `WpfControlLibrary/Themes/IndustrialTheme.xaml`
 - Login window: `Main/Views/LoginView.xaml`
 - Main window: `Main/Views/MainWindow.xaml`
 - 特殊控件统一来源：`WpfControlLibrary`
 - 密码输入控件：`WpfControlLibrary.Controls.Passwork`
 - 多语言资源：`Language/Resources/Strings.zh-CN.xaml`、`Language/Resources/Strings.en-US.xaml`
-- 主题资源：`Main/Resources/IndustrialTheme.xaml`、`Main/Resources/IndustrialLightTheme.xaml`
+- 主题资源：`Main/Resources/IndustrialTheme.xaml`、`WpfControlLibrary/Themes/IndustrialLightTheme.xaml`
 - 用户数据库：`%LocalAppData%/AutomationControlSystem/Data/automation-control.db`（SQLite）
-- 密码存储：PBKDF2 + 随机盐，不保存明文
+- 密码存储：PBKDF2 + 随机盐，不保存明文；初始账号首次登录强制改密，连续失败 5 次锁定 5 分钟
 - 配置文件：`Config/App/SystemConfig`
 - 日志框架：Serilog
 - 日志目录：可配置并支持本地选择，默认 Logs/yyyyMMdd，每天 00:00 自动创建五类日志文件
@@ -63,6 +63,7 @@
 - 日志保留：可配置保存天数，超期目录自动删除
 - 日志容量：可配置总容量上限，超限时删除最早日志
 - 日志格式：完整时间、当前用户、日志内容
+- 日志查看：按尾部读取最近记录，限制内存占用
 - 公共项目：Common（模型、数据、服务、MVVM 基础）
 - 硬件项目：Hardware（串口、TCP 网口、运动控制卡等底层连接）
 - 运动控制项目：Motion（控制器抽象、运动命令和仿真运控）

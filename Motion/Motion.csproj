@@ -7,7 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Common\Common.csproj" />
     <ProjectReference Include="..\RunTimeData\RunTimeData.csproj" />
     <ProjectReference Include="..\Hardware\Hardware.csproj" />
   </ItemGroup>

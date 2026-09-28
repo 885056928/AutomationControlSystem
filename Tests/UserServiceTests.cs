@@ -2,6 +2,8 @@ using System.IO;
 using Common.Data;
 using Common.Models;
 using Common.Services;
+using Common.Security;
+using Microsoft.Data.Sqlite;
 
 namespace Tests;
 
@@ -83,6 +85,59 @@ public sealed class UserServiceTests
         {
             DeleteDatabase(databasePath);
         }
+    }
+
+    [Fact]
+    public void UserService_ChangePassword_ClearsMustChangeFlag()
+    {
+        var databasePath = CreateDatabasePath();
+
+        try
+        {
+            DatabaseInitializer.Initialize(databasePath);
+            var service = new UserService(new UserRepository());
+            Assert.True(service.Authenticate("admin", "123456"));
+            Assert.True(service.CurrentUser!.MustChangePassword);
+
+            service.ChangePassword("123456", "newpass");
+
+            Assert.False(service.CurrentUser!.MustChangePassword);
+            Assert.False(service.Authenticate("admin", "123456"));
+            Assert.True(service.Authenticate("admin", "newpass"));
+        }
+        finally
+        {
+            DeleteDatabase(databasePath);
+        }
+    }
+
+    [Fact]
+    public void UserService_LocksAccountAfterRepeatedFailures()
+    {
+        var databasePath = CreateDatabasePath();
+
+        try
+        {
+            DatabaseInitializer.Initialize(databasePath);
+            var service = new UserService(new UserRepository());
+
+            for (var attempt = 0; attempt < 5; attempt++)
+            {
+                Assert.False(service.Authenticate("operator", "wrong-password"));
+            }
+
+            Assert.False(service.Authenticate("operator", "123456"));
+        }
+        finally
+        {
+            DeleteDatabase(databasePath);
+        }
+    }
+
+    [Fact]
+    public void PasswordHasher_CorruptStoredHashReturnsFalse()
+    {
+        Assert.False(PasswordHasher.VerifyPassword("password", "not-base64", "also-not-base64"));
     }
 
     private static string CreateDatabasePath()

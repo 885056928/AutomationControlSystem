@@ -29,6 +29,10 @@ internal sealed class FakeUserService : IUserService
         return _users;
     }
 
+    public void ChangePassword(string currentPassword, string newPassword)
+    {
+    }
+
     public bool Authenticate(string loginName, string password)
     {
         CurrentUser = _users.FirstOrDefault(user =>

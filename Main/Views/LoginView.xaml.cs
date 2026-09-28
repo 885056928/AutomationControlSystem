@@ -38,6 +38,22 @@ public partial class LoginView : Window
 
     private void OnLoginSucceeded(object? sender, LoginSucceededEventArgs eventArgs)
     {
+        if (_userService.CurrentUser?.MustChangePassword == true)
+        {
+            var changePasswordWindow = new ChangePasswordWindow(_userService, _logService)
+            {
+                Owner = this
+            };
+
+            if (changePasswordWindow.ShowDialog() != true)
+            {
+                _userService.SignOut();
+                _logService.SetCurrentUser("SYSTEM");
+                _viewModel.Password = string.Empty;
+                return;
+            }
+        }
+
         var mainWindow = new MainWindow(_userService, _recipeConfigService, _basicConfigService, _logService, _appConfigService)
         {
             DataContext = new MainViewModel(eventArgs.Username, _userService, _recipeConfigService, _logService, _appConfigService)

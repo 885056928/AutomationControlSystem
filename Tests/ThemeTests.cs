@@ -30,6 +30,6 @@ public sealed class ThemeTests
     private static ResourceDictionary LoadDictionary(string fileName)
     {
         return (ResourceDictionary)Application.LoadComponent(
-            new Uri($"/Main;component/Resources/{fileName}", UriKind.Relative));
+            new Uri($"/WpfControlLibrary;component/Themes/{fileName}", UriKind.Relative));
     }
 }

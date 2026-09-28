@@ -18,7 +18,7 @@ public sealed class UserRepository
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT Id, LoginName, DisplayName, Role, IsEnabled
+            SELECT Id, LoginName, DisplayName, Role, IsEnabled, MustChangePassword
             FROM Users
             ORDER BY Id;
             """;
@@ -37,7 +37,7 @@ public sealed class UserRepository
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT Id, LoginName, DisplayName, Role, IsEnabled
+            SELECT Id, LoginName, DisplayName, Role, IsEnabled, MustChangePassword
             FROM Users
             WHERE LoginName = $loginName COLLATE NOCASE
             LIMIT 1;
@@ -48,6 +48,21 @@ public sealed class UserRepository
         return reader.Read() ? ReadUser(reader) : null;
     }
 
+    public UserAccount? GetById(int userId)
+    {
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT Id, LoginName, DisplayName, Role, IsEnabled, MustChangePassword
+            FROM Users
+            WHERE Id = $id
+            LIMIT 1;
+            """;
+        command.Parameters.AddWithValue("$id", userId);
+
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? ReadUser(reader) : null;
+    }
     public (string Hash, string Salt)? GetPassword(string loginName)
     {
         using var connection = OpenConnection();
@@ -66,6 +81,90 @@ public sealed class UserRepository
             : null;
     }
 
+    public UserAuthenticationData? GetAuthenticationData(string loginName)
+    {
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT PasswordHash, PasswordSalt, IsEnabled, FailedLoginCount, LockoutUntil
+            FROM Users
+            WHERE LoginName = $loginName COLLATE NOCASE
+            LIMIT 1;
+            """;
+        command.Parameters.AddWithValue("$loginName", loginName);
+
+        using var reader = command.ExecuteReader();
+        if (!reader.Read())
+        {
+            return null;
+        }
+
+        DateTimeOffset? lockoutUntil = null;
+        if (!reader.IsDBNull(4) &&
+            DateTimeOffset.TryParse(reader.GetString(4), null, System.Globalization.DateTimeStyles.RoundtripKind, out var parsed))
+        {
+            lockoutUntil = parsed;
+        }
+
+        return new UserAuthenticationData(
+            reader.GetString(0),
+            reader.GetString(1),
+            reader.GetInt32(2) == 1,
+            reader.GetInt32(3),
+            lockoutUntil);
+    }
+
+    public void RecordLoginFailure(int userId, int failedLoginCount, DateTimeOffset? lockoutUntil)
+    {
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE Users
+            SET FailedLoginCount = $failedLoginCount,
+                LockoutUntil = $lockoutUntil
+            WHERE Id = $id;
+            """;
+        command.Parameters.AddWithValue("$id", userId);
+        command.Parameters.AddWithValue("$failedLoginCount", failedLoginCount);
+        command.Parameters.AddWithValue("$lockoutUntil", lockoutUntil?.ToString("O") ?? (object)DBNull.Value);
+        command.ExecuteNonQuery();
+    }
+
+    public void RecordLoginSuccess(int userId)
+    {
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE Users
+            SET FailedLoginCount = 0,
+                LockoutUntil = NULL
+            WHERE Id = $id;
+            """;
+        command.Parameters.AddWithValue("$id", userId);
+        command.ExecuteNonQuery();
+    }
+
+    public void UpdatePassword(int userId, string passwordHash, string passwordSalt)
+    {
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE Users
+            SET PasswordHash = $passwordHash,
+                PasswordSalt = $passwordSalt,
+                MustChangePassword = 0,
+                FailedLoginCount = 0,
+                LockoutUntil = NULL,
+                UpdatedAt = $updatedAt
+            WHERE Id = $id;
+            """;
+        command.Parameters.AddWithValue("$id", userId);
+        command.Parameters.AddWithValue("$passwordHash", passwordHash);
+        command.Parameters.AddWithValue("$passwordSalt", passwordSalt);
+        command.Parameters.AddWithValue("$updatedAt", DateTime.UtcNow.ToString("O"));
+        command.ExecuteNonQuery();
+    }
+
     public void AddUser(
         string loginName,
         string displayName,
@@ -78,9 +177,9 @@ public sealed class UserRepository
         var now = DateTime.UtcNow.ToString("O");
         command.CommandText = """
             INSERT INTO Users
-                (LoginName, DisplayName, Role, PasswordHash, PasswordSalt, IsEnabled, CreatedAt, UpdatedAt)
+                (LoginName, DisplayName, Role, PasswordHash, PasswordSalt, IsEnabled, MustChangePassword, FailedLoginCount, LockoutUntil, CreatedAt, UpdatedAt)
             VALUES
-                ($loginName, $displayName, $role, $passwordHash, $passwordSalt, 1, $createdAt, $updatedAt);
+                ($loginName, $displayName, $role, $passwordHash, $passwordSalt, 1, 1, 0, NULL, $createdAt, $updatedAt);
             """;
         command.Parameters.AddWithValue("$loginName", loginName);
         command.Parameters.AddWithValue("$displayName", displayName);
@@ -99,7 +198,8 @@ public sealed class UserRepository
         UserRole role,
         bool isEnabled,
         string passwordHash,
-        string passwordSalt)
+        string passwordSalt,
+        bool mustChangePassword)
     {
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
@@ -111,6 +211,9 @@ public sealed class UserRepository
                 IsEnabled = $isEnabled,
                 PasswordHash = $passwordHash,
                 PasswordSalt = $passwordSalt,
+                MustChangePassword = $mustChangePassword,
+                FailedLoginCount = 0,
+                LockoutUntil = NULL,
                 UpdatedAt = $updatedAt
             WHERE Id = $id;
             """;
@@ -121,6 +224,7 @@ public sealed class UserRepository
         command.Parameters.AddWithValue("$isEnabled", isEnabled ? 1 : 0);
         command.Parameters.AddWithValue("$passwordHash", passwordHash);
         command.Parameters.AddWithValue("$passwordSalt", passwordSalt);
+        command.Parameters.AddWithValue("$mustChangePassword", mustChangePassword ? 1 : 0);
         command.Parameters.AddWithValue("$updatedAt", DateTime.UtcNow.ToString("O"));
         command.ExecuteNonQuery();
     }
@@ -194,7 +298,8 @@ public sealed class UserRepository
             LoginName = reader.GetString(1),
             DisplayName = reader.GetString(2),
             Role = role,
-            IsEnabled = reader.GetInt32(4) == 1
+            IsEnabled = reader.GetInt32(4) == 1,
+            MustChangePassword = reader.GetInt32(5) == 1
         };
     }
 }

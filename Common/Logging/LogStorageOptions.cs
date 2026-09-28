@@ -1,4 +1,5 @@
 using System.IO;
+using Common.Configuration;
 
 namespace Common.Logging;
 
@@ -38,7 +39,9 @@ public sealed class LogStorageOptions
     public static LogStorageOptions CreateDefault(string? baseDirectory = null)
     {
         return new LogStorageOptions(
-            Path.Combine(baseDirectory ?? AppContext.BaseDirectory, "Logs"),
+            baseDirectory is null
+                ? AppPaths.DefaultLogDirectory
+                : Path.Combine(baseDirectory, "Logs"),
             DefaultRetentionDays,
             DefaultMaxSizeMb);
     }
