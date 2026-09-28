@@ -141,6 +141,46 @@ public sealed class UserRepository
         return connection;
     }
 
+    public IReadOnlyDictionary<string, bool> GetRolePermissions(UserRole role)
+    {
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT Permission, IsAllowed FROM RolePermissions WHERE Role = $role;";
+        command.Parameters.AddWithValue("$role", role.ToString());
+        using var reader = command.ExecuteReader();
+        var result = new Dictionary<string, bool>(StringComparer.Ordinal);
+        while (reader.Read()) result[reader.GetString(0)] = reader.GetInt32(1) != 0;
+        return result;
+    }
+
+    public long GetAccessRevision()
+    {
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT Version FROM AccessRevision WHERE Id = 1;";
+        return Convert.ToInt64(command.ExecuteScalar());
+    }
+
+    public void SaveRolePermissions(UserRole role, IReadOnlyDictionary<string, bool> permissions)
+    {
+        using var connection = OpenConnection();
+        using var transaction = connection.BeginTransaction();
+        foreach (var (permission, allowed) in permissions)
+        {
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = """
+                INSERT INTO RolePermissions (Role, Permission, IsAllowed) VALUES ($role, $permission, $allowed)
+                ON CONFLICT(Role, Permission) DO UPDATE SET IsAllowed = excluded.IsAllowed;
+                """;
+            command.Parameters.AddWithValue("$role", role.ToString());
+            command.Parameters.AddWithValue("$permission", permission);
+            command.Parameters.AddWithValue("$allowed", allowed ? 1 : 0);
+            command.ExecuteNonQuery();
+        }
+        transaction.Commit();
+    }
+
     private static UserAccount ReadUser(SqliteDataReader reader)
     {
         var roleText = reader.GetString(3);

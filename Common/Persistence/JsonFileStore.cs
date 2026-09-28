@@ -56,7 +56,27 @@ public sealed class JsonFileStore<T> where T : class, new()
             Directory.CreateDirectory(directory);
         }
 
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(document, JsonOptions));
+        // Write beside the destination, then atomically replace it. A failed write must
+        // never truncate the last saved configuration.
+        var json = JsonSerializer.Serialize(document, JsonOptions);
+        var temporaryPath = FilePath + $".{Guid.NewGuid():N}.tmp";
+        try
+        {
+            using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                using var writer = new StreamWriter(stream, leaveOpen: true);
+                writer.Write(json);
+                writer.Flush();
+                stream.Flush(flushToDisk: true);
+            }
+            File.Move(temporaryPath, FilePath, overwrite: true);
+        }
+        finally
+        {
+            try { File.Delete(temporaryPath); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
     }
 
     private static T CreateDefault(Func<T>? defaultFactory)

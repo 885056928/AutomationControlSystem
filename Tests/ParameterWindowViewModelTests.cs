@@ -18,7 +18,7 @@ public sealed class ParameterWindowViewModelTests
 
         try
         {
-            var viewModel = new DeviceParametersViewModel(new BasicConfigService(configPath));
+            using var viewModel = new DeviceParametersViewModel(new BasicConfigService(configPath));
 
             Assert.Equal(6, viewModel.Parameters.Count);
             Assert.Equal(configPath, viewModel.ConfigPath);
@@ -41,7 +41,7 @@ public sealed class ParameterWindowViewModelTests
 
         try
         {
-            var viewModel = new RecipeParametersViewModel(new RecipeConfigService(configPath));
+            using var viewModel = new RecipeParametersViewModel(new RecipeConfigService(configPath));
 
             Assert.Equal(2, viewModel.Recipes.Count);
             Assert.NotNull(viewModel.SelectedRecipe);

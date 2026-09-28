@@ -158,6 +158,9 @@
         <DataTemplate x:Key="UserManagementPageTemplate">
             <pages:UserManagementView DataContext="{Binding DataContext.UserManagement, RelativeSource={RelativeSource AncestorType=Window}}" />
         </DataTemplate>
+        <DataTemplate x:Key="PermissionManagementPageTemplate">
+            <pages:PermissionManagementView DataContext="{Binding DataContext.PermissionManagement, RelativeSource={RelativeSource AncestorType=Window}}" />
+        </DataTemplate>
         <DataTemplate x:Key="LogManagementPageTemplate">
             <pages:LogManagementView DataContext="{Binding DataContext.LogManagement, RelativeSource={RelativeSource AncestorType=Window}}" />
         </DataTemplate>
@@ -470,10 +473,27 @@
                                     <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="LogManagement">
                                         <Setter Property="ContentTemplate" Value="{DynamicResource LogManagementPageTemplate}" />
                                     </DataTrigger>
+                                    <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="PermissionManagement">
+                                        <Setter Property="ContentTemplate" Value="{DynamicResource PermissionManagementPageTemplate}" />
+                                    </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </ContentControl.Style>
                     </ContentControl>
+                    <TextBlock Grid.Row="1" Margin="28" TextWrapping="Wrap"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Text="{DynamicResource Permission_NoPages}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasAvailablePages}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                     <Border Grid.Row="2"
                             Margin="20,0,20,16"
                             Padding="4,0"
@@ -506,46 +526,7 @@
             <Border Grid.Column="4" Style="{DynamicResource PanelBorderStyle}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="18">
-                        <TextBlock FontSize="12"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                   Text="{DynamicResource Right_SpecialFunctions}" />
-                        <WrapPanel Margin="0,12,0,0">
-                            <Button Command="{Binding SpecialActionCommand}"
-                                    CommandParameter="Start"
-                                    Content="{DynamicResource Right_Start}"
-                                    Style="{StaticResource SpecialActionButtonStyle}" />
-                            <Button Command="{Binding SpecialActionCommand}"
-                                    CommandParameter="Stop"
-                                    Content="{DynamicResource Right_Stop}"
-                                    Style="{StaticResource SpecialActionButtonStyle}" />
-                            <Button Command="{Binding SpecialActionCommand}"
-                                    CommandParameter="Reset"
-                                    Content="{DynamicResource Right_Reset}"
-                                    Style="{StaticResource SpecialActionButtonStyle}" />
-                            <Button Command="{Binding SpecialActionCommand}"
-                                    CommandParameter="EmergencyStop"
-                                    Content="{DynamicResource Right_EmergencyStop}"
-                                    Foreground="{DynamicResource DangerBrush}"
-                                    Style="{StaticResource SpecialActionButtonStyle}" />
-                        </WrapPanel>
 
-                        <TextBlock Margin="0,14,0,0"
-                                   FontSize="12"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                   Text="{DynamicResource Right_ParameterWindows}" />
-                        <WrapPanel Margin="0,12,0,0">
-                            <Button Click="OnOpenDeviceParametersClick"
-                                    Content="{DynamicResource Right_DeviceParameters}"
-                                    Style="{StaticResource SpecialActionButtonStyle}" />
-                            <Button Click="OnOpenRecipeParametersClick"
-                                    Content="{DynamicResource Right_RecipeParameters}"
-                                    Style="{StaticResource SpecialActionButtonStyle}" />
-                        </WrapPanel>
-
-
-                        <Separator Margin="0,14,0,0" Background="{DynamicResource BorderBrush}" />
 
                         <TextBlock Margin="0,14,0,0"
                                    FontSize="12"
@@ -652,6 +633,47 @@
                                        TextTrimming="CharacterEllipsis"
                                        ToolTip="{Binding TapeNumber}" />
                         </Grid>
+                        <Separator Margin="0,18,0,14" Background="{DynamicResource BorderBrush}" />
+
+                        <TextBlock FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Text="{DynamicResource Right_SpecialFunctions}" />
+                        <WrapPanel Margin="0,12,0,0">
+                            <Button Command="{Binding SpecialActionCommand}"
+                                    CommandParameter="Start"
+                                    Content="{DynamicResource Right_Start}"
+                                    Style="{StaticResource SpecialActionButtonStyle}" />
+                            <Button Command="{Binding SpecialActionCommand}"
+                                    CommandParameter="Stop"
+                                    Content="{DynamicResource Right_Stop}"
+                                    Style="{StaticResource SpecialActionButtonStyle}" />
+                            <Button Command="{Binding SpecialActionCommand}"
+                                    CommandParameter="Reset"
+                                    Content="{DynamicResource Right_Reset}"
+                                    Style="{StaticResource SpecialActionButtonStyle}" />
+                            <Button Command="{Binding SpecialActionCommand}"
+                                    CommandParameter="EmergencyStop"
+                                    Content="{DynamicResource Right_EmergencyStop}"
+                                    Foreground="{DynamicResource DangerBrush}"
+                                    Style="{StaticResource SpecialActionButtonStyle}" />
+                        </WrapPanel>
+
+                        <TextBlock Margin="0,14,0,0"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Text="{DynamicResource Right_ParameterWindows}" />
+                        <WrapPanel Margin="0,12,0,0">
+                            <Button Click="OnOpenDeviceParametersClick" IsEnabled="{Binding CanViewDeviceParameters}"
+                                    Content="{DynamicResource Right_DeviceParameters}"
+                                    Style="{StaticResource SpecialActionButtonStyle}" />
+                            <Button Click="OnOpenRecipeParametersClick" IsEnabled="{Binding CanViewRecipeParameters}"
+                                    Content="{DynamicResource Right_RecipeParameters}"
+                                    Style="{StaticResource SpecialActionButtonStyle}" />
+                        </WrapPanel>
+
+
                     </StackPanel>
                 </ScrollViewer>
             </Border>

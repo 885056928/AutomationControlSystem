@@ -1,3 +1,6 @@
+﻿using System.Collections.Immutable;
+using RunTimeData.Models;
+using RunTimeData.Services;
 using System.IO;
 using BasicConfig.Models;
 using Common.Persistence;
@@ -10,7 +13,9 @@ public sealed class BasicConfigService
 
     private readonly JsonFileStore<DeviceConfiguration> _store;
 
-    public BasicConfigService(string? configPath = null)
+    private readonly RuntimeParameterStore _runtime;
+
+    public BasicConfigService(string? configPath = null, RuntimeParameterStore? runtime = null)
     {
         configPath ??= Path.Combine(
             AppContext.BaseDirectory,
@@ -18,6 +23,7 @@ public sealed class BasicConfigService
             "BasicConfig",
             "DeviceParameters.json");
 
+        _runtime = runtime ?? RuntimeParameterStore.Shared;
         _store = new JsonFileStore<DeviceConfiguration>(configPath);
     }
 
@@ -27,6 +33,7 @@ public sealed class BasicConfigService
     {
         var configuration = _store.Load(CreateDefault);
         Normalize(configuration);
+        _runtime.Publish(CreateSnapshot(configuration));
         return configuration;
     }
 
@@ -36,7 +43,9 @@ public sealed class BasicConfigService
 
         Normalize(configuration);
         configuration.ModifiedAt = DateTimeOffset.UtcNow;
+        var snapshot = CreateSnapshot(configuration);
         _store.Save(configuration);
+        _runtime.Publish(snapshot);
     }
 
     public DeviceConfiguration ResetToDefaults()
@@ -152,6 +161,11 @@ public sealed class BasicConfigService
             ]
         };
     }
+
+    private static DeviceConfigurationSnapshot CreateSnapshot(DeviceConfiguration config) =>
+        new(config.SchemaVersion, config.ModifiedAt, config.Parameters.Select(p =>
+            new DeviceParameterSnapshot(p.Id, p.Key, p.DisplayName, p.Category, p.ValueType.ToString(),
+                p.Value, p.DefaultValue, p.Unit, p.Minimum, p.Maximum, p.Description, p.IsEnabled)).ToImmutableArray());
 
     private static void Normalize(DeviceConfiguration configuration)
     {

@@ -1,4 +1,4 @@
-# UX-CONTRACT.md
+﻿# UX-CONTRACT.md
 
 ## Scope
 Login and application entry only.
@@ -19,6 +19,14 @@ Login and application entry only.
 - Startup destination: `Main/Views/LoginView.xaml`.
 - Success destination: `Main/Views/MainWindow.xaml`.
 - Login ViewModel never references WPF windows; the view translates a successful authentication event into navigation.
+
+## Main 单实例启动
+
+- Main 使用固定名称的 Windows 全局互斥量，同一台电脑仅允许运行一个 Main 实例；独立 Tool 不受此规则影响。
+- 在日志、配置、数据库和登录窗口初始化之前检查。重复启动显示应用内错误窗口，提示原文：`程序已打开,请勿重复启动`。
+- 确定、Enter、Escape 或关闭提示窗均退出重复实例，退出码为 1，不影响原实例。
+- 正常退出释放互斥量句柄；异常终止由操作系统回收，下次可正常启动。拒绝的实例不持有互斥量句柄。
+- 验证：`SingleInstanceGuardTests` 覆盖重复启动、并发启动和跨进程异常退出恢复。
 
 ## Accessibility
 - Visible labels for both inputs.
@@ -52,11 +60,11 @@ Login and application entry only.
 
 ## 用户与数据库
 - 用户数据存储在本地 SQLite 数据库。
-- 初始用户：管理员（admin）、工程师（engineer）、操作员（operator）。
+- 初始用户：开发者（developer）、管理员（admin）、工程师（engineer）、操作员（operator）。升级与账号同名处理见 `docs/permissions.md`。
 - 初始密码统一为 123456，数据库中仅保存加盐哈希。
 - 登录页通过用户选择框选择启用用户，再输入密码登录。
 - 用户管理页面支持新增、修改、启用/禁用和删除用户。
-- 当前登录用户不能删除自己，系统至少保留一个用户。
+- 当前登录用户不能删除自己，至少保留一个启用的开发者；角色管理边界见 `docs/permissions.md`。
 
 ## 重新登录
 - 主界面顶部提供重新登录按钮。
@@ -81,3 +89,35 @@ Login and application entry only.
 - `Windows`：窗口界面和窗口 ViewModel。
 - `Main`：程序启动、启动参数、配置加载和窗口协调。
 - 依赖方向必须保持为 `Common → Pages/Windows → Main`，下层不得反向引用 Main。
+
+## 权限管控与公共控件
+
+业务来源：`docs/permissions.md`，根据用户于 2026-09-28 确认的角色层级执行。
+
+| Capability | Canonical owner | Source of truth | Allowed variants | Verification |
+|---|---|---|---|---|
+| Select/Listbox | WPF ListBox / IndustrialComboBoxStyle | DESIGN.md；docs/permissions.md | 原生角色列表；既有工业主题角色下拉 | PermissionManagementTests；渲染检查 |
+| Form | PermissionManagementViewModel / UserManagementViewModel | docs/permissions.md | 用户编辑；角色功能勾选 | AuthorizationTests；PermissionManagementTests |
+| Scrollbar | WPF ScrollViewer 原生滚动条 | DESIGN.md | 权限列表内部滚动；底部操作常驻 | 小尺寸渲染检查 |
+| Toast | 页面内 StatusMessage 文本 | UX-CONTRACT.md | 成功、失败、未保存、冲突；权限页启用 LiveSetting | PermissionManagementTests |
+| CRUD | UserService + UserRepository | docs/permissions.md | 用户增删改；角色权限事务保存 | UserServiceTests；AuthorizationTests |
+
+- 权限页复用 Main 的动态主题与 Language 中英文资源，不增加独立色板。
+- 角色数量固定且最多三个，使用全部呈现的 ListBox；功能目录固定，内部滚动，不引入分页。
+- 工程师、操作员不显示用户管理和权限管控入口；管理员和开发者只看到各自可管理的角色与用户。
+- 保存权限先显示页面内确认区，取消不丢失勾选；角色切换保留草稿，退出被草稿保护拦截时定位权限页。
+- 被撤销的页面从菜单移除；按钮禁用与服务层检查共同生效。
+- 本项目为 Windows WPF。浏览器 URL、HTML 表单、CSS 滚动条规则不适用；采用 WPF 原生键盘、滚动条和辅助功能机制。
+
+## 参数窗口导航
+
+- 设备参数与配方参数窗口使用相同尺寸、左侧菜单和右侧 ContentControl 容器；每个窗口仅有一个默认选中的信息页。
+- 设备参数仅保留“设备信息”，展示配置中的设备编号和工位名称；移除原分类导航与参数表页面。
+- 配方参数仅保留“配方信息”，页内下拉选择配方，展示名称、代码、版本、说明和启用状态；移除原配方导航与参数表页面。
+- 两个窗口无系统最大化、最小化和关闭按钮，顶部可拖动；底部固定“取消”和“保存”。Escape / Alt+F4 退出均不保存。
+- 输入为窗口独立草稿；配方切换保留本窗口中各配方的草稿，但不改变激活配方。保存统一提交本窗口所有修改，成功后关闭；取消直接丢弃草稿并关闭，再打开重读本地已保存值。
+- 保存前重新检查功能权限，设备编号/工位名称及配方名称/代码/版本不能为空。保存失败保留草稿与窗口，并显示可重试提示。
+- 本地 JSON 先写入同目录临时文件再替换，成功后发布 RunTimeData 不可变快照；失败时文件和运行数据保持原值。启动时重建运行数据快照。
+- 移除窗口刷新按钮，避免编辑途中意外覆盖草稿；已有配置及未展示的参数均保留。空配方列表禁止保存。
+- 内容区可垂直滚动，不挤压菜单和底部状态栏；窗口跟随主程序深浅主题和中英文语言资源。
+- 主界面右侧的配方名称、批次编号、晶圆编号、编带编号等信息位于启动按钮上方。

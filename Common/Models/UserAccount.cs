@@ -4,7 +4,8 @@ public enum UserRole
 {
     Administrator,
     Engineer,
-    Operator
+    Operator,
+    Developer
 }
 
 public sealed class UserAccount
@@ -28,6 +29,7 @@ public sealed class UserAccount
 
     public string RoleKey => Role switch
     {
+        UserRole.Developer => "Role_Developer",
         UserRole.Administrator => "Role_Administrator",
         UserRole.Engineer => "Role_Engineer",
         _ => "Role_Operator"

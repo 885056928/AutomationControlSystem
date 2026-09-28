@@ -1,12 +1,14 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
+using Common.Mvvm;
 
 namespace RecipeConfig.Models;
 
-public sealed class RecipeDefinition
+public sealed class RecipeDefinition : ObservableObject
 {
     public Guid Id { get; set; } = Guid.NewGuid();
 
-    public string Name { get; set; } = string.Empty;
+    private string _name = string.Empty;
+    public string Name { get => _name; set => SetProperty(ref _name, value); }
 
     public string Code { get; set; } = string.Empty;
 

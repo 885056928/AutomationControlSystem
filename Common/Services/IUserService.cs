@@ -4,6 +4,23 @@ namespace Common.Services;
 
 public interface IUserService
 {
+    UserAccount? CurrentUser { get; }
+
+    event EventHandler? AccessChanged;
+
+    void SignOut();
+    void RefreshAccess();
+
+    bool HasPermission(string permission);
+
+    bool CanManageRole(UserRole role);
+
+    bool CanConfigureRole(UserRole role);
+
+    IReadOnlyDictionary<string, bool> GetRolePermissions(UserRole role);
+
+    void SaveRolePermissions(UserRole role, IReadOnlyDictionary<string, bool> permissions);
+
     IReadOnlyList<UserAccount> GetUsers();
 
     bool Authenticate(string loginName, string password);

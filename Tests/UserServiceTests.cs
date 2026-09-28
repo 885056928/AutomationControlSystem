@@ -5,6 +5,7 @@ using Common.Services;
 
 namespace Tests;
 
+[Collection("User database")]
 public sealed class UserServiceTests
 {
     [Fact]
@@ -19,7 +20,7 @@ public sealed class UserServiceTests
 
             var users = service.GetUsers();
 
-            Assert.Equal(3, users.Count);
+            Assert.Equal(4, users.Count);
             Assert.Contains(users, user => user.LoginName == "admin" && user.Role == UserRole.Administrator);
             Assert.Contains(users, user => user.LoginName == "engineer" && user.Role == UserRole.Engineer);
             Assert.Contains(users, user => user.LoginName == "operator" && user.Role == UserRole.Operator);
@@ -42,9 +43,11 @@ public sealed class UserServiceTests
             DatabaseInitializer.Initialize(databasePath);
             var service = new UserService(new UserRepository());
 
+            Assert.True(service.Authenticate("admin", "123456"));
             service.AddUser("tester", "测试员", UserRole.Engineer, "abcdef");
             var addedUser = service.GetUsers().Single(user => user.LoginName == "tester");
             Assert.True(service.Authenticate("tester", "abcdef"));
+            Assert.True(service.Authenticate("admin", "123456"));
 
             service.UpdateUser(
                 addedUser.Id,
@@ -60,6 +63,7 @@ public sealed class UserServiceTests
             Assert.False(updatedUser.IsEnabled);
             Assert.False(service.Authenticate("tester", "abcdef"));
             Assert.False(service.Authenticate("tester", "ghijkl"));
+            Assert.True(service.Authenticate("admin", "123456"));
 
             service.UpdateUser(
                 addedUser.Id,
@@ -70,6 +74,7 @@ public sealed class UserServiceTests
                 newPassword: null);
 
             Assert.True(service.Authenticate("tester", "ghijkl"));
+            Assert.True(service.Authenticate("admin", "123456"));
 
             service.DeleteUser(addedUser.Id);
             Assert.DoesNotContain(service.GetUsers(), user => user.Id == addedUser.Id);

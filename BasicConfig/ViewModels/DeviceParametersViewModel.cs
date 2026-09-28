@@ -1,43 +1,133 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows.Input;
 using BasicConfig.Models;
 using BasicConfig.Services;
 using Common.Mvvm;
+using Common.Services;
+using Language.Services;
 
 namespace BasicConfig.ViewModels;
 
-public sealed class DeviceParametersViewModel : ObservableObject
+public sealed class DeviceParametersViewModel : ObservableObject, IDisposable
 {
     private readonly BasicConfigService _configService;
-    private string _statusMessage = string.Empty;
+    private readonly IUserService? _users;
+    private string? _statusKey;
+    private DeviceConfiguration? _draft;
+    public event Action<bool>? CloseRequested;
 
-    public DeviceParametersViewModel(BasicConfigService configService)
+    public DeviceParametersViewModel(BasicConfigService configService, IUserService? users = null)
     {
+        _users = users;
         _configService = configService ?? throw new ArgumentNullException(nameof(configService));
         RefreshCommand = new RelayCommand(_ => LoadParameters());
+        SaveCommand = new RelayCommand(_ => Save(), _ => _draft is not null);
+        CancelCommand = new RelayCommand(_ => CloseRequested?.Invoke(false));
         LoadParameters();
+        LanguageManager.LanguageChanged += OnLanguageChanged;
     }
 
     public ObservableCollection<DeviceParameter> Parameters { get; } = [];
+    public string DeviceCode
+    {
+        get => Parameters.FirstOrDefault(parameter => parameter.Key == "DeviceCode")?.Value ?? string.Empty;
+        set => SetInformation("DeviceCode", value, nameof(DeviceCode));
+    }
+    public string StationName
+    {
+        get => Parameters.FirstOrDefault(parameter => parameter.Key == "StationName")?.Value ?? string.Empty;
+        set => SetInformation("StationName", value, nameof(StationName));
+    }
+    private void SetInformation(string key, string value, string propertyName)
+    {
+        if (_draft is null) return;
+        var parameter = Parameters.FirstOrDefault(item => item.Key == key);
+        if (parameter is null)
+        {
+            parameter = new DeviceParameter { Key = key, DisplayName = key, Category = "基础信息" };
+            _draft.Parameters.Add(parameter);
+            Parameters.Add(parameter);
+        }
+        parameter.Value = value;
+        OnPropertyChanged(propertyName);
+    }
+    public bool HasParameters => Parameters.Count > 0;
 
     public string ConfigPath => _configService.ConfigPath;
 
-    public string StatusMessage
-    {
-        get => _statusMessage;
-        private set => SetProperty(ref _statusMessage, value);
-    }
+    public string StatusMessage => _statusKey is null
+        ? $"{LanguageManager.GetString("Parameter_Count")}: {Parameters.Count}"
+        : LanguageManager.GetString(_statusKey);
 
     public ICommand RefreshCommand { get; }
+    public RelayCommand SaveCommand { get; }
+    public ICommand CancelCommand { get; }
+
+    private void Save()
+    {
+        if (_users is not null && !_users.HasPermission("DeviceParameters"))
+        {
+            _statusKey = "Permission_Denied";
+            NotifyContent();
+            return;
+        }
+        if (_draft is null) return;
+        if (string.IsNullOrWhiteSpace(DeviceCode) || string.IsNullOrWhiteSpace(StationName))
+        {
+            _statusKey = "Parameter_DeviceRequired";
+            NotifyContent();
+            return;
+        }
+        try
+        {
+            _configService.Save(_draft);
+        }
+        catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException)
+        {
+            _statusKey = "Parameter_SaveFailed";
+            NotifyContent();
+            return;
+        }
+        CloseRequested?.Invoke(true);
+    }
 
     private void LoadParameters()
     {
+        _draft = null;
         Parameters.Clear();
-        foreach (var parameter in _configService.Load().Parameters)
+        _statusKey = null;
+        if (_users is not null && !_users.HasPermission("DeviceParameters"))
         {
-            Parameters.Add(parameter);
+            _statusKey = "Permission_Denied";
+            NotifyContent();
+            return;
         }
-
-        StatusMessage = $"共 {Parameters.Count} 个设备参数";
+        try
+        {
+            _draft = _configService.Load();
+            foreach (var parameter in _draft.Parameters) Parameters.Add(parameter);
+            NotifyContent();
+        }
+        catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException)
+        {
+            _statusKey = "Parameter_LoadFailed";
+            NotifyContent();
+        }
     }
+
+    private void NotifyContent()
+    {
+        SaveCommand.RaiseCanExecuteChanged();
+        OnPropertyChanged(nameof(DeviceCode));
+        OnPropertyChanged(nameof(StationName));
+        OnPropertyChanged(nameof(HasParameters));
+        OnPropertyChanged(nameof(StatusMessage));
+    }
+
+    private void OnLanguageChanged(object? sender, EventArgs args)
+    {
+        NotifyContent();
+    }
+
+    public void Dispose() => LanguageManager.LanguageChanged -= OnLanguageChanged;
 }

@@ -13,6 +13,7 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
 {
     private readonly ILogService? _logService;
     private readonly AppConfigService? _appConfigService;
+    private readonly IUserService? _users;
     private LogCategoryOption _selectedCategory;
     private DateTime _selectedDate = DateTime.Today;
     private string _statusMessage = string.Empty;
@@ -20,8 +21,9 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
     private int _logRetentionDays = LogStorageOptions.DefaultRetentionDays;
     private int _logMaxSizeMb = LogStorageOptions.DefaultMaxSizeMb;
 
-    public LogManagementViewModel(ILogService? logService, AppConfigService? appConfigService = null)
+    public LogManagementViewModel(ILogService? logService, AppConfigService? appConfigService = null, IUserService? users = null)
     {
+        _users = users;
         _logService = logService;
         _appConfigService = appConfigService;
         Categories =
@@ -34,16 +36,27 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
         ];
 
         _selectedCategory = Categories[0];
-        RefreshCommand = new RelayCommand(_ => Refresh());
-        OpenLogFolderCommand = new RelayCommand(_ => OpenLogFolder());
-        SaveSettingsCommand = new RelayCommand(_ => SaveSettings());
-        BrowseLogDirectoryCommand = new RelayCommand(_ => BrowseLogDirectory());
+        RefreshCommand = new RelayCommand(_ => Refresh(), _ => CanViewLogs);
+        OpenLogFolderCommand = new RelayCommand(_ => OpenLogFolder(), _ => CanViewLogs);
+        SaveSettingsCommand = new RelayCommand(_ => SaveSettings(), _ => CanEditSettings);
+        BrowseLogDirectoryCommand = new RelayCommand(_ => BrowseLogDirectory(), _ => CanEditSettings);
         LoadSettings();
         LanguageManager.LanguageChanged += OnLanguageChanged;
         Refresh();
     }
 
     public ObservableCollection<LogEntry> Logs { get; } = [];
+    public bool CanViewLogs => _users?.HasPermission("LogManagement") == true;
+    public bool CanEditSettings => CanViewLogs && _users?.HasPermission("LogSettings") == true;
+
+    public void RefreshAccess()
+    {
+        OnPropertyChanged(nameof(CanViewLogs));
+        OnPropertyChanged(nameof(CanEditSettings));
+        foreach (var command in new[] { RefreshCommand, OpenLogFolderCommand, SaveSettingsCommand, BrowseLogDirectoryCommand })
+            (command as RelayCommand)?.RaiseCanExecuteChanged();
+        if (!CanViewLogs) Logs.Clear();
+    }
 
     public IReadOnlyList<LogCategoryOption> Categories { get; }
 
@@ -131,6 +144,7 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
     }
     private void BrowseLogDirectory()
     {
+        if (!CanEditSettings) return;
         var initialDirectory = Directory.Exists(_logService?.LogRootDirectory)
             ? _logService!.LogRootDirectory
             : AppContext.BaseDirectory;
@@ -149,6 +163,7 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
     }
     private void SaveSettings()
     {
+        if (!CanEditSettings) { StatusMessage = LanguageManager.GetString("Permission_Denied"); return; }
         if (_appConfigService is null || _logService is null)
         {
             StatusMessage = LanguageManager.GetString("Log_ServiceUnavailable");
@@ -183,6 +198,7 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
     private void Refresh()
     {
         Logs.Clear();
+        if (!CanViewLogs) return;
 
         if (_logService is null)
         {
@@ -204,6 +220,7 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
 
     private void OpenLogFolder()
     {
+        if (!CanViewLogs) return;
         if (_logService is null)
         {
             StatusMessage = LanguageManager.GetString("Log_ServiceUnavailable");

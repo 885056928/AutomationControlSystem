@@ -26,18 +26,19 @@ public sealed class UserManagementViewModel : ObservableObject
         _userService = userService;
         _logService = logService;
         _currentLoginName = currentLoginName;
-        RoleOptions =
-        [
+        RoleOptions = new List<UserRoleOption>
+        {
+            new UserRoleOption(UserRole.Developer),
             new UserRoleOption(UserRole.Administrator),
             new UserRoleOption(UserRole.Engineer),
             new UserRoleOption(UserRole.Operator)
-        ];
-        _selectedRole = RoleOptions[0];
+        }.Where(option => _userService.CanManageRole(option.Role)).ToList();
+        _selectedRole = RoleOptions.LastOrDefault();
 
-        NewUserCommand = new RelayCommand(_ => ClearEditor());
-        AddUserCommand = new RelayCommand(_ => AddUser());
-        UpdateUserCommand = new RelayCommand(_ => UpdateUser());
-        DeleteUserCommand = new RelayCommand(_ => DeleteUser());
+        NewUserCommand = new RelayCommand(_ => ClearEditor(), _ => CanManageUsers);
+        AddUserCommand = new RelayCommand(_ => AddUser(), _ => SelectedRole is { } role && _userService.CanManageRole(role.Role));
+        UpdateUserCommand = new RelayCommand(_ => UpdateUser(), _ => CanEditSelected);
+        DeleteUserCommand = new RelayCommand(_ => DeleteUser(), _ => CanEditSelected && SelectedUser?.Account.Id != _userService.CurrentUser?.Id);
 
         ReloadUsers();
         LanguageManager.LanguageChanged += OnLanguageChanged;
@@ -45,7 +46,7 @@ public sealed class UserManagementViewModel : ObservableObject
 
     public ObservableCollection<UserItemViewModel> Users { get; } = [];
 
-    public IReadOnlyList<UserRoleOption> RoleOptions { get; }
+    public IReadOnlyList<UserRoleOption> RoleOptions { get; private set; }
 
     public UserItemViewModel? SelectedUser
     {
@@ -55,6 +56,7 @@ public sealed class UserManagementViewModel : ObservableObject
             if (SetProperty(ref _selectedUser, value))
             {
                 PopulateEditor(value);
+                RefreshAccess();
             }
         }
     }
@@ -80,7 +82,7 @@ public sealed class UserManagementViewModel : ObservableObject
     public UserRoleOption? SelectedRole
     {
         get => _selectedRole;
-        set => SetProperty(ref _selectedRole, value);
+        set { if (SetProperty(ref _selectedRole, value)) RefreshAccess(); }
     }
 
     public bool IsEnabled
@@ -94,6 +96,36 @@ public sealed class UserManagementViewModel : ObservableObject
         : LanguageManager.GetString(_statusKey);
 
     public bool HasStatus => !string.IsNullOrEmpty(StatusMessage);
+    public bool CanManageUsers => _userService.HasPermission("UserManagement");
+    public bool CanEditSelected => SelectedUser is { } user && _userService.CanManageRole(user.Account.Role)
+        && SelectedRole is { } role && _userService.CanManageRole(role.Role);
+
+    public void RefreshAccess()
+    {
+        OnPropertyChanged(nameof(CanManageUsers));
+        OnPropertyChanged(nameof(CanEditSelected));
+        foreach (var command in new[] { NewUserCommand, AddUserCommand, UpdateUserCommand, DeleteUserCommand })
+            (command as RelayCommand)?.RaiseCanExecuteChanged();
+    }
+
+    public void RefreshAuthorization()
+    {
+        var previousRole = _selectedRole?.Role;
+        RoleOptions = new[] { UserRole.Developer, UserRole.Administrator, UserRole.Engineer, UserRole.Operator }
+            .Where(_userService.CanManageRole).Select(role => new UserRoleOption(role)).ToList();
+        OnPropertyChanged(nameof(RoleOptions));
+        _selectedRole = RoleOptions.FirstOrDefault(option => option.Role == previousRole) ?? RoleOptions.LastOrDefault();
+        OnPropertyChanged(nameof(SelectedRole));
+        // Preserve entered text on unrelated changes, but clear an editor that has left the actor's scope.
+        if (SelectedUser is { } selected && !_userService.CanManageRole(
+                _userService.GetUsers().FirstOrDefault(user => user.Id == selected.Account.Id)?.Role ?? selected.Account.Role))
+            ClearEditor();
+        var selectedId = SelectedUser?.Account.Id;
+        ReloadUsers();
+        _selectedUser = Users.FirstOrDefault(user => user.Account.Id == selectedId);
+        OnPropertyChanged(nameof(SelectedUser));
+        RefreshAccess();
+    }
 
     public ICommand NewUserCommand { get; }
 
@@ -113,7 +145,6 @@ public sealed class UserManagementViewModel : ObservableObject
         try
         {
             _userService.AddUser(LoginName, DisplayName, SelectedRole?.Role ?? UserRole.Operator, Password);
-            _logService?.Operation("新增用户", "UserManagement", new { LoginName, DisplayName, Role = SelectedRole?.Role });
             _logService?.Operation("新增用户", "UserManagement", new { LoginName, DisplayName, Role = SelectedRole?.Role });
             SetStatus("User_StatusAdded");
             ReloadUsers();
@@ -136,16 +167,16 @@ public sealed class UserManagementViewModel : ObservableObject
                 return;
             }
 
+            var selectedId = SelectedUser.Account.Id;
             _userService.UpdateUser(
-                SelectedUser.Account.Id,
+                selectedId,
                 LoginName,
                 DisplayName,
                 SelectedRole?.Role ?? UserRole.Operator,
                 IsEnabled,
                 Password);
-            _logService?.Operation("修改用户", "UserManagement", new { UserId = SelectedUser.Account.Id, LoginName, DisplayName, Role = SelectedRole?.Role, IsEnabled });
+            _logService?.Operation("修改用户", "UserManagement", new { UserId = selectedId, LoginName, DisplayName, Role = SelectedRole?.Role, IsEnabled });
             SetStatus("User_StatusUpdated");
-            var selectedId = SelectedUser.Account.Id;
             ReloadUsers();
             SelectedUser = Users.FirstOrDefault(user => user.Account.Id == selectedId);
             Password = string.Empty;
@@ -167,14 +198,15 @@ public sealed class UserManagementViewModel : ObservableObject
                 return;
             }
 
-            if (string.Equals(SelectedUser.Account.LoginName, _currentLoginName, StringComparison.OrdinalIgnoreCase))
+            if (SelectedUser.Account.Id == _userService.CurrentUser?.Id)
             {
                 SetStatus("User_ErrorCannotDeleteSelf");
                 return;
             }
 
-            _logService?.Operation("删除用户", "UserManagement", new { UserId = SelectedUser.Account.Id, LoginName = SelectedUser.Account.LoginName });
-            _userService.DeleteUser(SelectedUser.Account.Id);
+            var target = SelectedUser.Account;
+            _userService.DeleteUser(target.Id);
+            _logService?.Operation("删除用户", "UserManagement", new { UserId = target.Id, target.LoginName });
             SetStatus("User_StatusDeleted");
             ReloadUsers();
             ClearEditor();
@@ -189,7 +221,7 @@ public sealed class UserManagementViewModel : ObservableObject
     private void ReloadUsers()
     {
         Users.Clear();
-        foreach (var user in _userService.GetUsers())
+        foreach (var user in _userService.GetUsers().Where(user => _userService.CanManageRole(user.Role)))
         {
             Users.Add(new UserItemViewModel(user));
         }
@@ -204,7 +236,7 @@ public sealed class UserManagementViewModel : ObservableObject
 
         LoginName = user.Account.LoginName;
         DisplayName = user.Account.DisplayName;
-        SelectedRole = RoleOptions.FirstOrDefault(option => option.Role == user.Account.Role) ?? RoleOptions[0];
+        SelectedRole = RoleOptions.FirstOrDefault(option => option.Role == user.Account.Role);
         IsEnabled = user.Account.IsEnabled;
         Password = string.Empty;
     }
@@ -215,7 +247,7 @@ public sealed class UserManagementViewModel : ObservableObject
         LoginName = string.Empty;
         DisplayName = string.Empty;
         Password = string.Empty;
-        SelectedRole = RoleOptions[0];
+        SelectedRole = RoleOptions.LastOrDefault();
         IsEnabled = true;
     }
 

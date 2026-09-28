@@ -1,4 +1,4 @@
-# DESIGN.md
+﻿# DESIGN.md
 
 ## Product context
 - Product: 设备控制系统
@@ -74,3 +74,11 @@
 - 窗口项目：Windows（非核心窗口、弹窗和工具窗口）
 - 启动项目：Main（核心窗口、启动参数、配置和窗口协调）
 - Behavior contract: `UX-CONTRACT.md`
+- 权限页面：`Pages/Views/PermissionManagementView.xaml`，沿用工业灰主题、左侧角色列表和右侧功能列表；琥珀边框用于待确认的权限变更。
+- 管理操作按钮：`Pages/Resources/ManagementStyles.xaml`，颜色取主题动态资源，提供键盘焦点与禁用状态。
+- 权限业务规则：`docs/permissions.md`；运行时权限目录：`Common/Security/PermissionCatalog.cs`。
+- 重复启动提示：`Main/Views/StartupErrorWindow.xaml`，使用既有工业主题和主操作按钮；提示文案按需求固定为中文。
+- 参数窗口统一使用左侧 220px 菜单、16px 间距、右侧内容容器。设备参数仅包含“设备信息”页，配方参数仅包含“配方信息”页；共享样式位于 `WpfControlLibrary/Themes/ParameterWindow.xaml`，使用 Main 的动态主题资源。
+- 主界面右侧信息顺序：设备/连接状态、操作员、配方及追溯编号 → 启动/停止/复位/急停 → 参数窗口入口。
+
+- 参数编辑窗口不显示系统标题栏按钮，顶栏可拖动；底部固定取消/保存。编辑框复用 `ParameterEditorStyle`，采用主题动态颜色与琥珀键盘焦点边框。

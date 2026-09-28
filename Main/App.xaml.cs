@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Windows;
 using System.Windows.Threading;
 using Language.Services;
@@ -9,6 +9,7 @@ using BasicConfig.Services;
 using Main.Views;
 using RecipeConfig.Services;
 using WpfControlLibrary.Services;
+using Main.Startup;
 
 namespace Main;
 
@@ -16,9 +17,19 @@ public partial class App : Application
 {
     private AppConfigService? _appConfigService;
     private ILogService? _logService;
+    private SingleInstanceGuard? _singleInstanceGuard;
 
     protected override void OnStartup(StartupEventArgs eventArgs)
     {
+        _singleInstanceGuard = SingleInstanceGuard.TryAcquire();
+        if (_singleInstanceGuard is null)
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            new StartupErrorWindow().ShowDialog();
+            Shutdown(1);
+            return;
+        }
+
         base.OnStartup(eventArgs);
         DispatcherUnhandledException += OnDispatcherUnhandledException;
 
@@ -43,6 +54,8 @@ public partial class App : Application
         var userService = new UserService(new UserRepository());
         var basicConfigService = new BasicConfigService();
         var recipeConfigService = new RecipeConfigService();
+        basicConfigService.Load();
+        recipeConfigService.Load();
         var loginView = new LoginView(userService, recipeConfigService, basicConfigService, _logService, _appConfigService!);
         MainWindow = loginView;
         loginView.Show();
@@ -50,11 +63,19 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs eventArgs)
     {
-        DispatcherUnhandledException -= OnDispatcherUnhandledException;
-        LanguageManager.LanguageChanged -= OnLanguageChanged;
-        ThemeManager.ThemeChanged -= OnThemeChanged;
-        _logService?.Operation("软件退出", "Main");
-        _logService?.Dispose();
+        try
+        {
+            DispatcherUnhandledException -= OnDispatcherUnhandledException;
+            LanguageManager.LanguageChanged -= OnLanguageChanged;
+            ThemeManager.ThemeChanged -= OnThemeChanged;
+            _logService?.Operation("软件退出", "Main");
+            _logService?.Dispose();
+        }
+        finally
+        {
+            _singleInstanceGuard?.Dispose();
+            _singleInstanceGuard = null;
+        }
         base.OnExit(eventArgs);
     }
 

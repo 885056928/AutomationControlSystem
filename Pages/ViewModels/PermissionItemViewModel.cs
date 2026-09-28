@@ -1,0 +1,44 @@
+using Common.Mvvm;
+using Common.Security;
+using Language.Services;
+
+namespace Pages.ViewModels;
+
+public sealed class PermissionItemViewModel : ObservableObject
+{
+    private bool _isAllowed;
+    public PermissionItemViewModel(FeaturePermission feature, bool allowed, bool canGrant)
+    {
+        Feature = feature;
+        _isAllowed = allowed;
+        CanGrant = canGrant;
+    }
+
+    public FeaturePermission Feature { get; }
+    public string Key => Feature.Key;
+    public string Title => LanguageManager.GetString(Feature.ResourceKey);
+    public string Group => LanguageManager.GetString(Feature.GroupKey);
+    public bool CanGrant { get; private set; }
+    public void RefreshAccess(bool canGrant)
+    {
+        CanGrant = canGrant;
+        OnPropertyChanged(nameof(CanGrant));
+        OnPropertyChanged(nameof(CanEdit));
+    }
+    public bool CanEdit => CanGrant || IsAllowed;
+    public bool IsAllowed
+    {
+        get => _isAllowed;
+        set
+        {
+            if (value && !CanGrant && !_isAllowed) return;
+            if (SetProperty(ref _isAllowed, value)) OnPropertyChanged(nameof(CanEdit));
+        }
+    }
+
+    public void RefreshLocalization()
+    {
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(Group));
+    }
+}

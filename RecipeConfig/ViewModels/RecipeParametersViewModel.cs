@@ -1,22 +1,31 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Common.Mvvm;
+using Common.Services;
+using Language.Services;
 using RecipeConfig.Models;
 using RecipeConfig.Services;
 
 namespace RecipeConfig.ViewModels;
 
-public sealed class RecipeParametersViewModel : ObservableObject
+public sealed class RecipeParametersViewModel : ObservableObject, IDisposable
 {
     private readonly RecipeConfigService _configService;
+    private readonly IUserService? _users;
     private RecipeDefinition? _selectedRecipe;
-    private string _statusMessage = string.Empty;
+    private string? _statusKey;
+    private RecipeConfiguration? _draft;
+    public event Action<bool>? CloseRequested;
 
-    public RecipeParametersViewModel(RecipeConfigService configService)
+    public RecipeParametersViewModel(RecipeConfigService configService, IUserService? users = null)
     {
+        _users = users;
         _configService = configService ?? throw new ArgumentNullException(nameof(configService));
         RefreshCommand = new RelayCommand(_ => LoadRecipes());
+        SaveCommand = new RelayCommand(_ => Save(), _ => _draft is not null && Recipes.Count > 0);
+        CancelCommand = new RelayCommand(_ => CloseRequested?.Invoke(false));
         LoadRecipes();
+        LanguageManager.LanguageChanged += OnLanguageChanged;
     }
 
     public ObservableCollection<RecipeDefinition> Recipes { get; } = [];
@@ -24,28 +33,80 @@ public sealed class RecipeParametersViewModel : ObservableObject
     public RecipeDefinition? SelectedRecipe
     {
         get => _selectedRecipe;
-        set => SetProperty(ref _selectedRecipe, value);
+        set
+        {
+            if (SetProperty(ref _selectedRecipe, value)) OnPropertyChanged(nameof(HasSelectedRecipe));
+        }
     }
+    public bool HasSelectedRecipe => SelectedRecipe is not null;
 
     public string ConfigPath => _configService.ConfigPath;
 
-    public string StatusMessage
-    {
-        get => _statusMessage;
-        private set => SetProperty(ref _statusMessage, value);
-    }
+    public string StatusMessage => _statusKey is null
+        ? $"{LanguageManager.GetString("Parameter_RecipeCount")}: {Recipes.Count}"
+        : LanguageManager.GetString(_statusKey);
 
     public ICommand RefreshCommand { get; }
+    public RelayCommand SaveCommand { get; }
+    public ICommand CancelCommand { get; }
+
+    private void Save()
+    {
+        if (_users is not null && !_users.HasPermission("RecipeParameters"))
+        {
+            _statusKey = "Permission_Denied";
+            OnPropertyChanged(nameof(StatusMessage));
+            return;
+        }
+        if (_draft is null || Recipes.Count == 0) return;
+        if (Recipes.Any(recipe => string.IsNullOrWhiteSpace(recipe.Name) ||
+            string.IsNullOrWhiteSpace(recipe.Code) || string.IsNullOrWhiteSpace(recipe.Version)))
+        {
+            _statusKey = "Parameter_RecipeRequired";
+            OnPropertyChanged(nameof(StatusMessage));
+            return;
+        }
+        try
+        {
+            _configService.Save(_draft);
+        }
+        catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException)
+        {
+            _statusKey = "Parameter_SaveFailed";
+            OnPropertyChanged(nameof(StatusMessage));
+            return;
+        }
+        CloseRequested?.Invoke(true);
+    }
 
     private void LoadRecipes()
     {
+        var selectedId = SelectedRecipe?.Id;
+        _draft = null;
         Recipes.Clear();
-        foreach (var recipe in _configService.Load().Recipes)
+        SaveCommand.RaiseCanExecuteChanged();
+        SelectedRecipe = null;
+        _statusKey = null;
+        if (_users is not null && !_users.HasPermission("RecipeParameters"))
         {
-            Recipes.Add(recipe);
+            _statusKey = "Permission_Denied";
+            OnPropertyChanged(nameof(StatusMessage));
+            return;
         }
-
-        SelectedRecipe = Recipes.FirstOrDefault();
-        StatusMessage = $"共 {Recipes.Count} 个配方";
+        try
+        {
+            _draft = _configService.Load();
+            foreach (var recipe in _draft.Recipes) Recipes.Add(recipe);
+            SaveCommand.RaiseCanExecuteChanged();
+            SelectedRecipe = Recipes.FirstOrDefault(recipe => recipe.Id == selectedId) ?? Recipes.FirstOrDefault();
+        }
+        catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException)
+        {
+            _statusKey = "Parameter_LoadFailed";
+        }
+        OnPropertyChanged(nameof(StatusMessage));
     }
+
+    private void OnLanguageChanged(object? sender, EventArgs args) => OnPropertyChanged(nameof(StatusMessage));
+    public void Dispose() => LanguageManager.LanguageChanged -= OnLanguageChanged;
 }

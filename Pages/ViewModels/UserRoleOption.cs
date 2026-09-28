@@ -15,6 +15,7 @@ public sealed class UserRoleOption : ObservableObject
 
     public string DisplayName => LanguageManager.GetString(Role switch
     {
+        UserRole.Developer => "Role_Developer",
         UserRole.Administrator => "Role_Administrator",
         UserRole.Engineer => "Role_Engineer",
         _ => "Role_Operator"

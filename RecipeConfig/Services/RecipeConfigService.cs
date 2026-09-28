@@ -1,3 +1,6 @@
+﻿using System.Collections.Immutable;
+using RunTimeData.Models;
+using RunTimeData.Services;
 using System.IO;
 using Common.Persistence;
 using RecipeConfig.Models;
@@ -10,7 +13,9 @@ public sealed class RecipeConfigService
 
     private readonly JsonFileStore<RecipeConfiguration> _store;
 
-    public RecipeConfigService(string? configPath = null)
+    private readonly RuntimeParameterStore _runtime;
+
+    public RecipeConfigService(string? configPath = null, RuntimeParameterStore? runtime = null)
     {
         configPath ??= Path.Combine(
             AppContext.BaseDirectory,
@@ -18,6 +23,7 @@ public sealed class RecipeConfigService
             "RecipeConfig",
             "Recipes.json");
 
+        _runtime = runtime ?? RuntimeParameterStore.Shared;
         _store = new JsonFileStore<RecipeConfiguration>(configPath);
     }
 
@@ -27,6 +33,7 @@ public sealed class RecipeConfigService
     {
         var configuration = _store.Load(CreateDefault);
         Normalize(configuration);
+        _runtime.Publish(CreateSnapshot(configuration));
         return configuration;
     }
 
@@ -36,7 +43,9 @@ public sealed class RecipeConfigService
 
         Normalize(configuration);
         configuration.ModifiedAt = DateTimeOffset.UtcNow;
+        var snapshot = CreateSnapshot(configuration);
         _store.Save(configuration);
+        _runtime.Publish(snapshot);
     }
 
     public RecipeConfiguration ResetToDefaults()
@@ -140,6 +149,12 @@ public sealed class RecipeConfigService
             Description = description
         };
     }
+
+    private static RecipeConfigurationSnapshot CreateSnapshot(RecipeConfiguration config) =>
+        new(config.SchemaVersion, config.ActiveRecipeId, config.ModifiedAt, config.Recipes.Select(r =>
+            new RecipeSnapshot(r.Id, r.Name, r.Code, r.Description, r.Version, r.IsEnabled, r.UpdatedAt,
+                r.Parameters.Select(p => new RecipeParameterSnapshot(p.Id, p.Key, p.DisplayName,
+                    p.Value, p.Unit, p.Description)).ToImmutableArray())).ToImmutableArray());
 
     private static void Normalize(RecipeConfiguration configuration)
     {

@@ -54,15 +54,74 @@ public static class DatabaseInitializer
         createCommand.CommandText = CreateUsersTableSql;
         createCommand.ExecuteNonQuery();
 
+        using var permissionSchema = connection.CreateCommand();
+        permissionSchema.CommandText = """
+            CREATE TABLE IF NOT EXISTS RolePermissions
+            (Role TEXT NOT NULL, Permission TEXT NOT NULL, IsAllowed INTEGER NOT NULL,
+             PRIMARY KEY (Role, Permission));
+            CREATE TABLE IF NOT EXISTS SchemaMigrations (Name TEXT PRIMARY KEY);
+            CREATE TABLE IF NOT EXISTS AccessRevision (Id INTEGER PRIMARY KEY CHECK(Id = 1), Version INTEGER NOT NULL);
+            INSERT OR IGNORE INTO AccessRevision (Id, Version) VALUES (1, 0);
+            CREATE TRIGGER IF NOT EXISTS UserAccessInserted AFTER INSERT ON Users BEGIN UPDATE AccessRevision SET Version = Version + 1 WHERE Id = 1; END;
+            CREATE TRIGGER IF NOT EXISTS UserAccessUpdated AFTER UPDATE ON Users BEGIN UPDATE AccessRevision SET Version = Version + 1 WHERE Id = 1; END;
+            CREATE TRIGGER IF NOT EXISTS UserAccessDeleted AFTER DELETE ON Users BEGIN UPDATE AccessRevision SET Version = Version + 1 WHERE Id = 1; END;
+            CREATE TRIGGER IF NOT EXISTS RoleAccessInserted AFTER INSERT ON RolePermissions BEGIN UPDATE AccessRevision SET Version = Version + 1 WHERE Id = 1; END;
+            CREATE TRIGGER IF NOT EXISTS RoleAccessUpdated AFTER UPDATE ON RolePermissions BEGIN UPDATE AccessRevision SET Version = Version + 1 WHERE Id = 1; END;
+            CREATE TRIGGER IF NOT EXISTS RoleAccessDeleted AFTER DELETE ON RolePermissions BEGIN UPDATE AccessRevision SET Version = Version + 1 WHERE Id = 1; END;
+            """;
+        permissionSchema.ExecuteNonQuery();
+
         using var countCommand = connection.CreateCommand();
         countCommand.CommandText = "SELECT COUNT(*) FROM Users;";
         var count = Convert.ToInt32(countCommand.ExecuteScalar());
-        if (count > 0)
+        if (count == 0)
+        {
+            SeedInitialUsers(connection);
+        }
+
+        EnsureDeveloper(connection);
+    }
+
+    private static void EnsureDeveloper(SqliteConnection connection)
+    {
+        using var transaction = connection.BeginTransaction();
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT COUNT(*) FROM SchemaMigrations WHERE Name = 'DeveloperRole-v1';";
+        if (Convert.ToInt32(command.ExecuteScalar()) > 0)
         {
             return;
         }
 
-        SeedInitialUsers(connection);
+        // One-time migration: never reset existing passwords or elevate an existing account.
+        command.CommandText = "SELECT COUNT(*) FROM Users WHERE Role = 'Developer' COLLATE NOCASE AND IsEnabled = 1;";
+        if (Convert.ToInt32(command.ExecuteScalar()) == 0)
+        {
+            var loginName = "developer";
+            for (var suffix = 1; ; suffix++)
+            {
+                command.CommandText = "SELECT COUNT(*) FROM Users WHERE LoginName = $loginName COLLATE NOCASE;";
+                command.Parameters.Clear();
+                command.Parameters.AddWithValue("$loginName", loginName);
+                if (Convert.ToInt32(command.ExecuteScalar()) == 0) break;
+                loginName = $"developer{suffix}";
+            }
+
+            var (hash, salt) = PasswordHasher.HashPassword("123456");
+            command.CommandText = """
+                INSERT INTO Users (LoginName, DisplayName, Role, PasswordHash, PasswordSalt, IsEnabled, CreatedAt, UpdatedAt)
+                VALUES ($loginName, '开发者', 'Developer', $hash, $salt, 1, $now, $now);
+                """;
+            command.Parameters.AddWithValue("$hash", hash);
+            command.Parameters.AddWithValue("$salt", salt);
+            command.Parameters.AddWithValue("$now", DateTime.UtcNow.ToString("O"));
+            command.ExecuteNonQuery();
+        }
+
+        command.Parameters.Clear();
+        command.CommandText = "INSERT INTO SchemaMigrations (Name) VALUES ('DeveloperRole-v1');";
+        command.ExecuteNonQuery();
+        transaction.Commit();
     }
 
     private static void SeedInitialUsers(SqliteConnection connection)

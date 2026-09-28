@@ -1,4 +1,4 @@
-using Pages.ViewModels;
+﻿using Pages.ViewModels;
 using Common.Mvvm;
 using Common.Logging;
 using System.Windows.Input;
@@ -6,6 +6,7 @@ using System.Windows.Threading;
 using Language.Services;
 using Common.Services;
 using RecipeConfig.Services;
+using System.Collections.ObjectModel;
 
 namespace Main.ViewModels;
 
@@ -13,7 +14,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 {
     private readonly DispatcherTimer _clockTimer;
     private readonly ILogService? _logService;
-    private MenuItemViewModel _selectedMenuItem;
+    private MenuItemViewModel? _selectedMenuItem;
+    private readonly IUserService _userService;
+    private readonly IReadOnlyList<MenuItemViewModel> _allMenuItems;
+    private bool _sessionEnded;
     private SubMenuItemViewModel? _selectedSubMenuItem;
     private string _batchNumber = "--";
     private string _waferNumber = "--";
@@ -46,19 +50,23 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         AppConfigService? appConfigService)
     {
         _logService = logService;
+        _userService = userService;
         CurrentRecipeName = ResolveCurrentRecipeName(recipeConfigService);
         Username = string.IsNullOrWhiteSpace(username) ? "operator" : username.Trim();
         WelcomeMessage = $"欢迎回来，{Username}";
         UserManagement = new UserManagementViewModel(userService, Username, _logService);
-        LogManagement = new LogManagementViewModel(_logService, appConfigService);
+        LogManagement = new LogManagementViewModel(_logService, appConfigService, userService);
+        PermissionManagement = new PermissionManagementViewModel(userService, _logService);
         ReloginCommand = new RelayCommand(_ =>
         {
+            if (!CanLeaveSession()) return;
+            _sessionEnded = true;
             _logService?.Operation("触发重新登录", "MainWindow");
             ReloginRequested?.Invoke(this, EventArgs.Empty);
         });
-        SpecialActionCommand = new RelayCommand(ExecuteSpecialAction);
+        SpecialActionCommand = new RelayCommand(ExecuteSpecialAction, parameter => CanAccess(parameter?.ToString() ?? string.Empty));
 
-        MenuItems =
+        _allMenuItems =
         [
             new MenuItemViewModel(
                 "Menu_Home",
@@ -89,12 +97,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 "M2,3 H14 V5 H2 Z M2,7 H14 V9 H2 Z M2,11 H14 V13 H2 Z",
                 [
                     new SubMenuItemViewModel("Sub_System_UserManagement", "Sub_System_UserManagementDescription", "UserManagement"),
-                    new SubMenuItemViewModel("Sub_System_LogManagement", "Sub_System_LogManagementDescription", "LogManagement")
+                    new SubMenuItemViewModel("Sub_System_LogManagement", "Sub_System_LogManagementDescription", "LogManagement"),
+                    new SubMenuItemViewModel("Sub_System_PermissionManagement", "Sub_System_PermissionManagementDescription", "PermissionManagement")
                 ])
         ];
 
-        _selectedMenuItem = MenuItems[0];
-        _selectedSubMenuItem = _selectedMenuItem.SubMenuItems[0];
+        RefreshAccess();
+        _userService.AccessChanged += OnAccessChanged;
 
         _clockTimer = new DispatcherTimer
         {
@@ -113,7 +122,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public string CurrentTime => DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
 
-    public string CurrentRecipeName { get; }
+    public string CurrentRecipeName { get; private set; }
+
+    public void RefreshCurrentRecipeName(RecipeConfigService service)
+    {
+        CurrentRecipeName = ResolveCurrentRecipeName(service);
+        OnPropertyChanged(nameof(CurrentRecipeName));
+    }
 
     public string BatchNumber
     {
@@ -133,7 +148,22 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         private set => SetProperty(ref _tapeNumber, value);
     }
 
-    public IReadOnlyList<MenuItemViewModel> MenuItems { get; }
+    public ObservableCollection<MenuItemViewModel> MenuItems { get; } = [];
+
+    public bool CanViewDeviceParameters => CanAccess("DeviceParameters");
+    public bool CanViewRecipeParameters => CanAccess("RecipeParameters");
+    public bool HasAvailablePages => MenuItems.Count > 0;
+    public PermissionManagementViewModel PermissionManagement { get; }
+    public bool CanAccess(string permission) => _userService.HasPermission(permission);
+
+    public bool CanLeaveSession()
+    {
+        if (!PermissionManagement.HasAnyChanges || !CanAccess("PermissionManagement")) return true;
+        SelectedMenuItem = MenuItems.FirstOrDefault(menu => menu.SubMenuItems.Any(page => page.PageKey == "PermissionManagement"));
+        SelectedSubMenuItem = SelectedMenuItem?.SubMenuItems.FirstOrDefault(page => page.PageKey == "PermissionManagement");
+        PermissionManagement.ShowUnsavedWarning();
+        return false;
+    }
 
     public UserManagementViewModel UserManagement { get; }
 
@@ -143,11 +173,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public ICommand SpecialActionCommand { get; }
 
-    public MenuItemViewModel SelectedMenuItem
+    public MenuItemViewModel? SelectedMenuItem
     {
         get => _selectedMenuItem;
         set
         {
+            if (value is not null && !MenuItems.Contains(value)) return;
             if (SetProperty(ref _selectedMenuItem, value))
             {
                 _logService?.Operation("切换一级菜单", "MainNavigation", new { Menu = value?.TitleKey });
@@ -161,6 +192,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         get => _selectedSubMenuItem;
         set
         {
+            if (value is not null && (!CanAccess(value.PageKey) || !MenuItems.Any(menu => menu.SubMenuItems.Contains(value)))) return;
             if (SetProperty(ref _selectedSubMenuItem, value))
             {
                 _logService?.Operation("切换二级菜单", "MainNavigation", new { Page = value?.PageKey });
@@ -184,6 +216,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         LanguageManager.LanguageChanged -= OnLanguageChanged;
         LogManagement.Dispose();
         UserManagement.Dispose();
+        PermissionManagement.Dispose();
+        _userService.AccessChanged -= OnAccessChanged;
     }
 
     public void LogWindowAction(string action)
@@ -193,7 +227,40 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private void ExecuteSpecialAction(object? parameter)
     {
         var action = parameter?.ToString() ?? "Unknown";
+        if (!CanAccess(action)) return;
         _logService?.Operation($"触发特殊功能：{action}", "MainWindow", new { Action = action });
+    }
+
+    private void OnAccessChanged(object? sender, EventArgs args)
+    {
+        RefreshAccess();
+        if (_userService.CurrentUser is null && !_sessionEnded)
+        {
+            _sessionEnded = true;
+            ReloginRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    public void RefreshAccess()
+    {
+        var selectedPage = SelectedSubMenuItem?.PageKey;
+        MenuItems.Clear();
+        foreach (var menu in _allMenuItems)
+        {
+            var pages = menu.SubMenuItems.Where(page => CanAccess(page.PageKey)).ToList();
+            if (pages.Count > 0) MenuItems.Add(new MenuItemViewModel(menu.TitleKey, menu.DescriptionKey, menu.IconData, pages));
+        }
+        SelectedMenuItem = MenuItems.FirstOrDefault(menu => menu.SubMenuItems.Any(page => page.PageKey == selectedPage))
+            ?? MenuItems.FirstOrDefault();
+        SelectedSubMenuItem = SelectedMenuItem?.SubMenuItems.FirstOrDefault(page => page.PageKey == selectedPage)
+            ?? SelectedMenuItem?.SubMenuItems.FirstOrDefault();
+        OnPropertyChanged(nameof(CanViewDeviceParameters));
+        OnPropertyChanged(nameof(CanViewRecipeParameters));
+        OnPropertyChanged(nameof(HasAvailablePages));
+        (SpecialActionCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        UserManagement.RefreshAuthorization();
+        PermissionManagement.RefreshAccess();
+        LogManagement.RefreshAccess();
     }
     private static string ResolveCurrentRecipeName(RecipeConfigService? recipeConfigService)
     {
@@ -217,6 +284,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private void OnClockTick(object? sender, EventArgs eventArgs)
     {
         OnPropertyChanged(nameof(CurrentTime));
+        try { _userService.RefreshAccess(); }
+        catch (Exception exception)
+        {
+            _logService?.Alarm("权限状态刷新失败", "MainWindow", exception: exception);
+        }
     }
 
     private void OnLanguageChanged(object? sender, EventArgs eventArgs)

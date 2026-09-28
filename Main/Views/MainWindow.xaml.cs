@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using Common.Services;
@@ -32,6 +32,17 @@ public partial class MainWindow : Window
         StateChanged += OnWindowStateChanged;
         SourceInitialized += OnSourceInitialized;
         DataContextChanged += OnDataContextChanged;
+        _userService.AccessChanged += OnAccessChanged;
+    }
+
+    private void OnAccessChanged(object? sender, EventArgs args)
+    {
+        foreach (Window window in OwnedWindows.Cast<Window>().ToList())
+        {
+            if (window is DeviceParametersWindow && !_userService.HasPermission("DeviceParameters") ||
+                window is RecipeConfig.Views.RecipeParametersWindow && !_userService.HasPermission("RecipeParameters"))
+                window.Close();
+        }
     }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs eventArgs)
@@ -49,6 +60,8 @@ public partial class MainWindow : Window
 
     private void OnReloginRequested(object? sender, EventArgs eventArgs)
     {
+        _userService.SignOut();
+        _logService.SetCurrentUser("SYSTEM");
         var loginView = new LoginView(_userService, _recipeConfigService, _basicConfigService, _logService, _appConfigService);
         Application.Current.MainWindow = loginView;
         loginView.Show();
@@ -57,8 +70,9 @@ public partial class MainWindow : Window
 
     private void OnOpenDeviceParametersClick(object sender, RoutedEventArgs eventArgs)
     {
+        if (!_userService.HasPermission("DeviceParameters")) return;
         LogWindowAction("打开设备参数窗口");
-        var window = new DeviceParametersWindow(_basicConfigService)
+        var window = new DeviceParametersWindow(_basicConfigService, _userService)
         {
             Owner = this
         };
@@ -67,12 +81,15 @@ public partial class MainWindow : Window
 
     private void OnOpenRecipeParametersClick(object sender, RoutedEventArgs eventArgs)
     {
+        if (!_userService.HasPermission("RecipeParameters")) return;
         LogWindowAction("打开配方参数窗口");
-        var window = new RecipeConfig.Views.RecipeParametersWindow(_recipeConfigService)
+        var window = new RecipeConfig.Views.RecipeParametersWindow(_recipeConfigService, _userService)
         {
             Owner = this
         };
         window.ShowDialog();
+        if (window.IsSaved && DataContext is MainViewModel viewModel)
+            viewModel.RefreshCurrentRecipeName(_recipeConfigService);
     }
     private void OnMinimizeClick(object sender, RoutedEventArgs eventArgs)
     {
@@ -161,11 +178,18 @@ public partial class MainWindow : Window
         }
 
         DataContextChanged -= OnDataContextChanged;
+        _userService.AccessChanged -= OnAccessChanged;
 
         _windowSource?.RemoveHook(WindowMessageHook);
         StateChanged -= OnWindowStateChanged;
         SourceInitialized -= OnSourceInitialized;
         base.OnClosed(eventArgs);
+    }
+
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs eventArgs)
+    {
+        if (DataContext is MainViewModel viewModel && !viewModel.CanLeaveSession()) eventArgs.Cancel = true;
+        base.OnClosing(eventArgs);
     }
 
     [DllImport("user32.dll")]

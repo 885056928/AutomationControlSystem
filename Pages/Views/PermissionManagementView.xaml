@@ -1,0 +1,101 @@
+<UserControl x:Class="Pages.Views.PermissionManagementView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource TextPrimaryBrush}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Pages;component/Resources/ManagementStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style TargetType="Button" BasedOn="{StaticResource ManagementActionButtonStyle}" />
+            <Style TargetType="CheckBox">
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                <Setter Property="Cursor" Value="Hand" />
+            </Style>
+        <BooleanToVisibilityConverter x:Key="PermissionVisibility" />
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="150" />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Border Padding="12" Background="{DynamicResource SurfaceRaisedBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Margin="0,0,0,12" FontWeight="SemiBold" TextWrapping="Wrap"
+                           Text="{DynamicResource Permission_Roles}" />
+                <TextBlock DockPanel.Dock="Bottom" Margin="0,12,0,0" FontSize="11" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Permission_HierarchyHint}" />
+                <ListBox ItemsSource="{Binding Roles}" SelectedItem="{Binding SelectedRole}"
+                         DisplayMemberPath="DisplayName" Background="Transparent" Foreground="{DynamicResource TextPrimaryBrush}" BorderThickness="0"
+                         AutomationProperties.Name="{DynamicResource Permission_Roles}" />
+            </DockPanel>
+        </Border>
+        <Border Grid.Column="2" Padding="16" Background="{DynamicResource SurfaceRaisedBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <StackPanel Margin="0,0,0,12">
+                    <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding SelectedRoleName}" />
+                    <TextBlock Margin="0,6,0,0" FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Permission_FeatureHint}" />
+                </StackPanel>
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Permissions}" Margin="0,0,8,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="0,9" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Margin="0,0,12,0">
+                                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                            <TextBlock Margin="0,3,0,0" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Group}" />
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" VerticalAlignment="Center" MinHeight="28"
+                                                  Content="{DynamicResource Permission_Allow}" IsChecked="{Binding IsAllowed, Mode=TwoWay}"
+                                                  IsEnabled="{Binding CanEdit}" AutomationProperties.Name="{Binding Title}"
+                                                  ToolTip="{DynamicResource Permission_GrantHint}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <Border Grid.Row="2" Margin="0,12,0,0" Padding="12" BorderThickness="1"
+                        BorderBrush="{DynamicResource AccentBrush}"
+                        Visibility="{Binding IsConfirming, Converter={StaticResource PermissionVisibility}}">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Permission_ConfirmHint}" TextWrapping="Wrap" />
+                        <WrapPanel Margin="0,8,0,0">
+                            <Button MinHeight="32" MinWidth="90" Margin="0,0,8,0" Padding="10,4"
+                                    Command="{Binding CancelSaveCommand}" Content="{DynamicResource Permission_Cancel}" />
+                            <Button MinHeight="32" MinWidth="90" Padding="10,4"
+                                    Command="{Binding ConfirmSaveCommand}" Content="{DynamicResource Permission_ConfirmSave}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+                <StackPanel Grid.Row="3" Margin="0,12,0,0">
+                    <WrapPanel>
+                        <Button MinHeight="34" MinWidth="90" Padding="12,4" Margin="0,0,8,0"
+                                Command="{Binding SaveCommand}" Content="{DynamicResource Permission_Save}" />
+                        <Button MinHeight="34" MinWidth="90" Padding="12,4"
+                                Command="{Binding DiscardCommand}" Content="{DynamicResource Permission_Discard}" />
+                    </WrapPanel>
+                    <TextBlock MinHeight="34" Margin="0,8,0,0" TextWrapping="Wrap" FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding StatusMessage}"
+                               AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
