@@ -24,6 +24,7 @@
     <ProjectReference Include="..\RecipeConfig\RecipeConfig.csproj" />
     <ProjectReference Include="..\Motion\Motion.csproj" />
     <ProjectReference Include="..\RunTimeData\RunTimeData.csproj" />
+    <ProjectReference Include="..\Hardware\Hardware.csproj" />
   </ItemGroup>
 
 </Project>

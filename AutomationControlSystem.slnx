@@ -1,6 +1,7 @@
 <Solution>
   <Project Path="BasicConfig/BasicConfig.csproj" />
   <Project Path="Common/Common.csproj" />
+  <Project Path="Hardware/Hardware.csproj" />
   <Project Path="Language/Language.csproj" />
   <Project Path="Main/Main.csproj" />
   <Project Path="Motion/Motion.csproj" />
