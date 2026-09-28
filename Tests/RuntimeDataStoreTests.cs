@@ -49,4 +49,16 @@ public sealed class RuntimeDataStoreTests
         Assert.Contains(store.Current.Axes, axis => axis.AxisId == "Y" && axis.Position == 25);
         Assert.Equal(2, store.Current.Sequence);
     }
-}
+    [Fact]
+    public void UpdateAxis_ConcurrentUpdatesDoNotLoseAxes()
+    {
+        var store = new RuntimeDataStore();
+        var axes = Enumerable.Range(0, 100)
+            .Select(index => new AxisRuntimeState { AxisId = $"A{index:000}", Position = index })
+            .ToList();
+
+        Parallel.ForEach(axes, store.UpdateAxis);
+
+        Assert.Equal(100, store.Current.Axes.Count);
+        Assert.Equal(100, store.Current.Sequence);
+    }}

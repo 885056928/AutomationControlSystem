@@ -76,11 +76,25 @@ public sealed class SerilogLogService : ILogService
         lock (_syncRoot)
         {
             ThrowIfDisposed();
-            _options = options;
-            _currentDate = default;
-            (_logger as IDisposable)?.Dispose();
-            _logger = null;
-            RotateIfNeededCore();
+
+            var previousOptions = _options;
+            var previousLogger = _logger;
+            var previousDate = _currentDate;
+            try
+            {
+                var session = CreateLoggerSession(options);
+                _options = options;
+                _logger = session.Logger;
+                _currentDate = session.Date;
+                (previousLogger as IDisposable)?.Dispose();
+            }
+            catch
+            {
+                _options = previousOptions;
+                _logger = previousLogger;
+                _currentDate = previousDate;
+                throw;
+            }
         }
     }
 
@@ -218,41 +232,54 @@ public sealed class SerilogLogService : ILogService
 
     private void RotateIfNeededCore()
     {
-        var currentDateTime = _dateTimeProvider();
-        var currentDate = currentDateTime.Date;
+        var currentDate = _dateTimeProvider().Date;
         if (_logger is not null && _currentDate == currentDate)
         {
             return;
         }
 
-        (_logger as IDisposable)?.Dispose();
-        _logger = null;
+        var previousLogger = _logger;
+        var session = CreateLoggerSession(_options, currentDate);
+        _logger = session.Logger;
+        _currentDate = session.Date;
+        (previousLogger as IDisposable)?.Dispose();
+    }
 
-        CleanupStorageCore(currentDate);
+    private (Serilog.ILogger Logger, DateTime Date) CreateLoggerSession(
+        LogStorageOptions options,
+        DateTime? date = null)
+    {
+        var currentDate = date?.Date ?? _dateTimeProvider().Date;
+        var rootDirectory = options.ResolveLogDirectory(_baseDirectory);
+        CleanupStorageCore(rootDirectory, options, currentDate);
 
-        var directory = Path.Combine(LogRootDirectory, currentDate.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
+        var directory = Path.Combine(rootDirectory, currentDate.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
         Directory.CreateDirectory(directory);
         EnsureLogFilesExist(directory);
 
-        _logger = CreateLogger(directory);
-        _currentDate = currentDate;
+        return (CreateLogger(directory), currentDate);
     }
 
-    private void CleanupStorageCore(DateTime currentDate)
+    private static void CleanupStorageCore(
+        string rootDirectory,
+        LogStorageOptions options,
+        DateTime currentDate)
     {
-        var rootDirectory = LogRootDirectory;
         if (!Directory.Exists(rootDirectory))
         {
             return;
         }
 
-        DeleteExpiredFolders(rootDirectory, currentDate);
-        EnforceCapacity(rootDirectory);
+        DeleteExpiredFolders(rootDirectory, options.RetentionDays, currentDate);
+        EnforceCapacity(rootDirectory, options.MaxTotalBytes);
     }
 
-    private void DeleteExpiredFolders(string rootDirectory, DateTime currentDate)
+    private static void DeleteExpiredFolders(
+        string rootDirectory,
+        int retentionDays,
+        DateTime currentDate)
     {
-        var cutoffDate = currentDate.Date.AddDays(-_options.RetentionDays);
+        var cutoffDate = currentDate.Date.AddDays(-retentionDays);
         foreach (var directory in Directory.EnumerateDirectories(rootDirectory))
         {
             var folderName = Path.GetFileName(directory);
@@ -275,7 +302,7 @@ public sealed class SerilogLogService : ILogService
         }
     }
 
-    private void EnforceCapacity(string rootDirectory)
+    private static void EnforceCapacity(string rootDirectory, long maxTotalBytes)
     {
         var files = Directory
             .EnumerateFiles(rootDirectory, "*.log", SearchOption.AllDirectories)
@@ -286,14 +313,14 @@ public sealed class SerilogLogService : ILogService
             .ToList();
 
         var totalBytes = files.Sum(file => file.Length);
-        if (totalBytes <= _options.MaxTotalBytes)
+        if (totalBytes <= maxTotalBytes)
         {
             return;
         }
 
         foreach (var file in files)
         {
-            if (totalBytes <= _options.MaxTotalBytes)
+            if (totalBytes <= maxTotalBytes)
             {
                 break;
             }

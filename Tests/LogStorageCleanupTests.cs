@@ -102,4 +102,38 @@ public sealed class LogStorageCleanupTests
                 Directory.Delete(secondRoot, recursive: true);
             }
         }
+    }
+    [Fact]
+    public void SerilogLogService_ApplyOptions_InvalidDirectory_PreservesPreviousLogger()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"log-rollback-tests-{Guid.NewGuid():N}");
+        var invalidDirectory = Path.Combine(root, "not-a-directory");
+        var currentTime = new DateTime(2026, 9, 27, 10, 0, 0);
+
+        try
+        {
+            Directory.CreateDirectory(root);
+            File.WriteAllText(invalidDirectory, "blocking file");
+            var initialOptions = new LogStorageOptions(root, retentionDays: 30, maxSizeMb: 10);
+
+            using (var service = new SerilogLogService(initialOptions, root, () => currentTime))
+            {
+                service.Operation("写入前", "ConfigTest");
+                Assert.Throws<IOException>(() => service.ApplyOptions(
+                    new LogStorageOptions(invalidDirectory, retentionDays: 30, maxSizeMb: 10)));
+                Assert.Same(initialOptions, service.Options);
+                service.Operation("写入后", "ConfigTest");
+            }
+
+            var content = File.ReadAllText(Path.Combine(root, "20260927", "操作日志.log"));
+            Assert.Contains("写入前", content);
+            Assert.Contains("写入后", content);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
     }}

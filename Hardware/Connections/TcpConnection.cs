@@ -46,6 +46,11 @@ public sealed class TcpConnection : HardwareConnectionBase
         SetState(HardwareConnectionState.Connecting, $"正在连接 {_host}:{_port}");
         try
         {
+            _readCancellation?.Dispose();
+            _readCancellation = null;
+            _readTask = null;
+            CloseClient();
+
             var client = new TcpClient();
             await client.ConnectAsync(_host, _port, cancellationToken).ConfigureAwait(false);
             _client = client;
@@ -134,6 +139,11 @@ public sealed class TcpConnection : HardwareConnectionBase
                 var read = await stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
                 if (read == 0)
                 {
+                    if (!_closing)
+                    {
+                        SetState(HardwareConnectionState.Disconnected, $"{_host}:{_port} 已由远端断开");
+                    }
+
                     break;
                 }
 

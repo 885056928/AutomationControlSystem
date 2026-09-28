@@ -247,7 +247,7 @@ public sealed class AuthorizationTests : IDisposable
             Assert.NotEmpty(recipe.Recipes);
             var other = new UserService(new UserRepository($"Data Source={_path};Pooling=False"));
             other.Authenticate("admin", "123456");
-            other.SaveRolePermissions(UserRole.Operator, new Dictionary<string, bool> { ["DeviceParameters"] = false, ["RecipeParameters"] = false });
+            other.SaveRolePermissions(UserRole.Operator, new Dictionary<string, bool> { ["DeviceParametersView"] = false, ["RecipeParametersView"] = false });
             device.RefreshCommand.Execute(null);
             recipe.RefreshCommand.Execute(null);
             Assert.Empty(device.Parameters);
@@ -257,5 +257,17 @@ public sealed class AuthorizationTests : IDisposable
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
     }
 
+    [Fact]
+    public void Operator_CanViewParametersButCannotEditByDefault()
+    {
+        _service.Authenticate("operator", "123456");
+
+        Assert.True(_service.HasPermission("DeviceParametersView"));
+        Assert.True(_service.HasPermission("RecipeParametersView"));
+        Assert.False(_service.HasPermission("DeviceParameters"));
+        Assert.False(_service.HasPermission("RecipeParameters"));
+        Assert.False(_service.HasPermission("Start"));
+        Assert.False(_service.HasPermission("Reset"));
+    }
     public void Dispose() => File.Delete(_path);
 }

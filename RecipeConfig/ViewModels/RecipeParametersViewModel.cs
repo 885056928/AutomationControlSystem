@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Common.Mvvm;
 using Common.Services;
@@ -22,7 +22,7 @@ public sealed class RecipeParametersViewModel : ObservableObject, IDisposable
         _users = users;
         _configService = configService ?? throw new ArgumentNullException(nameof(configService));
         RefreshCommand = new RelayCommand(_ => LoadRecipes());
-        SaveCommand = new RelayCommand(_ => Save(), _ => _draft is not null && Recipes.Count > 0);
+        SaveCommand = new RelayCommand(_ => Save(), _ => _draft is not null && Recipes.Count > 0 && (_users is null || _users.HasPermission("RecipeParameters")));
         CancelCommand = new RelayCommand(_ => CloseRequested?.Invoke(false));
         LoadRecipes();
         LanguageManager.LanguageChanged += OnLanguageChanged;
@@ -87,7 +87,7 @@ public sealed class RecipeParametersViewModel : ObservableObject, IDisposable
         SaveCommand.RaiseCanExecuteChanged();
         SelectedRecipe = null;
         _statusKey = null;
-        if (_users is not null && !_users.HasPermission("RecipeParameters"))
+        if (_users is not null && !_users.HasPermission("RecipeParametersView"))
         {
             _statusKey = "Permission_Denied";
             OnPropertyChanged(nameof(StatusMessage));

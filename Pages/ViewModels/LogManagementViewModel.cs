@@ -172,11 +172,22 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
 
         try
         {
-            _appConfigService.SetLogSettings(LogDirectory, LogRetentionDays, LogMaxSizeMb);
-            _logService.ApplyOptions(new LogStorageOptions(
-                _appConfigService.Current.LogDirectory,
-                _appConfigService.Current.LogRetentionDays,
-                _appConfigService.Current.LogMaxSizeMb));
+            var previousOptions = _logService.Options;
+            var newOptions = new LogStorageOptions(LogDirectory, LogRetentionDays, LogMaxSizeMb);
+            _logService.ApplyOptions(newOptions);
+
+            try
+            {
+                _appConfigService.SetLogSettings(
+                    newOptions.LogDirectory,
+                    newOptions.RetentionDays,
+                    newOptions.MaxSizeMb);
+            }
+            catch
+            {
+                _logService.ApplyOptions(previousOptions);
+                throw;
+            }
 
             LoadSettings();
             _logService.Operation("修改日志存储配置", "LogManagement", new

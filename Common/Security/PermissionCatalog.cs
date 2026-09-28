@@ -6,6 +6,14 @@ public sealed record FeaturePermission(string Key, string ResourceKey, string Gr
 
 public static class PermissionCatalog
 {
+    private static readonly HashSet<string> OperationalFeatures = new(StringComparer.Ordinal)
+    {
+        "DeviceParameters",
+        "RecipeParameters",
+        "Start",
+        "Reset"
+    };
+
     public static IReadOnlyList<FeaturePermission> Features { get; } = Array.AsReadOnly(new[]
     {
         new FeaturePermission("ProductInfo", "Sub_Home_ProductInfo", "Menu_Home"),
@@ -21,8 +29,10 @@ public static class PermissionCatalog
         new FeaturePermission("ConditionConfig", "Sub_Motion_ConditionConfig", "Menu_MotionControl"),
         new FeaturePermission("LogManagement", "Sub_System_LogManagement", "Menu_SystemSettings"),
         new FeaturePermission("LogSettings", "Log_Settings", "Menu_SystemSettings"),
-        new FeaturePermission("DeviceParameters", "Right_DeviceParameters", "Right_ParameterWindows"),
-        new FeaturePermission("RecipeParameters", "Right_RecipeParameters", "Right_ParameterWindows"),
+        new FeaturePermission("DeviceParametersView", "Permission_ViewDeviceParameters", "Right_ParameterWindows"),
+        new FeaturePermission("DeviceParameters", "Permission_EditDeviceParameters", "Right_ParameterWindows"),
+        new FeaturePermission("RecipeParametersView", "Permission_ViewRecipeParameters", "Right_ParameterWindows"),
+        new FeaturePermission("RecipeParameters", "Permission_EditRecipeParameters", "Right_ParameterWindows"),
         new FeaturePermission("Start", "Right_Start", "Right_SpecialFunctions"),
         new FeaturePermission("Reset", "Right_Reset", "Right_SpecialFunctions")
     });
@@ -37,6 +47,28 @@ public static class PermissionCatalog
     public static bool CanConfigure(UserRole actor, UserRole target) =>
         target != UserRole.Developer && CanManage(actor, target);
 
-    public static bool DefaultAllowed(UserRole role, string key) =>
-        Enum.IsDefined(role) && IsKnown(key) && (key != "LogSettings" || role is UserRole.Developer or UserRole.Administrator);
+    public static bool DefaultAllowed(UserRole role, string key)
+    {
+        if (!Enum.IsDefined(role) || !IsKnown(key))
+        {
+            return false;
+        }
+
+        if (role == UserRole.Developer)
+        {
+            return true;
+        }
+
+        if (key == "LogSettings")
+        {
+            return role == UserRole.Administrator;
+        }
+
+        if (OperationalFeatures.Contains(key))
+        {
+            return role is UserRole.Administrator or UserRole.Engineer;
+        }
+
+        return true;
+    }
 }

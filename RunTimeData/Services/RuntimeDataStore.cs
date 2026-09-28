@@ -37,24 +37,36 @@ public sealed class RuntimeDataStore
             _current = current;
         }
 
-        SnapshotChanged?.Invoke(this, new MotionRuntimeSnapshotChangedEventArgs(previous, current));
+        RaiseSnapshotChanged(previous, current);
     }
 
     public void UpdateAxis(AxisRuntimeState axis)
     {
         ArgumentNullException.ThrowIfNull(axis);
 
+        MotionRuntimeSnapshot previous;
         MotionRuntimeSnapshot current;
         lock (_syncRoot)
         {
-            var axes = _current.Axes.ToDictionary(item => item.AxisId, StringComparer.OrdinalIgnoreCase);
+            previous = _current;
+            var axes = previous.Axes.ToDictionary(item => item.AxisId, StringComparer.OrdinalIgnoreCase);
             axes[axis.AxisId] = axis;
-            current = _current with
+            current = previous with
             {
-                Axes = axes.Values.OrderBy(item => item.AxisId, StringComparer.OrdinalIgnoreCase).ToList()
+                Axes = axes.Values.OrderBy(item => item.AxisId, StringComparer.OrdinalIgnoreCase).ToList(),
+                Sequence = previous.Sequence + 1,
+                UpdatedAt = DateTimeOffset.UtcNow
             };
+            _current = current;
         }
 
-        Publish(current);
+        RaiseSnapshotChanged(previous, current);
+    }
+
+    private void RaiseSnapshotChanged(
+        MotionRuntimeSnapshot previous,
+        MotionRuntimeSnapshot current)
+    {
+        SnapshotChanged?.Invoke(this, new MotionRuntimeSnapshotChangedEventArgs(previous, current));
     }
 }

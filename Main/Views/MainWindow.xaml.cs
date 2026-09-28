@@ -1,4 +1,4 @@
-﻿using System.Runtime.InteropServices;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using Common.Services;
@@ -39,8 +39,8 @@ public partial class MainWindow : Window
     {
         foreach (Window window in OwnedWindows.Cast<Window>().ToList())
         {
-            if (window is DeviceParametersWindow && !_userService.HasPermission("DeviceParameters") ||
-                window is RecipeConfig.Views.RecipeParametersWindow && !_userService.HasPermission("RecipeParameters"))
+            if (window is DeviceParametersWindow && !_userService.HasPermission("DeviceParametersView") ||
+                window is RecipeConfig.Views.RecipeParametersWindow && !_userService.HasPermission("RecipeParametersView"))
                 window.Close();
         }
     }
@@ -70,7 +70,7 @@ public partial class MainWindow : Window
 
     private void OnOpenDeviceParametersClick(object sender, RoutedEventArgs eventArgs)
     {
-        if (!_userService.HasPermission("DeviceParameters")) return;
+        if (!_userService.HasPermission("DeviceParametersView")) return;
         LogWindowAction("打开设备参数窗口");
         var window = new DeviceParametersWindow(_basicConfigService, _userService)
         {
@@ -81,7 +81,7 @@ public partial class MainWindow : Window
 
     private void OnOpenRecipeParametersClick(object sender, RoutedEventArgs eventArgs)
     {
-        if (!_userService.HasPermission("RecipeParameters")) return;
+        if (!_userService.HasPermission("RecipeParametersView")) return;
         LogWindowAction("打开配方参数窗口");
         var window = new RecipeConfig.Views.RecipeParametersWindow(_recipeConfigService, _userService)
         {

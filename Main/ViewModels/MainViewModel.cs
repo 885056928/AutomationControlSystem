@@ -1,4 +1,4 @@
-﻿using Pages.ViewModels;
+using Pages.ViewModels;
 using Common.Mvvm;
 using Common.Logging;
 using System.Windows.Input;
@@ -150,8 +150,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<MenuItemViewModel> MenuItems { get; } = [];
 
-    public bool CanViewDeviceParameters => CanAccess("DeviceParameters");
-    public bool CanViewRecipeParameters => CanAccess("RecipeParameters");
+    public bool CanViewDeviceParameters => CanAccess("DeviceParametersView");
+    public bool CanViewRecipeParameters => CanAccess("RecipeParametersView");
     public bool HasAvailablePages => MenuItems.Count > 0;
     public PermissionManagementViewModel PermissionManagement { get; }
     public bool CanAccess(string permission) => _userService.HasPermission(permission);

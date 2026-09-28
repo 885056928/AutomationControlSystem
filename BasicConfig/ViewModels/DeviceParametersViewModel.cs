@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Windows.Input;
 using BasicConfig.Models;
 using BasicConfig.Services;
@@ -21,7 +21,7 @@ public sealed class DeviceParametersViewModel : ObservableObject, IDisposable
         _users = users;
         _configService = configService ?? throw new ArgumentNullException(nameof(configService));
         RefreshCommand = new RelayCommand(_ => LoadParameters());
-        SaveCommand = new RelayCommand(_ => Save(), _ => _draft is not null);
+        SaveCommand = new RelayCommand(_ => Save(), _ => _draft is not null && (_users is null || _users.HasPermission("DeviceParameters")));
         CancelCommand = new RelayCommand(_ => CloseRequested?.Invoke(false));
         LoadParameters();
         LanguageManager.LanguageChanged += OnLanguageChanged;
@@ -96,7 +96,7 @@ public sealed class DeviceParametersViewModel : ObservableObject, IDisposable
         _draft = null;
         Parameters.Clear();
         _statusKey = null;
-        if (_users is not null && !_users.HasPermission("DeviceParameters"))
+        if (_users is not null && !_users.HasPermission("DeviceParametersView"))
         {
             _statusKey = "Permission_Denied";
             NotifyContent();

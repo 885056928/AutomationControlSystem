@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Threading;
 using Language.Services;
@@ -33,13 +33,13 @@ public partial class App : Application
         base.OnStartup(eventArgs);
         DispatcherUnhandledException += OnDispatcherUnhandledException;
 
-        _logService = new SerilogLogService();
-        _logService.SetCurrentUser("SYSTEM");
-        _logService.Operation("软件启动", "Main");
-
         _appConfigService = new AppConfigService();
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
         _appConfigService.SetVersion(version);
+
+        _logService = CreateLogService(_appConfigService);
+        _logService.SetCurrentUser("SYSTEM");
+        _logService.Operation("软件启动", "Main");
 
         LanguageManager.Initialize(_appConfigService.Current.Language);
         LanguageManager.LanguageChanged += OnLanguageChanged;
@@ -77,6 +77,34 @@ public partial class App : Application
             _singleInstanceGuard = null;
         }
         base.OnExit(eventArgs);
+    }
+
+    private static ILogService CreateLogService(AppConfigService configService)
+    {
+        try
+        {
+            return new SerilogLogService(new LogStorageOptions(
+                configService.Current.LogDirectory,
+                configService.Current.LogRetentionDays,
+                configService.Current.LogMaxSizeMb));
+        }
+        catch (Exception exception)
+        {
+            try
+            {
+                var fallback = new SerilogLogService(LogStorageOptions.CreateDefault(AppContext.BaseDirectory));
+                fallback.Alarm(
+                    "配置日志目录不可用，已回退到默认日志目录",
+                    "Main",
+                    new { configService.Current.LogDirectory },
+                    exception);
+                return fallback;
+            }
+            catch
+            {
+                return new NullLogService();
+            }
+        }
     }
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs eventArgs)

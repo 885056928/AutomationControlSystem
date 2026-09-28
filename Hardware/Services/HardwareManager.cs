@@ -49,22 +49,22 @@ public sealed class HardwareManager : IAsyncDisposable
         await connection.DisconnectAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task ConnectAllAsync(CancellationToken cancellationToken = default)
+    public Task ConnectAllAsync(CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        foreach (var connection in Connections)
-        {
-            await connection.ConnectAsync(cancellationToken).ConfigureAwait(false);
-        }
+        return ExecuteForAllAsync(
+            Connections,
+            connection => connection.ConnectAsync(cancellationToken),
+            "部分硬件连接失败");
     }
 
-    public async Task DisconnectAllAsync(CancellationToken cancellationToken = default)
+    public Task DisconnectAllAsync(CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        foreach (var connection in Connections.Reverse())
-        {
-            await connection.DisconnectAsync(cancellationToken).ConfigureAwait(false);
-        }
+        return ExecuteForAllAsync(
+            Connections.Reverse(),
+            connection => connection.DisconnectAsync(cancellationToken),
+            "部分硬件断开失败");
     }
 
     public async ValueTask DisposeAsync()
@@ -74,13 +74,50 @@ public sealed class HardwareManager : IAsyncDisposable
             return;
         }
 
+        var errors = new List<Exception>();
         foreach (var connection in Connections)
         {
-            await connection.DisposeAsync().ConfigureAwait(false);
+            try
+            {
+                await connection.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                errors.Add(exception);
+            }
         }
 
         _connections.Clear();
         _disposed = true;
         GC.SuppressFinalize(this);
+
+        if (errors.Count > 0)
+        {
+            throw new AggregateException("部分硬件资源释放失败", errors);
+        }
+    }
+
+    private static async Task ExecuteForAllAsync(
+        IEnumerable<IHardwareConnection> connections,
+        Func<IHardwareConnection, Task> operation,
+        string errorMessage)
+    {
+        var errors = new List<Exception>();
+        foreach (var connection in connections)
+        {
+            try
+            {
+                await operation(connection).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                errors.Add(exception);
+            }
+        }
+
+        if (errors.Count > 0)
+        {
+            throw new AggregateException(errorMessage, errors);
+        }
     }
 }
