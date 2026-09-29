@@ -1,4 +1,4 @@
-using Pages.ViewModels;
+﻿using Pages.ViewModels;
 using Common.Mvvm;
 using Common.Logging;
 using System.Windows.Input;
@@ -6,14 +6,21 @@ using System.Windows.Threading;
 using Language.Services;
 using Common.Services;
 using RecipeConfig.Services;
+using RecipeConfig.Models;
 using System.Collections.ObjectModel;
 
 namespace Main.ViewModels;
 
 public sealed class MainViewModel : ObservableObject, IDisposable
 {
+    #region 属性
+
     private readonly DispatcherTimer _clockTimer;
     private readonly ILogService? _logService;
+    private RecipeConfigService? _recipeConfigService;
+    private RecipeDefinition? _selectedRecipe;
+    private string? _recipeStatusKey;
+    private bool _refreshingRecipes;
     private MenuItemViewModel? _selectedMenuItem;
     private readonly IUserService _userService;
     private readonly IReadOnlyList<MenuItemViewModel> _allMenuItems;
@@ -23,6 +30,116 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private string _batchNumber = "--";
     private string _waferNumber = "--";
     private string _tapeNumber = "--";
+
+    public event EventHandler? ReloginRequested;
+
+    public string Username { get; }
+
+    public string WelcomeMessage { get; }
+
+    public string CurrentTime => DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+
+    public ObservableCollection<RecipeDefinition> Recipes { get; } = [];
+    public string CurrentRecipeName => SelectedRecipe?.Name ?? "--";
+    public string RecipeStatusMessage => _recipeStatusKey is null ? string.Empty : LanguageManager.GetString(_recipeStatusKey);
+    public bool CanSwitchRecipe => _recipeConfigService is not null && Recipes.Any(recipe => recipe.IsEnabled) && CanAccess("SwitchRecipe");
+
+    public RecipeDefinition? SelectedRecipe
+    {
+        get => _selectedRecipe;
+        set
+        {
+            if (_refreshingRecipes || value?.Id == _selectedRecipe?.Id) return;
+            if (value is null || !Recipes.Contains(value) || !value.IsEnabled || !CanSwitchRecipe)
+            {
+                _recipeStatusKey = "Right_RecipeSwitchDenied";
+                NotifyRecipeSelection();
+                return;
+            }
+            try
+            {
+                _recipeConfigService!.ActivateRecipe(value.Id);
+                _selectedRecipe = value;
+                _recipeStatusKey = null;
+                _logService?.Operation("切换当前配方", "MainWindow", new { RecipeId = value.Id, value.Name });
+            }
+            catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                _recipeStatusKey = "Right_RecipeSwitchFailed";
+            }
+            NotifyRecipeSelection();
+        }
+    }
+
+    public string BatchNumber
+    {
+        get => _batchNumber;
+        private set => SetProperty(ref _batchNumber, value);
+    }
+
+    public string WaferNumber
+    {
+        get => _waferNumber;
+        private set => SetProperty(ref _waferNumber, value);
+    }
+
+    public string TapeNumber
+    {
+        get => _tapeNumber;
+        private set => SetProperty(ref _tapeNumber, value);
+    }
+
+    public ObservableCollection<MenuItemViewModel> MenuItems { get; } = [];
+
+    public bool CanViewDeviceParameters => CanAccess("DeviceParametersView");
+    public bool CanViewRecipeParameters => CanAccess("RecipeParametersView");
+    public bool HasAvailablePages => MenuItems.Count > 0;
+    public PermissionManagementViewModel PermissionManagement { get; }
+    public PathManagementViewModel PathManagement { get; }
+
+    public UserManagementViewModel UserManagement { get; }
+
+    public LogManagementViewModel LogManagement { get; }
+
+    public MenuItemViewModel? SelectedMenuItem
+    {
+        get => _selectedMenuItem;
+        set
+        {
+            if (value is not null && !MenuItems.Contains(value)) return;
+            if (SetProperty(ref _selectedMenuItem, value))
+            {
+                _logService?.Operation("切换一级菜单", "MainNavigation", new { Menu = value?.TitleKey });
+                SelectedSubMenuItem = value?.SubMenuItems.FirstOrDefault();
+            }
+        }
+    }
+
+    public SubMenuItemViewModel? SelectedSubMenuItem
+    {
+        get => _selectedSubMenuItem;
+        set
+        {
+            if (value is not null && (!CanAccess(value.PageKey) || !MenuItems.Any(menu => menu.SubMenuItems.Contains(value)))) return;
+            if (SetProperty(ref _selectedSubMenuItem, value))
+            {
+                _logService?.Operation("切换二级菜单", "MainNavigation", new { Page = value?.PageKey });
+                OnPropertyChanged(nameof(SelectedMenuItem));
+            }
+        }
+    }
+
+    #endregion
+
+    #region 命令
+
+    public ICommand ReloginCommand { get; }
+
+    public ICommand SpecialActionCommand { get; }
+
+    #endregion
+
+    #region 方法
 
     public MainViewModel(string username, IUserService userService)
         : this(username, userService, null, null)
@@ -52,12 +169,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         _logService = logService;
         _userService = userService;
-        CurrentRecipeName = ResolveCurrentRecipeName(recipeConfigService);
+        _recipeConfigService = recipeConfigService;
+        if (recipeConfigService is not null) RefreshCurrentRecipeName(recipeConfigService);
         Username = string.IsNullOrWhiteSpace(username) ? "operator" : username.Trim();
         WelcomeMessage = $"欢迎回来，{Username}";
         UserManagement = new UserManagementViewModel(userService, Username, _logService);
         LogManagement = new LogManagementViewModel(_logService, appConfigService, userService);
         PermissionManagement = new PermissionManagementViewModel(userService, _logService);
+        PathManagement = new PathManagementViewModel(appConfigService, userService, _logService);
+        PathManagement.PathsSaved += OnPathsSaved;
         ReloginCommand = new RelayCommand(_ =>
         {
             if (!CanLeaveSession()) return;
@@ -98,6 +218,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 "M2,3 H14 V5 H2 Z M2,7 H14 V9 H2 Z M2,11 H14 V13 H2 Z",
                 [
                     new SubMenuItemViewModel("Sub_System_UserManagement", "Sub_System_UserManagementDescription", "UserManagement"),
+                    new SubMenuItemViewModel("Sub_System_PathManagement", "Sub_System_PathManagementDescription", "PathManagement"),
                     new SubMenuItemViewModel("Sub_System_LogManagement", "Sub_System_LogManagementDescription", "LogManagement"),
                     new SubMenuItemViewModel("Sub_System_PermissionManagement", "Sub_System_PermissionManagementDescription", "PermissionManagement")
                 ])
@@ -115,46 +236,37 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         LanguageManager.LanguageChanged += OnLanguageChanged;
     }
 
-    public event EventHandler? ReloginRequested;
-
-    public string Username { get; }
-
-    public string WelcomeMessage { get; }
-
-    public string CurrentTime => DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-
-    public string CurrentRecipeName { get; private set; }
+    private void NotifyRecipeSelection()
+    {
+        OnPropertyChanged(nameof(SelectedRecipe));
+        OnPropertyChanged(nameof(CurrentRecipeName));
+        OnPropertyChanged(nameof(RecipeStatusMessage));
+        // 双向绑定可能仍在回传被拒绝的选项，等本轮绑定完成后再恢复已生效的配方选择。
+        Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.DataBind,
+            new Action(() => OnPropertyChanged(nameof(SelectedRecipe))));
+    }
 
     public void RefreshCurrentRecipeName(RecipeConfigService service)
     {
-        CurrentRecipeName = ResolveCurrentRecipeName(service);
-        OnPropertyChanged(nameof(CurrentRecipeName));
+        _recipeConfigService = service;
+        // 刷新集合触发的选择变化不应被当作用户切换配方，避免重复保存。
+        _refreshingRecipes = true;
+        try
+        {
+            var configuration = service.Load();
+            Recipes.Clear();
+            foreach (var recipe in configuration.Recipes) Recipes.Add(recipe);
+            _selectedRecipe = Recipes.FirstOrDefault(recipe => recipe.Id == configuration.ActiveRecipeId);
+            _recipeStatusKey = Recipes.Count == 0 ? "Right_NoRecipes" : null;
+        }
+        catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException)
+        {
+            _recipeStatusKey = "Right_RecipeLoadFailed";
+        }
+        finally { _refreshingRecipes = false; }
+        OnPropertyChanged(nameof(CanSwitchRecipe));
+        NotifyRecipeSelection();
     }
-
-    public string BatchNumber
-    {
-        get => _batchNumber;
-        private set => SetProperty(ref _batchNumber, value);
-    }
-
-    public string WaferNumber
-    {
-        get => _waferNumber;
-        private set => SetProperty(ref _waferNumber, value);
-    }
-
-    public string TapeNumber
-    {
-        get => _tapeNumber;
-        private set => SetProperty(ref _tapeNumber, value);
-    }
-
-    public ObservableCollection<MenuItemViewModel> MenuItems { get; } = [];
-
-    public bool CanViewDeviceParameters => CanAccess("DeviceParametersView");
-    public bool CanViewRecipeParameters => CanAccess("RecipeParametersView");
-    public bool HasAvailablePages => MenuItems.Count > 0;
-    public PermissionManagementViewModel PermissionManagement { get; }
     public bool CanAccess(string permission) => _userService.HasPermission(permission);
 
     public bool CanLeaveSession()
@@ -164,42 +276,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         SelectedSubMenuItem = SelectedMenuItem?.SubMenuItems.FirstOrDefault(page => page.PageKey == "PermissionManagement");
         PermissionManagement.ShowUnsavedWarning();
         return false;
-    }
-
-    public UserManagementViewModel UserManagement { get; }
-
-    public LogManagementViewModel LogManagement { get; }
-
-    public ICommand ReloginCommand { get; }
-
-    public ICommand SpecialActionCommand { get; }
-
-    public MenuItemViewModel? SelectedMenuItem
-    {
-        get => _selectedMenuItem;
-        set
-        {
-            if (value is not null && !MenuItems.Contains(value)) return;
-            if (SetProperty(ref _selectedMenuItem, value))
-            {
-                _logService?.Operation("切换一级菜单", "MainNavigation", new { Menu = value?.TitleKey });
-                SelectedSubMenuItem = value?.SubMenuItems.FirstOrDefault();
-            }
-        }
-    }
-
-    public SubMenuItemViewModel? SelectedSubMenuItem
-    {
-        get => _selectedSubMenuItem;
-        set
-        {
-            if (value is not null && (!CanAccess(value.PageKey) || !MenuItems.Any(menu => menu.SubMenuItems.Contains(value)))) return;
-            if (SetProperty(ref _selectedSubMenuItem, value))
-            {
-                _logService?.Operation("切换二级菜单", "MainNavigation", new { Page = value?.PageKey });
-                OnPropertyChanged(nameof(SelectedMenuItem));
-            }
-        }
     }
 
     public void SetTraceabilityNumbers(string? batchNumber, string? waferNumber, string? tapeNumber)
@@ -218,7 +294,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         LogManagement.Dispose();
         UserManagement.Dispose();
         PermissionManagement.Dispose();
+        PathManagement.PathsSaved -= OnPathsSaved;
+        PathManagement.Dispose();
         _userService.AccessChanged -= OnAccessChanged;
+    }
+
+    private void OnPathsSaved()
+    {
+        if (_recipeConfigService is not null) RefreshCurrentRecipeName(_recipeConfigService);
+        LogManagement.ReloadSettings();
     }
 
     public void LogWindowAction(string action)
@@ -257,26 +341,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             ?? SelectedMenuItem?.SubMenuItems.FirstOrDefault();
         OnPropertyChanged(nameof(CanViewDeviceParameters));
         OnPropertyChanged(nameof(CanViewRecipeParameters));
+        OnPropertyChanged(nameof(CanSwitchRecipe));
         OnPropertyChanged(nameof(HasAvailablePages));
         (SpecialActionCommand as RelayCommand)?.RaiseCanExecuteChanged();
         UserManagement.RefreshAuthorization();
         PermissionManagement.RefreshAccess();
+        PathManagement.RefreshAccess();
         LogManagement.RefreshAccess();
     }
-    private static string ResolveCurrentRecipeName(RecipeConfigService? recipeConfigService)
-    {
-        if (recipeConfigService is null)
-        {
-            return "--";
-        }
-
-        var configuration = recipeConfigService.Load();
-        var activeRecipe = configuration.Recipes.FirstOrDefault(recipe => recipe.Id == configuration.ActiveRecipeId)
-            ?? configuration.Recipes.FirstOrDefault();
-
-        return string.IsNullOrWhiteSpace(activeRecipe?.Name) ? "--" : activeRecipe.Name;
-    }
-
     private static string NormalizeTraceabilityNumber(string? value)
     {
         return string.IsNullOrWhiteSpace(value) ? "--" : value.Trim();
@@ -305,6 +377,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private void OnLanguageChanged(object? sender, EventArgs eventArgs)
     {
+        OnPropertyChanged(nameof(RecipeStatusMessage));
         foreach (var menuItem in MenuItems)
         {
             menuItem.RefreshLocalization();
@@ -313,4 +386,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(SelectedMenuItem));
         OnPropertyChanged(nameof(SelectedSubMenuItem));
     }
+
+    #endregion
 }

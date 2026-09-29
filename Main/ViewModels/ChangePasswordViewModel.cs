@@ -8,20 +8,14 @@ namespace Main.ViewModels;
 
 public sealed class ChangePasswordViewModel : ObservableObject
 {
+    #region 属性
+
     private readonly IUserService _userService;
     private readonly ILogService? _logService;
     private string _currentPassword = string.Empty;
     private string _newPassword = string.Empty;
     private string _confirmPassword = string.Empty;
     private string _errorMessage = string.Empty;
-
-    public ChangePasswordViewModel(IUserService userService, ILogService? logService = null)
-    {
-        _userService = userService ?? throw new ArgumentNullException(nameof(userService));
-        _logService = logService;
-        ChangeCommand = new RelayCommand(_ => Change());
-        CancelCommand = new RelayCommand(_ => CloseRequested?.Invoke(false));
-    }
 
     public event Action<bool>? CloseRequested;
 
@@ -54,9 +48,25 @@ public sealed class ChangePasswordViewModel : ObservableObject
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
+    #endregion
+
+    #region 命令
+
     public ICommand ChangeCommand { get; }
 
     public ICommand CancelCommand { get; }
+
+    #endregion
+
+    #region 方法
+
+    public ChangePasswordViewModel(IUserService userService, ILogService? logService = null)
+    {
+        _userService = userService ?? throw new ArgumentNullException(nameof(userService));
+        _logService = logService;
+        ChangeCommand = new RelayCommand(_ => Change());
+        CancelCommand = new RelayCommand(_ => CloseRequested?.Invoke(false));
+    }
 
     private void Change()
     {
@@ -94,4 +104,6 @@ public sealed class ChangePasswordViewModel : ObservableObject
     {
         if (HasError) ErrorMessage = string.Empty;
     }
+
+    #endregion
 }

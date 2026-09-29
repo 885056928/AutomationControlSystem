@@ -16,6 +16,8 @@ public sealed class SerilogLogService : ILogService
         WriteIndented = false
     };
 
+    private static readonly TimeSpan RotationRetryDelay = TimeSpan.FromMinutes(1);
+
     private readonly object _syncRoot = new();
     private readonly string _baseDirectory;
     private readonly Func<DateTime> _dateTimeProvider;
@@ -134,7 +136,7 @@ public sealed class SerilogLogService : ILogService
         lock (_syncRoot)
         {
             ThrowIfDisposed();
-            RotateIfNeededCore();
+            TryRotateForExistingLogger();
 
             var content = BuildContent(message, source, details);
             _logger!
@@ -222,8 +224,25 @@ public sealed class SerilogLogService : ILogService
                 return;
             }
 
+            var rotated = TryRotateForExistingLogger();
+            // I/O 故障使用有界退避重试，避免未处理的定时器异常终止进程。
+            _rotationTimer.Change(rotated ? GetDelayUntilNextDay() : RotationRetryDelay, Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    private bool TryRotateForExistingLogger()
+    {
+        try
+        {
             RotateIfNeededCore();
-            _rotationTimer.Change(GetDelayUntilNextDay(), Timeout.InfiniteTimeSpan);
+            return true;
+        }
+        catch (Exception exception) when (_logger is not null
+            && (exception is IOException || exception is UnauthorizedAccessException))
+        {
+            // 新日志目录不可用时继续使用原日志；诊断不再调用 Write，防止递归轮转。
+            System.Diagnostics.Trace.TraceError($"日志轮转失败，保留原日志并等待重试：{exception}");
+            return false;
         }
     }
 
@@ -295,15 +314,30 @@ public sealed class SerilogLogService : ILogService
                 continue;
             }
 
-            TryDeleteDirectory(directory);
+            if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
+            {
+                continue;
+            }
+            foreach (var file in EnumerateOwnedLogFiles(directory))
+            {
+                TryDeleteLogFile(file);
+            }
+            // 只删除已清空的日期目录，用户文件及子目录必须保留。
+            if (!Directory.EnumerateFileSystemEntries(directory).Any())
+            {
+                TryDeleteDirectory(directory);
+            }
         }
     }
 
     private static void EnforceCapacity(string rootDirectory, long maxTotalBytes)
     {
         var files = Directory
-            .EnumerateFiles(rootDirectory, "*.log", SearchOption.AllDirectories)
-            .Select(path => new FileInfo(path))
+            .EnumerateDirectories(rootDirectory)
+            .Where(directory => DateTime.TryParseExact(Path.GetFileName(directory), "yyyyMMdd",
+                CultureInfo.InvariantCulture, DateTimeStyles.None, out _)
+                && (File.GetAttributes(directory) & FileAttributes.ReparsePoint) == 0)
+            .SelectMany(EnumerateOwnedLogFiles)
             .Where(file => file.Exists)
             .OrderBy(file => file.LastWriteTimeUtc)
             .ThenBy(file => file.FullName, StringComparer.OrdinalIgnoreCase)
@@ -322,18 +356,33 @@ public sealed class SerilogLogService : ILogService
                 break;
             }
 
-            try
+            var fileSize = file.Length;
+            if (TryDeleteLogFile(file))
             {
-                var fileSize = file.Length;
-                file.Delete();
                 totalBytes -= fileSize;
             }
-            catch (IOException)
-            {
-            }
-            catch (UnauthorizedAccessException)
-            {
-            }
+        }
+    }
+
+    private static IEnumerable<FileInfo> EnumerateOwnedLogFiles(string directory)
+    {
+        // 清理范围仅限日期目录中的五类日志，不递归进入子目录或链接目标。
+        return Enum.GetValues<LogCategory>()
+            .Select(category => new FileInfo(GetLogFilePath(directory, category)))
+            .Where(file => file.Exists && (file.Attributes & FileAttributes.ReparsePoint) == 0);
+    }
+
+    private static bool TryDeleteLogFile(FileInfo file)
+    {
+        try
+        {
+            file.Delete();
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
+        {
+            System.Diagnostics.Trace.TraceError($"日志文件清理失败：{file.FullName}；{exception}");
+            return false;
         }
     }
 
@@ -341,13 +390,11 @@ public sealed class SerilogLogService : ILogService
     {
         try
         {
-            Directory.Delete(directory, recursive: true);
+            Directory.Delete(directory, recursive: false);
         }
-        catch (IOException)
+        catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
         {
-        }
-        catch (UnauthorizedAccessException)
-        {
+            System.Diagnostics.Trace.TraceError($"空日志目录清理失败：{directory}；{exception}");
         }
     }
     private static Serilog.ILogger CreateLogger(string directory)

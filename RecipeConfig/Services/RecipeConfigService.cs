@@ -1,4 +1,6 @@
-﻿using System.Collections.Immutable;
+﻿using Common.Services;
+using Common.Configuration;
+using System.Collections.Immutable;
 using RunTimeData.Models;
 using RunTimeData.Services;
 using System.IO;
@@ -14,24 +16,28 @@ public sealed class RecipeConfigService
     private readonly JsonFileStore<RecipeConfiguration> _store;
 
     private readonly RuntimeParameterStore _runtime;
+    private readonly AppConfigService? _appConfig;
 
-    public RecipeConfigService(string? configPath = null, RuntimeParameterStore? runtime = null)
+    public RecipeConfigService(string? configPath = null, RuntimeParameterStore? runtime = null, AppConfigService? appConfig = null)
     {
-        configPath ??= Path.Combine(
-            AppContext.BaseDirectory,
-            "Config",
-            "RecipeConfig",
-            "Recipes.json");
+        _appConfig = configPath is null ? appConfig : null;
+        var legacyPath = configPath is null
+            ? (File.Exists(AppPaths.PreviousRecipeConfigFile) ? AppPaths.PreviousRecipeConfigFile : AppPaths.LegacyRecipeConfigFile)
+            : null;
+        configPath ??= _appConfig?.RecipeConfigPath ?? AppPaths.RecipeConfigFile;
+        if (!string.Equals(Path.GetFullPath(configPath), AppPaths.RecipeConfigFile, StringComparison.OrdinalIgnoreCase)) legacyPath = null;
 
         _runtime = runtime ?? RuntimeParameterStore.Shared;
-        _store = new JsonFileStore<RecipeConfiguration>(configPath);
+        _store = new JsonFileStore<RecipeConfiguration>(configPath, legacyPath);
     }
 
-    public string ConfigPath => _store.FilePath;
+    public string ConfigPath => _appConfig?.RecipeConfigPath ?? _store.FilePath;
+    private JsonFileStore<RecipeConfiguration> Store => string.Equals(ConfigPath, _store.FilePath, StringComparison.OrdinalIgnoreCase)
+        ? _store : new JsonFileStore<RecipeConfiguration>(ConfigPath);
 
     public RecipeConfiguration Load()
     {
-        var configuration = _store.Load(CreateDefault);
+        var configuration = Store.Load(CreateDefault);
         Normalize(configuration);
         _runtime.Publish(CreateSnapshot(configuration));
         return configuration;
@@ -44,8 +50,19 @@ public sealed class RecipeConfigService
         Normalize(configuration);
         configuration.ModifiedAt = DateTimeOffset.UtcNow;
         var snapshot = CreateSnapshot(configuration);
-        _store.Save(configuration);
+        Store.Save(configuration);
         _runtime.Publish(snapshot);
+    }
+
+    public void ActivateRecipe(Guid recipeId)
+    {
+        // 重新读取配置，防止旧下拉列表激活已删除或禁用的配方；持久化成功后才发布运行参数。
+        var configuration = Store.Load(CreateDefault);
+        Normalize(configuration);
+        if (!configuration.Recipes.Any(recipe => recipe.Id == recipeId && recipe.IsEnabled))
+            throw new InvalidOperationException("The recipe is missing or disabled.");
+        configuration.ActiveRecipeId = recipeId;
+        Save(configuration);
     }
 
     public RecipeConfiguration ResetToDefaults()

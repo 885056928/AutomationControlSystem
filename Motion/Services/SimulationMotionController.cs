@@ -36,8 +36,12 @@ public sealed class SimulationMotionController : IMotionController
 
         lock (_syncRoot)
         {
-            _connectionState = MotionConnectionState.Connected;
-            _emergencyStopActive = false;
+            // 重复连接不能绕过急停；仅新建连接沿用原有初始化行为。
+            if (_connectionState != MotionConnectionState.Connected)
+            {
+                _connectionState = MotionConnectionState.Connected;
+                _emergencyStopActive = false;
+            }
         }
 
         return Task.FromResult(MotionOperationResult.Ok("运动控制器已连接"));
@@ -69,7 +73,7 @@ public sealed class SimulationMotionController : IMotionController
             AlarmCode = 0,
             AlarmMessage = string.Empty,
             UpdatedAt = DateTimeOffset.UtcNow
-        }, enabled ? "轴已使能" : "轴已禁用");
+        }, enabled ? "轴已使能" : "轴已禁用", cancellationToken, allowDuringEmergency: !enabled);
     }
 
     public Task<MotionOperationResult> HomeAsync(string axisId, CancellationToken cancellationToken = default)
@@ -81,7 +85,7 @@ public sealed class SimulationMotionController : IMotionController
             Velocity = 0,
             IsMoving = false,
             UpdatedAt = DateTimeOffset.UtcNow
-        }, "回零完成");
+        }, "回零完成", cancellationToken);
     }
 
     public Task<MotionOperationResult> MoveAbsoluteAsync(string axisId, decimal position, decimal velocity, CancellationToken cancellationToken = default)
@@ -92,7 +96,7 @@ public sealed class SimulationMotionController : IMotionController
             Velocity = velocity,
             IsMoving = false,
             UpdatedAt = DateTimeOffset.UtcNow
-        }, "绝对运动完成");
+        }, "绝对运动完成", cancellationToken);
     }
 
     public Task<MotionOperationResult> MoveRelativeAsync(string axisId, decimal distance, decimal velocity, CancellationToken cancellationToken = default)
@@ -103,7 +107,7 @@ public sealed class SimulationMotionController : IMotionController
             Velocity = velocity,
             IsMoving = false,
             UpdatedAt = DateTimeOffset.UtcNow
-        }, "相对运动完成");
+        }, "相对运动完成", cancellationToken);
     }
 
     public Task<MotionOperationResult> StopAsync(string axisId, CancellationToken cancellationToken = default)
@@ -113,7 +117,7 @@ public sealed class SimulationMotionController : IMotionController
             IsMoving = false,
             Velocity = 0,
             UpdatedAt = DateTimeOffset.UtcNow
-        }, "轴已停止");
+        }, "轴已停止", cancellationToken, allowDuringEmergency: true);
     }
 
     public Task<MotionOperationResult> EmergencyStopAsync(CancellationToken cancellationToken = default)
@@ -173,9 +177,15 @@ public sealed class SimulationMotionController : IMotionController
         return ValueTask.CompletedTask;
     }
 
-    private Task<MotionOperationResult> UpdateAxisAsync(string axisId, Func<AxisRuntimeState, AxisRuntimeState> update, string successMessage)
+    private Task<MotionOperationResult> UpdateAxisAsync(
+        string axisId,
+        Func<AxisRuntimeState, AxisRuntimeState> update,
+        string successMessage,
+        CancellationToken cancellationToken,
+        bool allowDuringEmergency = false)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(axisId))
         {
             return Task.FromResult(MotionOperationResult.Failed("轴编号不能为空"));
@@ -183,6 +193,8 @@ public sealed class SimulationMotionController : IMotionController
 
         lock (_syncRoot)
         {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            cancellationToken.ThrowIfCancellationRequested();
             if (_connectionState != MotionConnectionState.Connected)
             {
                 return Task.FromResult(MotionOperationResult.Failed("运动控制器未连接", axisId));
@@ -191,6 +203,12 @@ public sealed class SimulationMotionController : IMotionController
             if (!_axes.TryGetValue(axisId, out var axis))
             {
                 return Task.FromResult(MotionOperationResult.Failed($"未找到轴：{axisId}", axisId));
+            }
+
+            // 急停保持期间禁止回零、移动和使能，但仍允许停止和去使能。
+            if (_emergencyStopActive && !allowDuringEmergency)
+            {
+                return Task.FromResult(MotionOperationResult.Failed("急停未解除，禁止轴运动或使能", axisId));
             }
 
             _axes[axisId] = update(axis);

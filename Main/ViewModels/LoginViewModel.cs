@@ -10,39 +10,14 @@ namespace Main.ViewModels;
 
 public sealed class LoginViewModel : ObservableObject
 {
+    #region 属性
+
     private readonly IAuthenticationService _authenticationService;
     private readonly IUserService _userService;
     private readonly ILogService? _logService;
     private UserAccount? _selectedUser;
     private string _password = string.Empty;
     private string _errorMessage = string.Empty;
-
-    public LoginViewModel(IUserService userService)
-        : this(new AuthenticationService(userService), userService, null)
-    {
-    }
-
-    public LoginViewModel(IAuthenticationService authenticationService, IUserService userService)
-        : this(authenticationService, userService, null)
-    {
-    }
-
-    public LoginViewModel(IUserService userService, ILogService? logService)
-        : this(new AuthenticationService(userService), userService, logService)
-    {
-    }
-
-    public LoginViewModel(
-        IAuthenticationService authenticationService,
-        IUserService userService,
-        ILogService? logService)
-    {
-        _logService = logService;
-        _authenticationService = authenticationService ?? throw new ArgumentNullException(nameof(authenticationService));
-        _userService = userService ?? throw new ArgumentNullException(nameof(userService));
-        LoginCommand = new RelayCommand(_ => Login());
-        LoadUsers();
-    }
 
     public event EventHandler<LoginSucceededEventArgs>? LoginSucceeded;
 
@@ -93,7 +68,42 @@ public sealed class LoginViewModel : ObservableObject
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
+    #endregion
+
+    #region 命令
+
     public ICommand LoginCommand { get; }
+
+    #endregion
+
+    #region 方法
+
+    public LoginViewModel(IUserService userService)
+        : this(new AuthenticationService(userService), userService, null)
+    {
+    }
+
+    public LoginViewModel(IAuthenticationService authenticationService, IUserService userService)
+        : this(authenticationService, userService, null)
+    {
+    }
+
+    public LoginViewModel(IUserService userService, ILogService? logService)
+        : this(new AuthenticationService(userService), userService, logService)
+    {
+    }
+
+    public LoginViewModel(
+        IAuthenticationService authenticationService,
+        IUserService userService,
+        ILogService? logService)
+    {
+        _logService = logService;
+        _authenticationService = authenticationService ?? throw new ArgumentNullException(nameof(authenticationService));
+        _userService = userService ?? throw new ArgumentNullException(nameof(userService));
+        LoginCommand = new RelayCommand(_ => Login());
+        LoadUsers();
+    }
 
     private void LoadUsers()
     {
@@ -145,6 +155,8 @@ public sealed class LoginViewModel : ObservableObject
             ErrorMessage = string.Empty;
         }
     }
+
+    #endregion
 }
 
 public sealed class LoginSucceededEventArgs : EventArgs

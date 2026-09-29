@@ -1,4 +1,6 @@
-﻿using System.Collections.Immutable;
+﻿using Common.Services;
+using Common.Configuration;
+using System.Collections.Immutable;
 using RunTimeData.Models;
 using RunTimeData.Services;
 using System.IO;
@@ -14,24 +16,28 @@ public sealed class BasicConfigService
     private readonly JsonFileStore<DeviceConfiguration> _store;
 
     private readonly RuntimeParameterStore _runtime;
+    private readonly AppConfigService? _appConfig;
 
-    public BasicConfigService(string? configPath = null, RuntimeParameterStore? runtime = null)
+    public BasicConfigService(string? configPath = null, RuntimeParameterStore? runtime = null, AppConfigService? appConfig = null)
     {
-        configPath ??= Path.Combine(
-            AppContext.BaseDirectory,
-            "Config",
-            "BasicConfig",
-            "DeviceParameters.json");
+        _appConfig = configPath is null ? appConfig : null;
+        var legacyPath = configPath is null
+            ? (File.Exists(AppPaths.PreviousBasicConfigFile) ? AppPaths.PreviousBasicConfigFile : AppPaths.LegacyBasicConfigFile)
+            : null;
+        configPath ??= _appConfig?.MachineConfigPath ?? AppPaths.BasicConfigFile;
+        if (!string.Equals(Path.GetFullPath(configPath), AppPaths.BasicConfigFile, StringComparison.OrdinalIgnoreCase)) legacyPath = null;
 
         _runtime = runtime ?? RuntimeParameterStore.Shared;
-        _store = new JsonFileStore<DeviceConfiguration>(configPath);
+        _store = new JsonFileStore<DeviceConfiguration>(configPath, legacyPath);
     }
 
-    public string ConfigPath => _store.FilePath;
+    public string ConfigPath => _appConfig?.MachineConfigPath ?? _store.FilePath;
+    private JsonFileStore<DeviceConfiguration> Store => string.Equals(ConfigPath, _store.FilePath, StringComparison.OrdinalIgnoreCase)
+        ? _store : new JsonFileStore<DeviceConfiguration>(ConfigPath);
 
     public DeviceConfiguration Load()
     {
-        var configuration = _store.Load(CreateDefault);
+        var configuration = Store.Load(CreateDefault);
         Normalize(configuration);
         _runtime.Publish(CreateSnapshot(configuration));
         return configuration;
@@ -44,7 +50,7 @@ public sealed class BasicConfigService
         Normalize(configuration);
         configuration.ModifiedAt = DateTimeOffset.UtcNow;
         var snapshot = CreateSnapshot(configuration);
-        _store.Save(configuration);
+        Store.Save(configuration);
         _runtime.Publish(snapshot);
     }
 

@@ -11,38 +11,14 @@ namespace Tool.ViewModels;
 
 public sealed class ToolMainViewModel : ObservableObject
 {
+    #region 属性
+
     private readonly BasicConfigService _basicConfigService;
     private readonly RecipeConfigService _recipeConfigService;
     private DeviceParameter? _selectedBasicParameter;
     private RecipeDefinition? _selectedRecipe;
     private RecipeParameter? _selectedRecipeParameter;
     private string _statusMessage = "就绪";
-
-    public ToolMainViewModel(
-        BasicConfigService basicConfigService,
-        RecipeConfigService recipeConfigService)
-    {
-        _basicConfigService = basicConfigService ?? throw new ArgumentNullException(nameof(basicConfigService));
-        _recipeConfigService = recipeConfigService ?? throw new ArgumentNullException(nameof(recipeConfigService));
-
-        AddBasicParameterCommand = new RelayCommand(_ => AddBasicParameter());
-        DeleteBasicParameterCommand = new RelayCommand(_ => DeleteBasicParameter());
-        SaveBasicParametersCommand = new RelayCommand(_ => SaveBasicParameters());
-        ReloadBasicParametersCommand = new RelayCommand(_ => LoadBasicParameters());
-        ResetBasicParametersCommand = new RelayCommand(_ => ResetBasicParameters());
-
-        AddRecipeCommand = new RelayCommand(_ => AddRecipe());
-        DeleteRecipeCommand = new RelayCommand(_ => DeleteRecipe());
-        AddRecipeParameterCommand = new RelayCommand(_ => AddRecipeParameter());
-        DeleteRecipeParameterCommand = new RelayCommand(_ => DeleteRecipeParameter());
-        SaveRecipesCommand = new RelayCommand(_ => SaveRecipes());
-        ReloadRecipesCommand = new RelayCommand(_ => LoadRecipes());
-        ResetRecipesCommand = new RelayCommand(_ => ResetRecipes());
-        TestConnectionCommand = new RelayCommand(_ => RunConnectionTest());
-
-        LoadBasicParameters();
-        LoadRecipes();
-    }
 
     public ObservableCollection<DeviceParameter> BasicParameters { get; } = [];
 
@@ -80,6 +56,10 @@ public sealed class ToolMainViewModel : ObservableObject
 
     public string ToolVersion => Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
 
+    #endregion
+
+    #region 命令
+
     public ICommand AddBasicParameterCommand { get; }
 
     public ICommand DeleteBasicParameterCommand { get; }
@@ -105,6 +85,36 @@ public sealed class ToolMainViewModel : ObservableObject
     public ICommand ResetRecipesCommand { get; }
 
     public ICommand TestConnectionCommand { get; }
+
+    #endregion
+
+    #region 方法
+
+    public ToolMainViewModel(
+        BasicConfigService basicConfigService,
+        RecipeConfigService recipeConfigService)
+    {
+        _basicConfigService = basicConfigService ?? throw new ArgumentNullException(nameof(basicConfigService));
+        _recipeConfigService = recipeConfigService ?? throw new ArgumentNullException(nameof(recipeConfigService));
+
+        AddBasicParameterCommand = new RelayCommand(_ => AddBasicParameter());
+        DeleteBasicParameterCommand = new RelayCommand(_ => DeleteBasicParameter());
+        SaveBasicParametersCommand = new RelayCommand(_ => SaveBasicParameters());
+        ReloadBasicParametersCommand = new RelayCommand(_ => LoadBasicParameters());
+        ResetBasicParametersCommand = new RelayCommand(_ => ResetBasicParameters());
+
+        AddRecipeCommand = new RelayCommand(_ => AddRecipe());
+        DeleteRecipeCommand = new RelayCommand(_ => DeleteRecipe());
+        AddRecipeParameterCommand = new RelayCommand(_ => AddRecipeParameter());
+        DeleteRecipeParameterCommand = new RelayCommand(_ => DeleteRecipeParameter());
+        SaveRecipesCommand = new RelayCommand(_ => SaveRecipes());
+        ReloadRecipesCommand = new RelayCommand(_ => LoadRecipes());
+        ResetRecipesCommand = new RelayCommand(_ => ResetRecipes());
+        TestConnectionCommand = new RelayCommand(_ => RunConnectionTest());
+
+        LoadBasicParameters();
+        LoadRecipes();
+    }
 
     private void LoadBasicParameters()
     {
@@ -270,4 +280,6 @@ public sealed class ToolMainViewModel : ObservableObject
 
         StatusMessage = $"模拟连接测试通过 | 设备 {deviceCode} | {DateTime.Now:yyyy-MM-dd HH:mm:ss}";
     }
+
+    #endregion
 }

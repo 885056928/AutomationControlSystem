@@ -11,26 +11,14 @@ namespace Pages.ViewModels;
 
 public sealed class PermissionManagementViewModel : ObservableObject, IDisposable
 {
+    #region 属性
+
     private readonly IUserService _users;
     private readonly ILogService? _log;
     private readonly Dictionary<UserRole, Draft> _drafts = [];
     private UserRoleOption? _selectedRole;
     private string _statusKey = string.Empty;
     private bool _isConfirming;
-
-    public PermissionManagementViewModel(IUserService users, ILogService? log = null)
-    {
-        _users = users;
-        _log = log;
-        Roles = new ObservableCollection<UserRoleOption>(new[] { UserRole.Administrator, UserRole.Engineer, UserRole.Operator }
-            .Where(users.CanConfigureRole).Select(role => new UserRoleOption(role)));
-        SaveCommand = new RelayCommand(_ => IsConfirming = true, _ => CanSave);
-        ConfirmSaveCommand = new RelayCommand(_ => Save(), _ => IsConfirming && CanSave);
-        CancelSaveCommand = new RelayCommand(_ => IsConfirming = false);
-        DiscardCommand = new RelayCommand(_ => Discard(), _ => SelectedRole is not null && HasChanges);
-        SelectedRole = Roles.FirstOrDefault();
-        LanguageManager.LanguageChanged += OnLanguageChanged;
-    }
 
     public ObservableCollection<UserRoleOption> Roles { get; }
     public ObservableCollection<PermissionItemViewModel> Permissions { get; } = [];
@@ -58,10 +46,35 @@ public sealed class PermissionManagementViewModel : ObservableObject, IDisposabl
     }
     public string StatusMessage => LanguageManager.GetString(string.IsNullOrEmpty(_statusKey)
         ? (HasAnyChanges ? "Permission_Unsaved" : "Permission_Ready") : _statusKey);
+
+    private sealed record Draft(IReadOnlyDictionary<string, bool> Original, List<PermissionItemViewModel> Items);
+
+    #endregion
+
+    #region 命令
+
     public RelayCommand SaveCommand { get; }
     public RelayCommand ConfirmSaveCommand { get; }
     public RelayCommand CancelSaveCommand { get; }
     public RelayCommand DiscardCommand { get; }
+
+    #endregion
+
+    #region 方法
+
+    public PermissionManagementViewModel(IUserService users, ILogService? log = null)
+    {
+        _users = users;
+        _log = log;
+        Roles = new ObservableCollection<UserRoleOption>(new[] { UserRole.Administrator, UserRole.Engineer, UserRole.Operator }
+            .Where(users.CanConfigureRole).Select(role => new UserRoleOption(role)));
+        SaveCommand = new RelayCommand(_ => IsConfirming = true, _ => CanSave);
+        ConfirmSaveCommand = new RelayCommand(_ => Save(), _ => IsConfirming && CanSave);
+        CancelSaveCommand = new RelayCommand(_ => IsConfirming = false);
+        DiscardCommand = new RelayCommand(_ => Discard(), _ => SelectedRole is not null && HasChanges);
+        SelectedRole = Roles.FirstOrDefault();
+        LanguageManager.LanguageChanged += OnLanguageChanged;
+    }
 
     public void ShowUnsavedWarning()
     {
@@ -90,6 +103,7 @@ public sealed class PermissionManagementViewModel : ObservableObject, IDisposabl
         if (SelectedRole is null) return;
         try
         {
+            // 每个角色保留独立草稿，切换角色时不丢失尚未保存的勾选。
             if (!_drafts.TryGetValue(SelectedRole.Role, out var draft))
             {
                 var grants = _users.GetRolePermissions(SelectedRole.Role);
@@ -128,6 +142,7 @@ public sealed class PermissionManagementViewModel : ObservableObject, IDisposabl
             var latest = _users.GetRolePermissions(SelectedRole.Role);
             var changes = draft.Items.Where(item => draft.Original[item.Key] != item.IsAllowed)
                 .ToDictionary(item => item.Key, item => item.IsAllowed);
+            // 仅检查本次修改项，防止覆盖其他会话已保存的同项权限变更。
             if (changes.Keys.Any(key => latest[key] != draft.Original[key]))
             {
                 _statusKey = "Permission_Conflict";
@@ -159,6 +174,7 @@ public sealed class PermissionManagementViewModel : ObservableObject, IDisposabl
     private void RemoveDraft(UserRole role)
     {
         if (!_drafts.Remove(role, out var draft)) return;
+        // 草稿被丢弃或替换后解除订阅，避免旧条目继续影响当前页面状态。
         foreach (var item in draft.Items) item.PropertyChanged -= OnPermissionChanged;
     }
 
@@ -188,5 +204,5 @@ public sealed class PermissionManagementViewModel : ObservableObject, IDisposabl
         foreach (var role in _drafts.Keys.ToList()) RemoveDraft(role);
     }
 
-    private sealed record Draft(IReadOnlyDictionary<string, bool> Original, List<PermissionItemViewModel> Items);
+    #endregion
 }

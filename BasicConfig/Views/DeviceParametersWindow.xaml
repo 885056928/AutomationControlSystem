@@ -1,8 +1,10 @@
-﻿<Window x:Class="BasicConfig.Views.DeviceParametersWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="{DynamicResource Right_DeviceParameters}"
-        Style="{DynamicResource ParameterWindowStyle}" WindowStartupLocation="CenterOwner">
+﻿<Window
+    x:Class="BasicConfig.Views.DeviceParametersWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="{DynamicResource Right_DeviceParameters}"
+    Style="{DynamicResource ParameterWindowStyle}"
+    WindowStartupLocation="CenterOwner">
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -16,38 +18,92 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="68" />
         </Grid.RowDefinitions>
-        <Border MouseLeftButtonDown="OnHeaderMouseLeftButtonDown" Padding="20,0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+        <Border
+            Padding="20,0"
+            Background="{DynamicResource SurfaceBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="0,0,0,1"
+            MouseLeftButtonDown="OnHeaderMouseLeftButtonDown">
             <Grid>
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Margin="0,0,18,0">
-                    <TextBlock FontSize="20" FontWeight="SemiBold" Text="{DynamicResource Right_DeviceParameters}" />
-                    <TextBlock Margin="0,5,0,0" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
-                               Text="{DynamicResource Parameter_EditHint}" TextWrapping="Wrap" />
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Margin="0,0,18,0" VerticalAlignment="Center">
+                    <TextBlock
+                        FontSize="20"
+                        FontWeight="SemiBold"
+                        Text="{DynamicResource Right_DeviceParameters}" />
+                    <TextBlock
+                        Margin="0,5,0,0"
+                        FontSize="11"
+                        Foreground="{DynamicResource TextSecondaryBrush}"
+                        Text="{DynamicResource Parameter_EditHint}"
+                        TextWrapping="Wrap" />
                 </StackPanel>
             </Grid>
         </Border>
         <Grid Grid.Row="1" Margin="16">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
             <Border Style="{StaticResource ParameterPanelStyle}">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Margin="16" FontWeight="SemiBold" Text="{DynamicResource Parameter_Menu}" />
-                    <ListBox x:Name="ParameterMenu" Margin="8,0,8,8" Style="{StaticResource ParameterMenuStyle}" SelectedIndex="0"
-                             AutomationProperties.Name="{DynamicResource Parameter_Menu}">
-                        <ListBoxItem Tag="DeviceInformation" Content="{DynamicResource Parameter_DeviceInformation}" />
+                    <TextBlock
+                        Margin="16"
+                        DockPanel.Dock="Top"
+                        FontWeight="SemiBold"
+                        Text="{DynamicResource Parameter_Menu}" />
+                    <ListBox
+                        x:Name="ParameterMenu"
+                        Margin="8,0,8,8"
+                        AutomationProperties.Name="{DynamicResource Parameter_Menu}"
+                        SelectedIndex="0"
+                        Style="{StaticResource ParameterMenuStyle}">
+                        <ListBoxItem Content="{DynamicResource Parameter_DeviceInformation}" Tag="DeviceInformation" />
                     </ListBox>
                 </DockPanel>
             </Border>
-            <Border Grid.Column="2" Padding="16" Style="{StaticResource ParameterPanelStyle}">
-                <ContentControl x:Name="ParameterContentHost" Content="{Binding}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <Border
+                Grid.Column="2"
+                Padding="16"
+                Style="{StaticResource ParameterPanelStyle}">
+                <ContentControl
+                    x:Name="ParameterContentHost"
+                    HorizontalContentAlignment="Stretch"
+                    VerticalContentAlignment="Stretch"
+                    Content="{Binding}">
                     <ContentControl.ContentTemplate>
                         <DataTemplate>
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                                 <StackPanel>
-                                    <TextBlock Margin="0,0,0,24" FontSize="20" FontWeight="SemiBold" Text="{DynamicResource Parameter_DeviceInformation}" />
-                                    <TextBlock Margin="0,0,0,6" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Parameter_DeviceCode}" />
-                                    <TextBox x:Name="DeviceCodeEditor" Margin="0,0,0,16" Style="{StaticResource ParameterEditorStyle}" Text="{Binding DeviceCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{DynamicResource Parameter_DeviceCode}" />
-                                    <TextBlock Margin="0,0,0,6" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Parameter_StationName}" />
-                                    <TextBox x:Name="StationNameEditor" Margin="0,0,0,16" Style="{StaticResource ParameterEditorStyle}" Text="{Binding StationName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{DynamicResource Parameter_StationName}" />
+                                    <TextBlock
+                                        Margin="0,0,0,24"
+                                        FontSize="20"
+                                        FontWeight="SemiBold"
+                                        Text="{DynamicResource Parameter_DeviceInformation}" />
+                                    <TextBlock
+                                        Margin="0,0,0,6"
+                                        Foreground="{DynamicResource TextSecondaryBrush}"
+                                        Text="{DynamicResource Parameter_DeviceCode}" />
+                                    <TextBox
+                                        x:Name="DeviceCodeEditor"
+                                        Margin="0,0,0,16"
+                                        AutomationProperties.Name="{DynamicResource Parameter_DeviceCode}"
+                                        Style="{StaticResource ParameterEditorStyle}"
+                                        Text="{Binding DeviceCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock
+                                        Margin="0,0,0,6"
+                                        Foreground="{DynamicResource TextSecondaryBrush}"
+                                        Text="{DynamicResource Parameter_StationName}" />
+                                    <TextBox
+                                        x:Name="StationNameEditor"
+                                        Margin="0,0,0,16"
+                                        AutomationProperties.Name="{DynamicResource Parameter_StationName}"
+                                        Style="{StaticResource ParameterEditorStyle}"
+                                        Text="{Binding StationName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
                             </ScrollViewer>
                         </DataTemplate>
@@ -55,14 +111,39 @@
                 </ContentControl>
             </Border>
         </Grid>
-        <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+        <Border
+            Grid.Row="2"
+            Background="{DynamicResource SurfaceBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="0,1,0,0">
             <Grid Margin="18,8">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <TextBlock Margin="0,0,16,0" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap"
-                           Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding StatusMessage}" AutomationProperties.LiveSetting="Polite" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button x:Name="CancelButton" Margin="0,0,12,0" Content="{DynamicResource Parameter_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
-                    <Button x:Name="SaveButton" Content="{DynamicResource Parameter_Save}" Command="{Binding SaveCommand}" BorderBrush="{DynamicResource AccentBrush}" />
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    Margin="0,0,16,0"
+                    VerticalAlignment="Center"
+                    AutomationProperties.LiveSetting="Polite"
+                    FontSize="12"
+                    Foreground="{DynamicResource TextSecondaryBrush}"
+                    Text="{Binding StatusMessage}"
+                    TextWrapping="Wrap" />
+                <StackPanel
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal">
+                    <Button
+                        x:Name="CancelButton"
+                        Margin="0,0,12,0"
+                        Command="{Binding CancelCommand}"
+                        Content="{DynamicResource Parameter_Cancel}"
+                        IsCancel="True" />
+                    <Button
+                        x:Name="SaveButton"
+                        BorderBrush="{DynamicResource AccentBrush}"
+                        Command="{Binding SaveCommand}"
+                        Content="{DynamicResource Parameter_Save}" />
                 </StackPanel>
             </Grid>
         </Border>

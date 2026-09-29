@@ -1,4 +1,4 @@
-# BasicConfig
+﻿# BasicConfig
 
 设备基础参数配置项目。
 
@@ -10,7 +10,7 @@
 
 ## 默认文件
 
-`Config/BasicConfig/DeviceParameters.json`
+`Config/Machine/SystemConfig.json`
 ## 显示窗口
 
 - Views/DeviceParametersWindow.xaml：只读显示设备基础参数。

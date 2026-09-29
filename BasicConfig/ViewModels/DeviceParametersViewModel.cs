@@ -10,22 +10,14 @@ namespace BasicConfig.ViewModels;
 
 public sealed class DeviceParametersViewModel : ObservableObject, IDisposable
 {
+    #region 属性
+
     private readonly BasicConfigService _configService;
     private readonly IUserService? _users;
     private string? _statusKey;
+    // 草稿修改仅在保存成功后发布到运行参数，取消时可直接丢弃。
     private DeviceConfiguration? _draft;
     public event Action<bool>? CloseRequested;
-
-    public DeviceParametersViewModel(BasicConfigService configService, IUserService? users = null)
-    {
-        _users = users;
-        _configService = configService ?? throw new ArgumentNullException(nameof(configService));
-        RefreshCommand = new RelayCommand(_ => LoadParameters());
-        SaveCommand = new RelayCommand(_ => Save(), _ => _draft is not null && (_users is null || _users.HasPermission("DeviceParameters")));
-        CancelCommand = new RelayCommand(_ => CloseRequested?.Invoke(false));
-        LoadParameters();
-        LanguageManager.LanguageChanged += OnLanguageChanged;
-    }
 
     public ObservableCollection<DeviceParameter> Parameters { get; } = [];
     public string DeviceCode
@@ -37,6 +29,36 @@ public sealed class DeviceParametersViewModel : ObservableObject, IDisposable
     {
         get => Parameters.FirstOrDefault(parameter => parameter.Key == "StationName")?.Value ?? string.Empty;
         set => SetInformation("StationName", value, nameof(StationName));
+    }
+    public bool HasParameters => Parameters.Count > 0;
+
+    public string ConfigPath => _configService.ConfigPath;
+
+    public string StatusMessage => _statusKey is null
+        ? $"{LanguageManager.GetString("Parameter_Count")}: {Parameters.Count}"
+        : LanguageManager.GetString(_statusKey);
+
+    #endregion
+
+    #region 命令
+
+    public ICommand RefreshCommand { get; }
+    public RelayCommand SaveCommand { get; }
+    public ICommand CancelCommand { get; }
+
+    #endregion
+
+    #region 方法
+
+    public DeviceParametersViewModel(BasicConfigService configService, IUserService? users = null)
+    {
+        _users = users;
+        _configService = configService ?? throw new ArgumentNullException(nameof(configService));
+        RefreshCommand = new RelayCommand(_ => LoadParameters());
+        SaveCommand = new RelayCommand(_ => Save(), _ => _draft is not null && (_users is null || _users.HasPermission("DeviceParameters")));
+        CancelCommand = new RelayCommand(_ => CloseRequested?.Invoke(false));
+        LoadParameters();
+        LanguageManager.LanguageChanged += OnLanguageChanged;
     }
     private void SetInformation(string key, string value, string propertyName)
     {
@@ -51,17 +73,6 @@ public sealed class DeviceParametersViewModel : ObservableObject, IDisposable
         parameter.Value = value;
         OnPropertyChanged(propertyName);
     }
-    public bool HasParameters => Parameters.Count > 0;
-
-    public string ConfigPath => _configService.ConfigPath;
-
-    public string StatusMessage => _statusKey is null
-        ? $"{LanguageManager.GetString("Parameter_Count")}: {Parameters.Count}"
-        : LanguageManager.GetString(_statusKey);
-
-    public ICommand RefreshCommand { get; }
-    public RelayCommand SaveCommand { get; }
-    public ICommand CancelCommand { get; }
 
     private void Save()
     {
@@ -131,4 +142,6 @@ public sealed class DeviceParametersViewModel : ObservableObject, IDisposable
     }
 
     public void Dispose() => LanguageManager.LanguageChanged -= OnLanguageChanged;
+
+    #endregion
 }

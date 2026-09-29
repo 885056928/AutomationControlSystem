@@ -1,0 +1,57 @@
+﻿<UserControl x:Class="Pages.Views.PathManagementView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary><ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="/Pages;component/Resources/ManagementStyles.xaml" />
+            <ResourceDictionary Source="/WpfControlLibrary;component/Themes/ParameterWindow.xaml" />
+        </ResourceDictionary.MergedDictionaries></ResourceDictionary>
+    </UserControl.Resources>
+    <Grid Margin="12">
+        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel IsEnabled="{Binding CanEdit}">
+                <TextBlock Margin="0,0,0,10" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Text="{DynamicResource Path_Hint}" />
+                <TextBlock Margin="0,0,0,4" Foreground="{DynamicResource TextPrimaryBrush}" Text="{DynamicResource Path_Software}" />
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <TextBox x:Name="SoftwarePathEditor" MinWidth="0" MinHeight="32" Height="32" Style="{StaticResource ParameterEditorStyle}"
+                             Text="{Binding SoftwarePath, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding SoftwarePath}" AutomationProperties.Name="{DynamicResource Path_Software}" />
+                    <Button Grid.Column="1" Margin="8,0,0,0" Style="{StaticResource ManagementActionButtonStyle}"
+                            Content="{DynamicResource Path_Browse}" Command="{Binding BrowseCommand}" CommandParameter="Software" />
+                </Grid>
+                <TextBlock Margin="0,0,0,4" Foreground="{DynamicResource TextPrimaryBrush}" Text="{DynamicResource Path_Machine}" />
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <TextBox x:Name="MachinePathEditor" MinWidth="0" MinHeight="32" Height="32" Style="{StaticResource ParameterEditorStyle}"
+                             Text="{Binding MachinePath, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding MachinePath}" AutomationProperties.Name="{DynamicResource Path_Machine}" />
+                    <Button Grid.Column="1" Margin="8,0,0,0" Style="{StaticResource ManagementActionButtonStyle}"
+                            Content="{DynamicResource Path_Browse}" Command="{Binding BrowseCommand}" CommandParameter="Machine" />
+                </Grid>
+                <TextBlock Margin="0,0,0,4" Foreground="{DynamicResource TextPrimaryBrush}" Text="{DynamicResource Path_Recipe}" />
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <TextBox x:Name="RecipePathEditor" MinWidth="0" MinHeight="32" Height="32" Style="{StaticResource ParameterEditorStyle}"
+                             Text="{Binding RecipePath, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding RecipePath}" AutomationProperties.Name="{DynamicResource Path_Recipe}" />
+                    <Button Grid.Column="1" Margin="8,0,0,0" Style="{StaticResource ManagementActionButtonStyle}"
+                            Content="{DynamicResource Path_Browse}" Command="{Binding BrowseCommand}" CommandParameter="Recipe" />
+                </Grid>
+                <TextBlock Margin="0,0,0,4" Foreground="{DynamicResource TextPrimaryBrush}" Text="{DynamicResource Path_Log}" />
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <TextBox x:Name="LogPathEditor" MinWidth="0" MinHeight="32" Height="32" Style="{StaticResource ParameterEditorStyle}"
+                             Text="{Binding LogPath, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding LogPath}" AutomationProperties.Name="{DynamicResource Path_Log}" />
+                    <Button Grid.Column="1" Margin="8,0,0,0" Style="{StaticResource ManagementActionButtonStyle}"
+                            Content="{DynamicResource Path_Browse}" Command="{Binding BrowseCommand}" CommandParameter="Log" />
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="1" Margin="0,12,0,0">
+            <TextBlock Margin="0,0,0,10" Text="{Binding StatusMessage}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Margin="0,0,10,0" MinWidth="82" Style="{StaticResource ManagementActionButtonStyle}" Content="{DynamicResource Parameter_Cancel}" Command="{Binding CancelCommand}" />
+                <Button MinWidth="82" Style="{StaticResource ManagementActionButtonStyle}" Content="{DynamicResource Parameter_Save}" Command="{Binding SaveCommand}" BorderBrush="{DynamicResource AccentBrush}" />
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</UserControl>

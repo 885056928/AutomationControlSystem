@@ -1,15 +1,29 @@
 <Solution>
-  <Project Path="BasicConfig/BasicConfig.csproj" />
-  <Project Path="Common/Common.csproj" />
-  <Project Path="Hardware/Hardware.csproj" />
-  <Project Path="Language/Language.csproj" />
-  <Project Path="Main/Main.csproj" />
-  <Project Path="Motion/Motion.csproj" />
-  <Project Path="Pages/Pages.csproj" />
-  <Project Path="RecipeConfig/RecipeConfig.csproj" />
-  <Project Path="RunTimeData/RunTimeData.csproj" />
-  <Project Path="Tests/Tests.csproj" />
-  <Project Path="Tool/Tool.csproj" />
-  <Project Path="Windows/Windows.csproj" />
-  <Project Path="WpfControlLibrary/WpfControlLibrary.csproj" />
+  <Folder Name="/1. Main/">
+    <Project Path="Main/Main.csproj" />
+  </Folder>
+  <Folder Name="/2. Common/">
+    <Project Path="Common/Common.csproj" />
+    <Project Path="Language/Language.csproj" />
+    <Project Path="RunTimeData/RunTimeData.csproj" />
+    <Project Path="WpfControlLibrary/WpfControlLibrary.csproj" />
+  </Folder>
+  <Folder Name="/3. Pages&amp;Windows/">
+    <Project Path="Pages/Pages.csproj" />
+    <Project Path="Windows/Windows.csproj" />
+  </Folder>
+  <Folder Name="/4. Config/">
+    <Project Path="BasicConfig/BasicConfig.csproj" />
+    <Project Path="RecipeConfig/RecipeConfig.csproj" />
+  </Folder>
+  <Folder Name="/5. Motion/">
+    <Project Path="Hardware/Hardware.csproj" />
+    <Project Path="Motion/Motion.csproj" />
+  </Folder>
+  <Folder Name="/6. Tool/">
+    <Project Path="Tool/Tool.csproj" />
+  </Folder>
+  <Folder Name="/7. Test/">
+    <Project Path="Tests/Tests.csproj" />
+  </Folder>
 </Solution>

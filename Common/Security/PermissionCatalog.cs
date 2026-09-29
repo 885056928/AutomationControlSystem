@@ -1,4 +1,4 @@
-using Common.Models;
+﻿using Common.Models;
 
 namespace Common.Security;
 
@@ -11,7 +11,10 @@ public static class PermissionCatalog
         "DeviceParameters",
         "RecipeParameters",
         "Start",
-        "Reset"
+        "Reset",
+        "SingleStep",
+        "ClearAlarm",
+        "SwitchRecipe"
     };
 
     public static IReadOnlyList<FeaturePermission> Features { get; } = Array.AsReadOnly(new[]
@@ -28,13 +31,18 @@ public static class PermissionCatalog
         new FeaturePermission("AIAO", "Sub_Motion_AIAO", "Menu_MotionControl"),
         new FeaturePermission("ConditionConfig", "Sub_Motion_ConditionConfig", "Menu_MotionControl"),
         new FeaturePermission("LogManagement", "Sub_System_LogManagement", "Menu_SystemSettings"),
+        new FeaturePermission("PathManagement", "Sub_System_PathManagement", "Menu_SystemSettings"),
         new FeaturePermission("LogSettings", "Log_Settings", "Menu_SystemSettings"),
         new FeaturePermission("DeviceParametersView", "Permission_ViewDeviceParameters", "Right_ParameterWindows"),
         new FeaturePermission("DeviceParameters", "Permission_EditDeviceParameters", "Right_ParameterWindows"),
         new FeaturePermission("RecipeParametersView", "Permission_ViewRecipeParameters", "Right_ParameterWindows"),
         new FeaturePermission("RecipeParameters", "Permission_EditRecipeParameters", "Right_ParameterWindows"),
         new FeaturePermission("Start", "Right_Start", "Right_SpecialFunctions"),
-        new FeaturePermission("Reset", "Right_Reset", "Right_SpecialFunctions")
+        new FeaturePermission("Reset", "Right_FullReset", "Right_SpecialFunctions"),
+        new FeaturePermission("SingleStep", "Right_SingleStep", "Right_SpecialFunctions"),
+        new FeaturePermission("ClearAlarm", "Right_ClearAlarm", "Right_SpecialFunctions"),
+        new FeaturePermission("StopFeeding", "Right_StopFeeding", "Right_SpecialFunctions"),
+        new FeaturePermission("SwitchRecipe", "Right_SwitchRecipe", "Right_SpecialFunctions")
     });
 
     public static bool IsKnown(string key) => Features.Any(feature => feature.Key == key);
@@ -59,7 +67,7 @@ public static class PermissionCatalog
             return true;
         }
 
-        if (key == "LogSettings")
+        if (key is "LogSettings" or "PathManagement")
         {
             return role == UserRole.Administrator;
         }

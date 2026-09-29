@@ -5,17 +5,7 @@ namespace Main.ViewModels;
 
 public sealed class MenuItemViewModel : ObservableObject
 {
-    public MenuItemViewModel(
-        string titleKey,
-        string descriptionKey,
-        string iconData,
-        IReadOnlyList<SubMenuItemViewModel> subMenuItems)
-    {
-        TitleKey = titleKey;
-        DescriptionKey = descriptionKey;
-        IconData = iconData;
-        SubMenuItems = subMenuItems;
-    }
+    #region 属性
 
     public string TitleKey { get; }
 
@@ -29,6 +19,26 @@ public sealed class MenuItemViewModel : ObservableObject
 
     public string Description => LanguageManager.GetString(DescriptionKey);
 
+    #endregion
+
+    #region 命令
+
+    #endregion
+
+    #region 方法
+
+    public MenuItemViewModel(
+        string titleKey,
+        string descriptionKey,
+        string iconData,
+        IReadOnlyList<SubMenuItemViewModel> subMenuItems)
+    {
+        TitleKey = titleKey;
+        DescriptionKey = descriptionKey;
+        IconData = iconData;
+        SubMenuItems = subMenuItems;
+    }
+
     public void RefreshLocalization()
     {
         OnPropertyChanged(nameof(Title));
@@ -39,4 +49,6 @@ public sealed class MenuItemViewModel : ObservableObject
             subMenuItem.RefreshLocalization();
         }
     }
+
+    #endregion
 }

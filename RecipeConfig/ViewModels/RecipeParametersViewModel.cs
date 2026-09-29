@@ -10,23 +10,15 @@ namespace RecipeConfig.ViewModels;
 
 public sealed class RecipeParametersViewModel : ObservableObject, IDisposable
 {
+    #region 属性
+
     private readonly RecipeConfigService _configService;
     private readonly IUserService? _users;
     private RecipeDefinition? _selectedRecipe;
     private string? _statusKey;
+    // 草稿修改仅在保存成功后发布到运行参数，取消时可直接丢弃。
     private RecipeConfiguration? _draft;
     public event Action<bool>? CloseRequested;
-
-    public RecipeParametersViewModel(RecipeConfigService configService, IUserService? users = null)
-    {
-        _users = users;
-        _configService = configService ?? throw new ArgumentNullException(nameof(configService));
-        RefreshCommand = new RelayCommand(_ => LoadRecipes());
-        SaveCommand = new RelayCommand(_ => Save(), _ => _draft is not null && Recipes.Count > 0 && (_users is null || _users.HasPermission("RecipeParameters")));
-        CancelCommand = new RelayCommand(_ => CloseRequested?.Invoke(false));
-        LoadRecipes();
-        LanguageManager.LanguageChanged += OnLanguageChanged;
-    }
 
     public ObservableCollection<RecipeDefinition> Recipes { get; } = [];
 
@@ -46,9 +38,28 @@ public sealed class RecipeParametersViewModel : ObservableObject, IDisposable
         ? $"{LanguageManager.GetString("Parameter_RecipeCount")}: {Recipes.Count}"
         : LanguageManager.GetString(_statusKey);
 
+    #endregion
+
+    #region 命令
+
     public ICommand RefreshCommand { get; }
     public RelayCommand SaveCommand { get; }
     public ICommand CancelCommand { get; }
+
+    #endregion
+
+    #region 方法
+
+    public RecipeParametersViewModel(RecipeConfigService configService, IUserService? users = null)
+    {
+        _users = users;
+        _configService = configService ?? throw new ArgumentNullException(nameof(configService));
+        RefreshCommand = new RelayCommand(_ => LoadRecipes());
+        SaveCommand = new RelayCommand(_ => Save(), _ => _draft is not null && Recipes.Count > 0 && (_users is null || _users.HasPermission("RecipeParameters")));
+        CancelCommand = new RelayCommand(_ => CloseRequested?.Invoke(false));
+        LoadRecipes();
+        LanguageManager.LanguageChanged += OnLanguageChanged;
+    }
 
     private void Save()
     {
@@ -110,4 +121,6 @@ public sealed class RecipeParametersViewModel : ObservableObject, IDisposable
 
     private void OnLanguageChanged(object? sender, EventArgs args) => OnPropertyChanged(nameof(StatusMessage));
     public void Dispose() => LanguageManager.LanguageChanged -= OnLanguageChanged;
+
+    #endregion
 }

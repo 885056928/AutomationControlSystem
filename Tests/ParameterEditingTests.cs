@@ -193,6 +193,62 @@ public sealed class ParameterEditingTests : IDisposable
         Assert.Equal(original, File.ReadAllText(path));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ClosingWindowDirectly_DiscardsEdits(bool device)
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var runtime = new RuntimeParameterStore();
+            var path = Path.Combine(_directory, "close.json");
+            System.Windows.Window window = device
+                ? new BasicConfig.Views.DeviceParametersWindow(new BasicConfigService(path, runtime))
+                : new RecipeConfig.Views.RecipeParametersWindow(new RecipeConfigService(path, runtime));
+            var original = File.ReadAllText(path);
+            var previousDevice = runtime.Device;
+            var previousRecipes = runtime.Recipes;
+            if (device) ((DeviceParametersViewModel)window.DataContext).StationName = "UNSAVED";
+            else ((RecipeParametersViewModel)window.DataContext).SelectedRecipe!.Code = "UNSAVED";
+            window.Close();
+            Assert.Equal(original, File.ReadAllText(path));
+            Assert.Same(previousDevice, runtime.Device);
+            Assert.Same(previousRecipes, runtime.Recipes);
+        });
+    }
+
+    [Fact]
+    public void EmptyRecipeList_CannotSaveButCanCancel()
+    {
+        var service = new RecipeConfigService(Path.Combine(_directory, "empty.json"), new RuntimeParameterStore());
+        service.Save(new RecipeConfig.Models.RecipeConfiguration());
+        var original = File.ReadAllText(service.ConfigPath);
+        using var vm = new RecipeParametersViewModel(service);
+        bool? result = null;
+        vm.CloseRequested += saved => result = saved;
+        Assert.False(vm.SaveCommand.CanExecute(null));
+        vm.SaveCommand.Execute(null);
+        Assert.Null(result);
+        vm.CancelCommand.Execute(null);
+        Assert.False(result);
+        Assert.Equal(original, File.ReadAllText(service.ConfigPath));
+    }
+
+    [Fact]
+    public void SavedActiveRecipeName_RefreshesMainSidebar()
+    {
+        var service = new RecipeConfigService(Path.Combine(_directory, "main-recipe.json"), new RuntimeParameterStore());
+        using var main = new Main.ViewModels.MainViewModel("admin", new FakeUserService(), service);
+        using var editor = new RecipeParametersViewModel(service);
+        editor.SelectedRecipe!.Name = "NEW-ACTIVE-NAME";
+        editor.SaveCommand.Execute(null);
+        var notified = false;
+        main.PropertyChanged += (_, e) => notified |= e.PropertyName == nameof(main.CurrentRecipeName);
+        main.RefreshCurrentRecipeName(service);
+        Assert.True(notified);
+        Assert.Equal("NEW-ACTIVE-NAME", main.CurrentRecipeName);
+    }
+
     private static IEnumerable<System.Windows.DependencyObject> Descendants(System.Windows.DependencyObject root)
     {
         for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)

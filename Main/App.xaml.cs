@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Windows;
 using System.Windows.Threading;
 using Language.Services;
@@ -52,8 +52,8 @@ public partial class App : Application
 
         DatabaseInitializer.Initialize();
         var userService = new UserService(new UserRepository());
-        var basicConfigService = new BasicConfigService();
-        var recipeConfigService = new RecipeConfigService();
+        var basicConfigService = new BasicConfigService(appConfig: _appConfigService);
+        var recipeConfigService = new RecipeConfigService(appConfig: _appConfigService);
         basicConfigService.Load();
         recipeConfigService.Load();
         var loginView = new LoginView(userService, recipeConfigService, basicConfigService, _logService, _appConfigService!);

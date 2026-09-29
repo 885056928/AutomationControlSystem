@@ -8,7 +8,7 @@ namespace RecipeConfig.Views;
 public partial class RecipeParametersWindow : Window
 {
     public RecipeParametersWindow()
-        : this(new RecipeConfigService())
+        : this(new RecipeConfigService(appConfig: new AppConfigService()))
     {
     }
 

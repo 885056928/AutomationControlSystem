@@ -80,21 +80,48 @@ public sealed class MotionCardConnection : HardwareConnectionBase
             return;
         }
 
-        if (State != HardwareConnectionState.Disconnected)
+        var errors = new List<Exception>();
+        try
         {
-            await DisconnectAsync().ConfigureAwait(false);
+            if (State != HardwareConnectionState.Disconnected)
+            {
+                await DisconnectAsync().ConfigureAwait(false);
+            }
+        }
+        catch (Exception exception)
+        {
+            errors.Add(exception);
         }
 
-        if (_driver is IAsyncDisposable asyncDisposable)
+        // 关闭设备失败也必须尝试释放驱动句柄，并保留两个阶段的错误。
+        try
         {
-            await asyncDisposable.DisposeAsync().ConfigureAwait(false);
+            if (_driver is IAsyncDisposable asyncDisposable)
+            {
+                await asyncDisposable.DisposeAsync().ConfigureAwait(false);
+            }
+            else if (_driver is IDisposable disposable)
+            {
+                disposable.Dispose();
+            }
         }
-        else if (_driver is IDisposable disposable)
+        catch (Exception exception)
         {
-            disposable.Dispose();
+            errors.Add(exception);
+        }
+        finally
+        {
+            _disposed = true;
+            GC.SuppressFinalize(this);
         }
 
-        _disposed = true;
-        GC.SuppressFinalize(this);
+        if (errors.Count == 1)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(errors[0]).Throw();
+        }
+        if (errors.Count > 1)
+        {
+            throw new AggregateException("运动控制卡关闭及资源释放失败", errors);
+        }
     }
 }

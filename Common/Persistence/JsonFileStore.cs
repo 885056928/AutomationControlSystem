@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 
 namespace Common.Persistence;
@@ -12,7 +12,9 @@ public sealed class JsonFileStore<T> where T : class, new()
         WriteIndented = true
     };
 
-    public JsonFileStore(string filePath)
+    private readonly string? _legacyFilePath;
+
+    public JsonFileStore(string filePath, string? legacyFilePath = null)
     {
         if (string.IsNullOrWhiteSpace(filePath))
         {
@@ -20,6 +22,7 @@ public sealed class JsonFileStore<T> where T : class, new()
         }
 
         FilePath = Path.GetFullPath(filePath);
+        _legacyFilePath = legacyFilePath is null ? null : Path.GetFullPath(legacyFilePath);
     }
 
     public string FilePath { get; }
@@ -28,21 +31,32 @@ public sealed class JsonFileStore<T> where T : class, new()
     {
         if (!File.Exists(FilePath))
         {
+            if (_legacyFilePath is not null && File.Exists(_legacyFilePath))
+            {
+                // 仅在新文件不存在时迁移旧配置，并保留旧文件供恢复。
+                var migrated = ReadDocument(_legacyFilePath);
+                Save(migrated);
+                return migrated;
+            }
             var defaultDocument = CreateDefault(defaultFactory);
             Save(defaultDocument);
             return defaultDocument;
         }
 
+        return ReadDocument(FilePath);
+    }
+
+    private static T ReadDocument(string path)
+    {
         try
         {
-            var json = File.ReadAllText(FilePath);
-            return JsonSerializer.Deserialize<T>(json, JsonOptions) ?? CreateDefault(defaultFactory);
+            return JsonSerializer.Deserialize<T>(File.ReadAllText(path), JsonOptions)
+                ?? throw new JsonException("配置内容不能为 null。");
         }
-        catch (JsonException)
+        catch (JsonException exception)
         {
-            var defaultDocument = CreateDefault(defaultFactory);
-            Save(defaultDocument);
-            return defaultDocument;
+            // 损坏配置必须保留供恢复；以文件读取错误交给现有界面错误边界处理。
+            throw new IOException($"配置文件格式无效：{path}", exception);
         }
     }
 
@@ -56,8 +70,7 @@ public sealed class JsonFileStore<T> where T : class, new()
             Directory.CreateDirectory(directory);
         }
 
-        // Write beside the destination, then atomically replace it. A failed write must
-        // never truncate the last saved configuration.
+        // 先写入同目录临时文件，再替换目标文件，避免写入失败截断上次保存的配置。
         var json = JsonSerializer.Serialize(document, JsonOptions);
         var temporaryPath = FilePath + $".{Guid.NewGuid():N}.tmp";
         try

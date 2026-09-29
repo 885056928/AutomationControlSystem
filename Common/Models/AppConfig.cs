@@ -1,7 +1,11 @@
-namespace Common.Models;
+﻿namespace Common.Models;
 
 public sealed class AppConfig
 {
+    public string SoftwareConfigPath { get; set; } = string.Empty;
+    public string MachineConfigPath { get; set; } = "Config/Machine/SystemConfig.json";
+    public string RecipeConfigPath { get; set; } = "Config/Recipe/RecipeConfig1.json";
+
     public string Language { get; set; } = "zh-CN";
 
     public string Theme { get; set; } = "Dark";

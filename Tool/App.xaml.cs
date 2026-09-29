@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using BasicConfig.Services;
 using RecipeConfig.Services;
 using Tool.ViewModels;
@@ -12,9 +12,10 @@ public partial class App : Application
     {
         base.OnStartup(eventArgs);
 
+        var appConfig = new Common.Services.AppConfigService();
         var viewModel = new ToolMainViewModel(
-            new BasicConfigService(),
-            new RecipeConfigService());
+            new BasicConfigService(appConfig: appConfig),
+            new RecipeConfigService(appConfig: appConfig));
 
         MainWindow = new ToolMainWindow(viewModel);
         MainWindow.Show();

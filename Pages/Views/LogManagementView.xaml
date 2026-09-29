@@ -1,4 +1,4 @@
-<UserControl x:Class="Pages.Views.LogManagementView"
+﻿<UserControl x:Class="Pages.Views.LogManagementView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
@@ -169,20 +169,6 @@
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            Text="{DynamicResource Log_Settings}" />
                 <WrapPanel Grid.Row="1" Margin="0,10,0,0">
-                    <TextBlock Margin="0,0,8,0"
-                               VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               Text="{DynamicResource Log_SaveDirectory}" />
-                    <TextBox Width="500"
-                             Height="32"
-                             Margin="0,0,8,8"
-                             Padding="6,0"
-                             VerticalContentAlignment="Center"
-                             Text="{Binding LogDirectory, UpdateSourceTrigger=PropertyChanged}" />
-                    <Button Margin="0,0,8,8"
-                            Command="{Binding BrowseLogDirectoryCommand}"
-                            Content="{DynamicResource Log_BrowseDirectory}"
-                            Style="{StaticResource LogActionButtonStyle}" />
                     <TextBlock Margin="16,0,8,0"
                                VerticalAlignment="Center"
                                Foreground="{DynamicResource TextSecondaryBrush}"

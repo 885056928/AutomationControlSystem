@@ -80,6 +80,8 @@
 - 权限业务规则：`docs/permissions.md`；运行时权限目录：`Common/Security/PermissionCatalog.cs`。
 - 重复启动提示：`Main/Views/StartupErrorWindow.xaml`，使用既有工业主题和主操作按钮；提示文案按需求固定为中文。
 - 参数窗口统一使用左侧 220px 菜单、16px 间距、右侧内容容器。设备参数仅包含“设备信息”页，配方参数仅包含“配方信息”页；共享样式位于 `WpfControlLibrary/Themes/ParameterWindow.xaml`，使用 Main 的动态主题资源。
-- 主界面右侧信息顺序：设备/连接状态、操作员、配方及追溯编号 → 启动/停止/复位/急停 → 参数窗口入口。
+- 主界面右栏宽度 240px：当前配方下拉框及追溯编号 → 特殊功能标题 → 整机复位、开始、单步、清除报警、停止供料、设备参数、配方参数，按钮单列排列；不再显示设备状态、连接状态和当前操作员。
 
 - 参数编辑窗口不显示系统标题栏按钮，顶栏可拖动；底部固定取消/保存。编辑框复用 `ParameterEditorStyle`，采用主题动态颜色与琥珀键盘焦点边框。
+
+- 系统设置 → 路径管理：四个纵向路径输入框与浏览按钮，底部固定取消/保存和状态反馈，复用 ParameterEditorStyle 与 ManagementActionButtonStyle。日志页仅编辑保留天数/容量，不再编辑日志目录。

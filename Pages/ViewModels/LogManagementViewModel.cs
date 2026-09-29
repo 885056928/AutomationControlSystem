@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows.Input;
@@ -11,6 +11,8 @@ namespace Pages.ViewModels;
 
 public sealed class LogManagementViewModel : ObservableObject, IDisposable
 {
+    #region 属性
+
     private readonly ILogService? _logService;
     private readonly AppConfigService? _appConfigService;
     private readonly IUserService? _users;
@@ -21,42 +23,9 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
     private int _logRetentionDays = LogStorageOptions.DefaultRetentionDays;
     private int _logMaxSizeMb = LogStorageOptions.DefaultMaxSizeMb;
 
-    public LogManagementViewModel(ILogService? logService, AppConfigService? appConfigService = null, IUserService? users = null)
-    {
-        _users = users;
-        _logService = logService;
-        _appConfigService = appConfigService;
-        Categories =
-        [
-            new LogCategoryOption(LogCategory.Operation),
-            new LogCategoryOption(LogCategory.Alarm),
-            new LogCategoryOption(LogCategory.Debug),
-            new LogCategoryOption(LogCategory.Communication),
-            new LogCategoryOption(LogCategory.Process)
-        ];
-
-        _selectedCategory = Categories[0];
-        RefreshCommand = new RelayCommand(_ => Refresh(), _ => CanViewLogs);
-        OpenLogFolderCommand = new RelayCommand(_ => OpenLogFolder(), _ => CanViewLogs);
-        SaveSettingsCommand = new RelayCommand(_ => SaveSettings(), _ => CanEditSettings);
-        BrowseLogDirectoryCommand = new RelayCommand(_ => BrowseLogDirectory(), _ => CanEditSettings);
-        LoadSettings();
-        LanguageManager.LanguageChanged += OnLanguageChanged;
-        Refresh();
-    }
-
     public ObservableCollection<LogEntry> Logs { get; } = [];
     public bool CanViewLogs => _users?.HasPermission("LogManagement") == true;
     public bool CanEditSettings => CanViewLogs && _users?.HasPermission("LogSettings") == true;
-
-    public void RefreshAccess()
-    {
-        OnPropertyChanged(nameof(CanViewLogs));
-        OnPropertyChanged(nameof(CanEditSettings));
-        foreach (var command in new[] { RefreshCommand, OpenLogFolderCommand, SaveSettingsCommand, BrowseLogDirectoryCommand })
-            (command as RelayCommand)?.RaiseCanExecuteChanged();
-        if (!CanViewLogs) Logs.Clear();
-    }
 
     public IReadOnlyList<LogCategoryOption> Categories { get; }
 
@@ -110,18 +79,59 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
         private set => SetProperty(ref _statusMessage, value);
     }
 
+    #endregion
+
+    #region 命令
+
     public ICommand RefreshCommand { get; }
 
     public ICommand OpenLogFolderCommand { get; }
 
     public ICommand SaveSettingsCommand { get; }
 
-    public ICommand BrowseLogDirectoryCommand { get; }
+    #endregion
+
+    #region 方法
+
+    public LogManagementViewModel(ILogService? logService, AppConfigService? appConfigService = null, IUserService? users = null)
+    {
+        _users = users;
+        _logService = logService;
+        _appConfigService = appConfigService;
+        Categories =
+        [
+            new LogCategoryOption(LogCategory.Operation),
+            new LogCategoryOption(LogCategory.Alarm),
+            new LogCategoryOption(LogCategory.Debug),
+            new LogCategoryOption(LogCategory.Communication),
+            new LogCategoryOption(LogCategory.Process)
+        ];
+
+        _selectedCategory = Categories[0];
+        RefreshCommand = new RelayCommand(_ => Refresh(), _ => CanViewLogs);
+        OpenLogFolderCommand = new RelayCommand(_ => OpenLogFolder(), _ => CanViewLogs);
+        SaveSettingsCommand = new RelayCommand(_ => SaveSettings(), _ => CanEditSettings);
+        LoadSettings();
+        LanguageManager.LanguageChanged += OnLanguageChanged;
+        Refresh();
+    }
+
+    public void RefreshAccess()
+    {
+        OnPropertyChanged(nameof(CanViewLogs));
+        OnPropertyChanged(nameof(CanEditSettings));
+        foreach (var command in new[] { RefreshCommand, OpenLogFolderCommand, SaveSettingsCommand })
+            (command as RelayCommand)?.RaiseCanExecuteChanged();
+        if (!CanViewLogs) Logs.Clear();
+    }
+
 
     public void Dispose()
     {
         LanguageManager.LanguageChanged -= OnLanguageChanged;
     }
+
+    public void ReloadSettings() { LoadSettings(); Refresh(); }
 
     private void LoadSettings()
     {
@@ -142,25 +152,6 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
             ? logDirectory
             : Path.Combine(AppContext.BaseDirectory, logDirectory));
     }
-    private void BrowseLogDirectory()
-    {
-        if (!CanEditSettings) return;
-        var initialDirectory = Directory.Exists(_logService?.LogRootDirectory)
-            ? _logService!.LogRootDirectory
-            : AppContext.BaseDirectory;
-
-        var dialog = new Microsoft.Win32.OpenFolderDialog
-        {
-            Title = LanguageManager.GetString("Log_SelectDirectory"),
-            InitialDirectory = initialDirectory,
-            Multiselect = false
-        };
-
-        if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.FolderName))
-        {
-            LogDirectory = dialog.FolderName;
-        }
-    }
     private void SaveSettings()
     {
         if (!CanEditSettings) { StatusMessage = LanguageManager.GetString("Permission_Denied"); return; }
@@ -173,7 +164,7 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
         try
         {
             var previousOptions = _logService.Options;
-            var newOptions = new LogStorageOptions(LogDirectory, LogRetentionDays, LogMaxSizeMb);
+            var newOptions = new LogStorageOptions(_logService.LogRootDirectory, LogRetentionDays, LogMaxSizeMb);
             _logService.ApplyOptions(newOptions);
 
             try
@@ -185,6 +176,7 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
             }
             catch
             {
+                // 配置未能持久化时恢复运行中的日志选项，保持与磁盘配置一致。
                 _logService.ApplyOptions(previousOptions);
                 throw;
             }
@@ -260,4 +252,6 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(SelectedCategory));
         Refresh();
     }
+
+    #endregion
 }

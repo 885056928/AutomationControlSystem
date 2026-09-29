@@ -1,4 +1,4 @@
-<Window x:Class="Main.Views.MainWindow"
+﻿<Window x:Class="Main.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -98,7 +98,7 @@
 
         <Style x:Key="SpecialActionButtonStyle" TargetType="Button">
             <Setter Property="Height" Value="38" />
-            <Setter Property="Margin" Value="0,0,8,8" />
+            <Setter Property="Margin" Value="0,0,0,8" />
             <Setter Property="Padding" Value="12,0" />
             <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
@@ -120,6 +120,7 @@
                                               VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45" /></Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="ActionBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                             </Trigger>
@@ -160,6 +161,9 @@
         </DataTemplate>
         <DataTemplate x:Key="PermissionManagementPageTemplate">
             <pages:PermissionManagementView DataContext="{Binding DataContext.PermissionManagement, RelativeSource={RelativeSource AncestorType=Window}}" />
+        </DataTemplate>
+        <DataTemplate x:Key="PathManagementPageTemplate">
+            <pages:PathManagementView DataContext="{Binding DataContext.PathManagement, RelativeSource={RelativeSource AncestorType=Window}}" />
         </DataTemplate>
         <DataTemplate x:Key="LogManagementPageTemplate">
             <pages:LogManagementView DataContext="{Binding DataContext.LogManagement, RelativeSource={RelativeSource AncestorType=Window}}" />
@@ -393,7 +397,7 @@
                 <ColumnDefinition Width="16" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="16" />
-                <ColumnDefinition Width="280" />
+                <ColumnDefinition Width="240" />
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0" Style="{DynamicResource PanelBorderStyle}">
@@ -470,6 +474,9 @@
                                                                         <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="UserManagement">
                                         <Setter Property="ContentTemplate" Value="{DynamicResource UserManagementPageTemplate}" />
                                     </DataTrigger>
+                                    <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="PathManagement">
+                                        <Setter Property="ContentTemplate" Value="{DynamicResource PathManagementPageTemplate}" />
+                                    </DataTrigger>
                                     <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="LogManagement">
                                         <Setter Property="ContentTemplate" Value="{DynamicResource LogManagementPageTemplate}" />
                                     </DataTrigger>
@@ -524,156 +531,46 @@
             </Border>
 
             <Border Grid.Column="4" Style="{DynamicResource PanelBorderStyle}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="18">
-
-
-                        <TextBlock Margin="0,14,0,0"
-                                   FontSize="12"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                   Text="{DynamicResource Right_SpecialParameters}" />
-                        <Grid Margin="0,12,0,0">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock FontSize="12"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                       Text="{DynamicResource Right_DeviceStatus}" />
-                            <TextBlock Grid.Column="1"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource SuccessBrush}"
-                                       Text="{DynamicResource Right_Online}" />
-                            <TextBlock Grid.Row="1"
-                                       Margin="0,10,0,0"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                       Text="{DynamicResource Right_ConnectionStatus}" />
-                            <TextBlock Grid.Row="1"
-                                       Grid.Column="1"
-                                       Margin="0,10,0,0"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource SuccessBrush}"
-                                       Text="{DynamicResource Right_Normal}" />
-                            <TextBlock Grid.Row="2"
-                                       Margin="0,10,0,0"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                       Text="{DynamicResource Right_CurrentOperator}" />
-                            <TextBlock Grid.Row="2"
-                                       Grid.Column="1"
-                                       Margin="0,10,0,0"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource TextPrimaryBrush}"
-                                       Text="{Binding Username}" />
-                            <TextBlock Grid.Row="3"
-                                       Margin="0,10,0,0"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="14">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
                                        Text="{DynamicResource Right_CurrentRecipe}" />
-                            <TextBlock Grid.Row="3"
-                                       Grid.Column="1"
-                                       MaxWidth="150"
-                                       Margin="0,10,0,0"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource AccentBrush}"
-                                       Text="{Binding CurrentRecipeName}"
-                                       TextTrimming="CharacterEllipsis"
-                                       ToolTip="{Binding CurrentRecipeName}" />
-                            <TextBlock Grid.Row="4"
-                                       Margin="0,10,0,0"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                       Text="{DynamicResource Right_BatchNumber}" />
-                            <TextBlock Grid.Row="4"
-                                       Grid.Column="1"
-                                       MaxWidth="150"
-                                       Margin="0,10,0,0"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource TextPrimaryBrush}"
-                                       Text="{Binding BatchNumber}"
-                                       TextTrimming="CharacterEllipsis"
-                                       ToolTip="{Binding BatchNumber}" />
-                            <TextBlock Grid.Row="5"
-                                       Margin="0,10,0,0"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                       Text="{DynamicResource Right_WaferNumber}" />
-                            <TextBlock Grid.Row="5"
-                                       Grid.Column="1"
-                                       MaxWidth="150"
-                                       Margin="0,10,0,0"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource TextPrimaryBrush}"
-                                       Text="{Binding WaferNumber}"
-                                       TextTrimming="CharacterEllipsis"
-                                       ToolTip="{Binding WaferNumber}" />
-                            <TextBlock Grid.Row="6"
-                                       Margin="0,10,0,0"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                       Text="{DynamicResource Right_TapeNumber}" />
-                            <TextBlock Grid.Row="6"
-                                       Grid.Column="1"
-                                       MaxWidth="150"
-                                       Margin="0,10,0,0"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource TextPrimaryBrush}"
-                                       Text="{Binding TapeNumber}"
-                                       TextTrimming="CharacterEllipsis"
-                                       ToolTip="{Binding TapeNumber}" />
+                            <ComboBox x:Name="CurrentRecipeSelector" Grid.Column="1" Height="36" MinWidth="0"
+                                      Style="{DynamicResource IndustrialComboBoxStyle}" ItemsSource="{Binding Recipes}"
+                                      SelectedItem="{Binding SelectedRecipe, Mode=TwoWay}" IsEnabled="{Binding CanSwitchRecipe}"
+                                      AutomationProperties.Name="{DynamicResource Right_CurrentRecipe}" ToolTip="{Binding CurrentRecipeName}">
+                                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
+                                <ComboBox.ItemContainerStyle><Style TargetType="ComboBoxItem"><Setter Property="IsEnabled" Value="{Binding IsEnabled}" /></Style></ComboBox.ItemContainerStyle>
+                            </ComboBox>
                         </Grid>
-                        <Separator Margin="0,18,0,14" Background="{DynamicResource BorderBrush}" />
-
-                        <TextBlock FontSize="12"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                   Text="{DynamicResource Right_SpecialFunctions}" />
-                        <WrapPanel Margin="0,12,0,0">
-                            <Button Command="{Binding SpecialActionCommand}"
-                                    CommandParameter="Start"
-                                    Content="{DynamicResource Right_Start}"
-                                    Style="{StaticResource SpecialActionButtonStyle}" />
-                            <Button Command="{Binding SpecialActionCommand}"
-                                    CommandParameter="Stop"
-                                    Content="{DynamicResource Right_Stop}"
-                                    Style="{StaticResource SpecialActionButtonStyle}" />
-                            <Button Command="{Binding SpecialActionCommand}"
-                                    CommandParameter="Reset"
-                                    Content="{DynamicResource Right_Reset}"
-                                    Style="{StaticResource SpecialActionButtonStyle}" />
-                            <Button Command="{Binding SpecialActionCommand}"
-                                    CommandParameter="EmergencyStop"
-                                    Content="{DynamicResource Right_EmergencyStop}"
-                                    Foreground="{DynamicResource DangerBrush}"
-                                    Style="{StaticResource SpecialActionButtonStyle}" />
-                        </WrapPanel>
-
-                        <TextBlock Margin="0,14,0,0"
-                                   FontSize="12"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                   Text="{DynamicResource Right_ParameterWindows}" />
-                        <WrapPanel Margin="0,12,0,0">
-                            <Button Click="OnOpenDeviceParametersClick" IsEnabled="{Binding CanViewDeviceParameters}"
-                                    Content="{DynamicResource Right_DeviceParameters}"
-                                    Style="{StaticResource SpecialActionButtonStyle}" />
-                            <Button Click="OnOpenRecipeParametersClick" IsEnabled="{Binding CanViewRecipeParameters}"
-                                    Content="{DynamicResource Right_RecipeParameters}"
-                                    Style="{StaticResource SpecialActionButtonStyle}" />
-                        </WrapPanel>
-
-
+                        <TextBlock Margin="0,6,0,0" FontSize="11" Text="{Binding RecipeStatusMessage}" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite" />
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Margin="0,8,8,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Right_BatchNumber}" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" Margin="0,8,0,0" FontSize="12" HorizontalAlignment="Right" Foreground="{DynamicResource TextPrimaryBrush}"
+                                       Text="{Binding BatchNumber}" TextTrimming="CharacterEllipsis" ToolTip="{Binding BatchNumber}" />
+                            <TextBlock Grid.Row="1" Margin="0,8,8,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Right_WaferNumber}" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" FontSize="12" HorizontalAlignment="Right" Foreground="{DynamicResource TextPrimaryBrush}"
+                                       Text="{Binding WaferNumber}" TextTrimming="CharacterEllipsis" ToolTip="{Binding WaferNumber}" />
+                            <TextBlock Grid.Row="2" Margin="0,8,8,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Right_TapeNumber}" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Margin="0,8,0,0" FontSize="12" HorizontalAlignment="Right" Foreground="{DynamicResource TextPrimaryBrush}"
+                                       Text="{Binding TapeNumber}" TextTrimming="CharacterEllipsis" ToolTip="{Binding TapeNumber}" />
+                        </Grid>
+                        <Separator Margin="0,16,0,14" Background="{DynamicResource BorderBrush}" />
+                        <TextBlock Margin="0,0,0,12" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Right_SpecialFunctions}" />
+                        <StackPanel x:Name="SpecialActionsPanel">
+                            <Button Command="{Binding SpecialActionCommand}" CommandParameter="Reset" Content="{DynamicResource Right_FullReset}" Style="{StaticResource SpecialActionButtonStyle}" />
+                            <Button Command="{Binding SpecialActionCommand}" CommandParameter="Start" Content="{DynamicResource Right_Start}" Style="{StaticResource SpecialActionButtonStyle}" />
+                            <Button Command="{Binding SpecialActionCommand}" CommandParameter="SingleStep" Content="{DynamicResource Right_SingleStep}" Style="{StaticResource SpecialActionButtonStyle}" />
+                            <Button Command="{Binding SpecialActionCommand}" CommandParameter="ClearAlarm" Content="{DynamicResource Right_ClearAlarm}" Style="{StaticResource SpecialActionButtonStyle}" />
+                            <Button Command="{Binding SpecialActionCommand}" CommandParameter="StopFeeding" Content="{DynamicResource Right_StopFeeding}" Style="{StaticResource SpecialActionButtonStyle}" />
+                            <Button Click="OnOpenDeviceParametersClick" IsEnabled="{Binding CanViewDeviceParameters}" Content="{DynamicResource Right_DeviceParameters}" Style="{StaticResource SpecialActionButtonStyle}" />
+                            <Button Click="OnOpenRecipeParametersClick" IsEnabled="{Binding CanViewRecipeParameters}" Content="{DynamicResource Right_RecipeParameters}" Style="{StaticResource SpecialActionButtonStyle}" />
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
             </Border>

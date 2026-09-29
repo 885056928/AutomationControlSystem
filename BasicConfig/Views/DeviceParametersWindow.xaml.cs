@@ -8,7 +8,7 @@ namespace BasicConfig.Views;
 public partial class DeviceParametersWindow : Window
 {
     public DeviceParametersWindow()
-        : this(new BasicConfigService())
+        : this(new BasicConfigService(appConfig: new AppConfigService()))
     {
     }
 
