@@ -3,7 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{DynamicResource Right_BatchManagement}" Width="480" Height="360"
         MinWidth="440" MinHeight="320" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
-        Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Foreground="{DynamicResource TextPrimaryBrush}">
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -11,27 +12,39 @@
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Window.Resources>
-    <Grid Margin="20">
-        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel>
-                <TextBlock Text="{DynamicResource Batch_Current}" Margin="0,0,0,6" />
-                <TextBox Text="{Binding CurrentBatchNumber, Mode=OneWay}" IsReadOnly="True"
-                         AutomationProperties.Name="{DynamicResource Batch_Current}" Style="{StaticResource ParameterEditorStyle}" />
-                <TextBlock Text="{DynamicResource Batch_NewNumber}" Margin="0,16,0,6" />
-                <TextBox x:Name="NewBatchNumberEditor" Text="{Binding NewBatchNumber, UpdateSourceTrigger=PropertyChanged}"
-                         AutomationProperties.Name="{DynamicResource Batch_NewNumber}" Style="{StaticResource ParameterEditorStyle}" />
-                <TextBlock Text="{DynamicResource Batch_EndPending}" Margin="0,16,0,0" TextWrapping="Wrap"
-                           Foreground="{DynamicResource TextSecondaryBrush}" />
-                <TextBlock Text="{Binding StatusMessage}" Margin="0,12,0,0" TextWrapping="Wrap"
-                           Foreground="{DynamicResource DangerBrush}" AutomationProperties.LiveSetting="Polite" />
-            </StackPanel>
-        </ScrollViewer>
-        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-            <Button Content="{DynamicResource Batch_Create}" Command="{Binding CreateBatchCommand}" />
-            <Button Content="{DynamicResource Batch_End}" IsEnabled="False" Margin="8,0,0,0"
-                    ToolTip="{DynamicResource Batch_EndPending}" />
-            <Button Content="{DynamicResource Batch_Close}" Command="{Binding CloseCommand}" IsCancel="True" Margin="8,0,0,0" />
-        </StackPanel>
-    </Grid>
+    <Border x:Name="BatchWindowBorder" CornerRadius="12" BorderThickness="1"
+            BorderBrush="{DynamicResource BorderBrush}" Background="{DynamicResource CanvasBrush}">
+        <Grid>
+            <Grid.RowDefinitions><RowDefinition Height="52" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+            <Border CornerRadius="12,12,0,0" Background="{DynamicResource SurfaceBrush}"
+                    Padding="20,0,12,0" MouseLeftButtonDown="OnHeaderMouseLeftButtonDown">
+                <Grid>
+                    <TextBlock Text="{DynamicResource Right_BatchManagement}" FontSize="18" FontWeight="SemiBold"
+                               VerticalAlignment="Center" Margin="0,0,44,0" />
+                    <Button Content="×" Command="{Binding CloseCommand}" Width="32" MinWidth="32" Height="32"
+                            Padding="0" FontSize="20" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            ToolTip="{DynamicResource Batch_Close}" AutomationProperties.Name="{DynamicResource Batch_Close}" />
+                </Grid>
+            </Border>
+            <Grid Grid.Row="1" Margin="20">
+                <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Batch_Current}" Margin="0,0,0,6" />
+                        <TextBox Text="{Binding CurrentBatchNumber, Mode=OneWay}" IsReadOnly="True"
+                                 AutomationProperties.Name="{DynamicResource Batch_Current}" Style="{StaticResource ParameterEditorStyle}" />
+                        <TextBlock Text="{DynamicResource Batch_NewNumber}" Margin="0,16,0,6" />
+                        <TextBox x:Name="NewBatchNumberEditor" Text="{Binding NewBatchNumber, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="{DynamicResource Batch_NewNumber}" Style="{StaticResource ParameterEditorStyle}" />
+                        <TextBlock Text="{Binding StatusMessage}" Margin="0,12,0,0" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource DangerBrush}" AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+                </ScrollViewer>
+                <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                    <Button Content="{DynamicResource Batch_Create}" Command="{Binding CreateBatchCommand}" />
+                    <Button Content="{DynamicResource Batch_Close}" Command="{Binding CloseCommand}" IsCancel="True" Margin="8,0,0,0" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
 </Window>

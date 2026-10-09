@@ -262,9 +262,7 @@
     <sys:String x:Key="Batch_Current">当前批次编号</sys:String>
     <sys:String x:Key="Batch_NewNumber">新批次编号</sys:String>
     <sys:String x:Key="Batch_Create">新建批次</sys:String>
-    <sys:String x:Key="Batch_End">结束批次</sys:String>
     <sys:String x:Key="Batch_Close">关闭</sys:String>
-    <sys:String x:Key="Batch_EndPending">结束批次后的编号处理方式尚未确定，暂未启用结束功能。</sys:String>
     <sys:String x:Key="Batch_NumberRequired">请输入新批次编号。</sys:String>
     <sys:String x:Key="Batch_AlreadyExists">已有批次编号，不能直接覆盖。</sys:String>
 </ResourceDictionary>

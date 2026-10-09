@@ -24,6 +24,12 @@ public partial class BatchManagementWindow : Window
         NewBatchNumberEditor.Focus();
     }
 
+    private void OnHeaderMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs args)
+    {
+        // 无系统标题栏的圆角窗口通过自定义标题区域拖动。
+        if (args.ChangedButton == System.Windows.Input.MouseButton.Left) DragMove();
+    }
+
     private void OnCloseRequested(bool saved) { IsSaved = saved; Close(); }
 
     protected override void OnClosed(EventArgs args)

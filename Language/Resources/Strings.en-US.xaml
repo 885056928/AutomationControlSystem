@@ -260,9 +260,7 @@
     <sys:String x:Key="Batch_Current">Current batch number</sys:String>
     <sys:String x:Key="Batch_NewNumber">New batch number</sys:String>
     <sys:String x:Key="Batch_Create">Create batch</sys:String>
-    <sys:String x:Key="Batch_End">End batch</sys:String>
     <sys:String x:Key="Batch_Close">Close</sys:String>
-    <sys:String x:Key="Batch_EndPending">End-batch number handling is pending; ending is not enabled yet.</sys:String>
     <sys:String x:Key="Batch_NumberRequired">Enter a new batch number.</sys:String>
     <sys:String x:Key="Batch_AlreadyExists">A batch number already exists and cannot be overwritten.</sys:String>
 </ResourceDictionary>

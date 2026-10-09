@@ -28,6 +28,10 @@ public sealed class BatchManagementTests
                 var users = new FakeUserService();
                 users.Authenticate("admin", "123456");
                 var window = new Main.Views.BatchManagementWindow(service, users) { Opacity = 0, ShowInTaskbar = false };
+                Assert.Equal(System.Windows.WindowStyle.None, window.WindowStyle);
+                Assert.True(window.AllowsTransparency);
+                var frame = Assert.IsType<System.Windows.Controls.Border>(window.FindName("BatchWindowBorder"));
+                Assert.Equal(new System.Windows.CornerRadius(12), frame.CornerRadius);
                 var shown = false;
                 window.Loaded += (_, _) => { shown = true; window.Close(); };
                 window.ShowDialog();
