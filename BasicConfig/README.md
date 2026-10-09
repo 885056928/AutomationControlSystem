@@ -18,3 +18,9 @@
 ## 追溯编号
 
 设备信息页支持编辑批次编号 `BatchNumber`、晶圆编号 `WaferNumber` 和编带编号 `TapeNumber`。编号以字符串参数保存到 `Config/Machine/SystemConfig.json` 的 `parameters` 集合，默认空值；旧配置缺少字段时自动补齐，已有参数保持原值。保存成功后发布运行快照并更新主界面，取消丢弃草稿。
+
+## IO 本地配置
+
+`IoPointConfiguration` 包含 `ID`、`Name`、`Description`、`Group`、`Tube`、`Reverse`、`IsEnable` 七个 JSON 字段。输入文件为 `Config/Machine/InputConfig.json`，输出文件为 `Config/Machine/OutputConfig.json`，均使用点位数组；两个标记使用 JSON 布尔值。`IoConfigService` 提供分别加载/保存方法，复用现有原子 JSON 保存机制。Main 启动时创建缺失文件，已有文件及构建时的现场配置不被默认值覆盖。
+
+按本次用户指定归属，`I0000.00 / DI_StartButton` 示例位于输出文件，`Q0000.00 / DO_StartButtonLight` 示例位于输入文件；配置方向由文件区分。源文件位于 `Main/Config/Machine`。

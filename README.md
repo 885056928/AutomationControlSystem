@@ -24,3 +24,9 @@ BasicConfig 在 `Config/Machine/SystemConfig.json` 的 `parameters` 集合中保
 ## 批次窗口项目归属
 
 批次窗口 XAML、后台代码和 ViewModel 已迁入 `Windows` 项目（`Views` 与 `ViewModels` 目录）。Main 仅保留窗口入口和保存后的显示刷新；批次权限与保存行为不变。
+
+## IO 本地配置
+
+`IoPointConfiguration` 包含 `ID`、`Name`、`Description`、`Group`、`Tube`、`Reverse`、`IsEnable` 七个 JSON 字段。输入文件为 `Config/Machine/InputConfig.json`，输出文件为 `Config/Machine/OutputConfig.json`，均使用点位数组；两个标记使用 JSON 布尔值。`IoConfigService` 提供分别加载/保存方法，复用现有原子 JSON 保存机制。Main 启动时创建缺失文件，已有文件及构建时的现场配置不被默认值覆盖。
+
+按本次用户指定归属，`I0000.00 / DI_StartButton` 示例位于输出文件，`Q0000.00 / DO_StartButtonLight` 示例位于输入文件；配置方向由文件区分。源文件位于 `Main/Config/Machine`。

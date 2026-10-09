@@ -1,0 +1,11 @@
+[
+  {
+    "ID": "I0000.00",
+    "Name": "DI_StartButton",
+    "Description": "START按钮",
+    "Group": "Main",
+    "Tube": "1-DI0",
+    "Reverse": false,
+    "IsEnable": true
+  }
+]

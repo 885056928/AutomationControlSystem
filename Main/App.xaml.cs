@@ -55,6 +55,10 @@ public partial class App : Application
         var basicConfigService = new BasicConfigService(appConfig: _appConfigService);
         var recipeConfigService = new RecipeConfigService(appConfig: _appConfigService);
         basicConfigService.Load();
+        // IO 文件沿用缺失时创建的配置机制，保留现场已保存的点位与接线信息。
+        var ioConfigService = new IoConfigService();
+        ioConfigService.LoadInputs();
+        ioConfigService.LoadOutputs();
         recipeConfigService.Load();
         var loginView = new LoginView(userService, recipeConfigService, basicConfigService, _logService, _appConfigService!);
         MainWindow = loginView;

@@ -1,0 +1,11 @@
+[
+  {
+    "ID": "Q0000.00",
+    "Name": "DO_StartButtonLight",
+    "Description": "START按钮灯",
+    "Group": "Main",
+    "Tube": "1-DO0",
+    "Reverse": false,
+    "IsEnable": true
+  }
+]

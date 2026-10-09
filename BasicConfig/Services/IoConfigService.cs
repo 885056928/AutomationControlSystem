@@ -1,0 +1,40 @@
+using System.IO;
+using BasicConfig.Models;
+using Common.Configuration;
+using Common.Persistence;
+
+namespace BasicConfig.Services;
+
+/// <summary>分别加载和保存输入、输出 IO 配置，缺失时创建默认文件。</summary>
+public sealed class IoConfigService
+{
+    private readonly JsonFileStore<List<IoPointConfiguration>> _inputs;
+    private readonly JsonFileStore<List<IoPointConfiguration>> _outputs;
+
+    /// <param name="machineDirectory">设备配置目录；未指定时使用程序目录的 Config/Machine。</param>
+    public IoConfigService(string? machineDirectory = null)
+    {
+        _inputs = new JsonFileStore<List<IoPointConfiguration>>(machineDirectory is null
+            ? AppPaths.InputConfigFile : Path.Combine(machineDirectory, "InputConfig.json"));
+        _outputs = new JsonFileStore<List<IoPointConfiguration>>(machineDirectory is null
+            ? AppPaths.OutputConfigFile : Path.Combine(machineDirectory, "OutputConfig.json"));
+    }
+
+    public string InputConfigPath => _inputs.FilePath;
+    public string OutputConfigPath => _outputs.FilePath;
+    public List<IoPointConfiguration> LoadInputs() => _inputs.Load(CreateDefaultInputs);
+    public List<IoPointConfiguration> LoadOutputs() => _outputs.Load(CreateDefaultOutputs);
+    public void SaveInputs(List<IoPointConfiguration> points) => _inputs.Save(points);
+    public void SaveOutputs(List<IoPointConfiguration> points) => _outputs.Save(points);
+
+    // 按用户指定的示例与文件归属创建默认值，不根据 I/Q 或 DI/DO 名称自动调整方向。
+    public static List<IoPointConfiguration> CreateDefaultOutputs() =>
+    [
+        new() { Id = "I0000.00", Name = "DI_StartButton", Description = "START按钮", Group = "Main", Tube = "1-DI0", Reverse = false, IsEnabled = true }
+    ];
+
+    public static List<IoPointConfiguration> CreateDefaultInputs() =>
+    [
+        new() { Id = "Q0000.00", Name = "DO_StartButtonLight", Description = "START按钮灯", Group = "Main", Tube = "1-DO0", Reverse = false, IsEnabled = true }
+    ];
+}
