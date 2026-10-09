@@ -545,8 +545,19 @@
                                     ToolTip="{DynamicResource Right_RecipeSettings}" AutomationProperties.Name="{DynamicResource Right_RecipeSettings}" />
                         </Grid>
                         <TextBlock Margin="0,6,0,0" FontSize="11" Text="{Binding RecipeStatusMessage}" TextWrapping="Wrap"
-                                   Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite" />
-                        <Grid Margin="0,4,0,0">
+                                   Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <!-- 无配方提示时不预留空行，四个显示框保持相同的行间距。 -->
+                                        <DataTrigger Binding="{Binding RecipeStatusMessage}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="RecipeAndIdentifierLabels" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                             <TextBlock Grid.Row="0" Margin="0,8,8,0" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Right_BatchNumber}" />
