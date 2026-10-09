@@ -447,24 +447,10 @@
             <Border Grid.Column="2" Style="{DynamicResource PanelBorderStyle}">
                 <Grid>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <StackPanel Margin="20,18,20,0">
-                        <TextBlock FontSize="12"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                   Text="{Binding SelectedMenuItem.Title}" />
-                        <TextBlock Margin="0,5,0,0"
-                                   FontSize="22"
-                                   FontWeight="SemiBold"
-                                   Text="{Binding SelectedSubMenuItem.Title}" />
-                        <TextBlock Margin="0,7,0,0"
-                                   FontSize="12"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                   Text="{Binding SelectedSubMenuItem.Description}" />
-                    </StackPanel>
-                    <ContentControl Grid.Row="1"
+                    <ContentControl Grid.Row="0"
                                     Margin="20,18,20,12"
                                     Content="{Binding SelectedSubMenuItem}">
                         <ContentControl.Style>
@@ -487,7 +473,7 @@
                             </Style>
                         </ContentControl.Style>
                     </ContentControl>
-                    <TextBlock Grid.Row="1" Margin="28" TextWrapping="Wrap"
+                    <TextBlock Grid.Row="0" Margin="28" TextWrapping="Wrap"
                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                Text="{DynamicResource Permission_NoPages}">
                         <TextBlock.Style>
@@ -501,7 +487,7 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
-                    <Border Grid.Row="2"
+                    <Border Grid.Row="1"
                             Margin="20,0,20,16"
                             Padding="4,0"
                             Background="{DynamicResource SurfaceBrush}"
