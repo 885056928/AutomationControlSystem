@@ -69,14 +69,30 @@ public partial class MainWindow : Window
         Close();
     }
 
-    private void OnOpenDeviceParametersClick(object sender, RoutedEventArgs eventArgs)
+    private void OnOpenDeviceParametersClick(object sender, RoutedEventArgs eventArgs) => OpenDeviceParameters();
+
+    private void OnOpenWaferSettingsClick(object sender, RoutedEventArgs eventArgs) => OpenDeviceParameters("WaferNumber");
+
+    private void OnOpenTapeSettingsClick(object sender, RoutedEventArgs eventArgs) => OpenDeviceParameters("TapeNumber");
+
+    private void OpenDeviceParameters(string? initialParameterKey = null)
     {
         if (!_userService.HasPermission("DeviceParametersView")) return;
         LogWindowAction("打开设备参数窗口");
-        var window = new DeviceParametersWindow(_basicConfigService, _userService)
+        var window = new DeviceParametersWindow(_basicConfigService, _userService, initialParameterKey)
         {
             Owner = this
         };
+        window.ShowDialog();
+        if (window.IsSaved && DataContext is MainViewModel viewModel)
+            viewModel.RefreshTraceabilityNumbers(_basicConfigService);
+    }
+
+    private void OnOpenBatchManagementClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (!_userService.HasPermission("DeviceParametersView")) return;
+        LogWindowAction("打开批次管理窗口");
+        var window = new BatchManagementWindow(_basicConfigService, _userService) { Owner = this };
         window.ShowDialog();
         if (window.IsSaved && DataContext is MainViewModel viewModel)
             viewModel.RefreshTraceabilityNumbers(_basicConfigService);

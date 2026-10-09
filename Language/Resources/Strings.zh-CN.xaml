@@ -255,4 +255,16 @@
     <sys:String x:Key="Path_Invalid">请填写有效且互不冲突的 JSON 文件路径和日志文件夹。</sys:String>
     <sys:String x:Key="Path_SaveFailed">保存失败，路径未改变。请检查访问权限、文件占用，或目标位置是否已有其他配置文件。</sys:String>
     <sys:String x:Key="Path_LogRestoreFailed">配置路径未保存，日志路径恢复失败。请检查日志目录权限后重试。</sys:String>
+    <sys:String x:Key="Right_RecipeSettings">配方参数</sys:String>
+    <sys:String x:Key="Right_BatchManagement">批次管理</sys:String>
+    <sys:String x:Key="Right_WaferSettings">晶圆编号设置</sys:String>
+    <sys:String x:Key="Right_TapeSettings">编带编号设置</sys:String>
+    <sys:String x:Key="Batch_Current">当前批次编号</sys:String>
+    <sys:String x:Key="Batch_NewNumber">新批次编号</sys:String>
+    <sys:String x:Key="Batch_Create">新建批次</sys:String>
+    <sys:String x:Key="Batch_End">结束批次</sys:String>
+    <sys:String x:Key="Batch_Close">关闭</sys:String>
+    <sys:String x:Key="Batch_EndPending">结束批次后的编号处理方式尚未确定，暂未启用结束功能。</sys:String>
+    <sys:String x:Key="Batch_NumberRequired">请输入新批次编号。</sys:String>
+    <sys:String x:Key="Batch_AlreadyExists">已有批次编号，不能直接覆盖。</sys:String>
 </ResourceDictionary>

@@ -253,4 +253,16 @@
     <sys:String x:Key="Path_Invalid">Enter valid, distinct JSON file paths and a log folder.</sys:String>
     <sys:String x:Key="Path_SaveFailed">Save failed; paths are unchanged. Check permissions, locked files, or an existing configuration at the destination.</sys:String>
     <sys:String x:Key="Path_LogRestoreFailed">Configuration paths were not saved, but restoring the log folder failed. Check folder access and retry.</sys:String>
+    <sys:String x:Key="Right_RecipeSettings">Recipe parameters</sys:String>
+    <sys:String x:Key="Right_BatchManagement">Batch management</sys:String>
+    <sys:String x:Key="Right_WaferSettings">Wafer number settings</sys:String>
+    <sys:String x:Key="Right_TapeSettings">Tape number settings</sys:String>
+    <sys:String x:Key="Batch_Current">Current batch number</sys:String>
+    <sys:String x:Key="Batch_NewNumber">New batch number</sys:String>
+    <sys:String x:Key="Batch_Create">Create batch</sys:String>
+    <sys:String x:Key="Batch_End">End batch</sys:String>
+    <sys:String x:Key="Batch_Close">Close</sys:String>
+    <sys:String x:Key="Batch_EndPending">End-batch number handling is pending; ending is not enabled yet.</sys:String>
+    <sys:String x:Key="Batch_NumberRequired">Enter a new batch number.</sys:String>
+    <sys:String x:Key="Batch_AlreadyExists">A batch number already exists and cannot be overwritten.</sys:String>
 </ResourceDictionary>

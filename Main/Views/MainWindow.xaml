@@ -96,6 +96,15 @@
             </Setter>
         </Style>
 
+        <Style x:Key="TraceabilityGearButtonStyle" TargetType="Button" BasedOn="{StaticResource WindowButtonStyle}">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Content" Value="&#xE713;" />
+        </Style>
+
         <Style x:Key="SpecialActionButtonStyle" TargetType="Button">
             <Setter Property="Height" Value="38" />
             <Setter Property="Margin" Value="0,0,0,8" />
@@ -521,7 +530,7 @@
                     <StackPanel Margin="14" Grid.IsSharedSizeScope="True">
                         <!-- 配方与编号共用标签列宽，保证显示框在不同语言下仍等宽对齐。 -->
                         <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="RecipeAndIdentifierLabels" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="RecipeAndIdentifierLabels" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                             <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
                                        Text="{DynamicResource Right_CurrentRecipe}" />
                             <ComboBox x:Name="CurrentRecipeSelector" Grid.Column="1" Height="36" MinWidth="0"
@@ -531,27 +540,42 @@
                                 <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
                                 <ComboBox.ItemContainerStyle><Style TargetType="ComboBoxItem"><Setter Property="IsEnabled" Value="{Binding IsEnabled}" /></Style></ComboBox.ItemContainerStyle>
                             </ComboBox>
+                            <Button Grid.Column="2" Style="{StaticResource TraceabilityGearButtonStyle}"
+                                    Click="OnOpenRecipeParametersClick" IsEnabled="{Binding CanViewRecipeParameters}"
+                                    ToolTip="{DynamicResource Right_RecipeSettings}" AutomationProperties.Name="{DynamicResource Right_RecipeSettings}" />
                         </Grid>
                         <TextBlock Margin="0,6,0,0" FontSize="11" Text="{Binding RecipeStatusMessage}" TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite" />
                         <Grid Margin="0,4,0,0">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="RecipeAndIdentifierLabels" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="RecipeAndIdentifierLabels" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                             <TextBlock Grid.Row="0" Margin="0,8,8,0" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Right_BatchNumber}" />
                             <TextBox Grid.Row="0" Grid.Column="1" Margin="0,8,0,0" Height="36" MinWidth="0"
                                      Style="{DynamicResource IndustrialTextBoxStyle}" IsReadOnly="True"
                                      Text="{Binding BatchNumber, Mode=OneWay}" ToolTip="{Binding BatchNumber}"
                                      AutomationProperties.Name="{DynamicResource Right_BatchNumber}" />
+                            <Button Grid.Row="0" Grid.Column="2" Margin="8,8,0,0"
+                                    Style="{StaticResource TraceabilityGearButtonStyle}" x:Name="BatchSettingsButton" Click="OnOpenBatchManagementClick"
+                                    IsEnabled="{Binding CanViewDeviceParameters}"
+                                    ToolTip="{DynamicResource Right_BatchManagement}" AutomationProperties.Name="{DynamicResource Right_BatchManagement}" />
                             <TextBlock Grid.Row="1" Margin="0,8,8,0" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Right_WaferNumber}" />
                             <TextBox Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" Height="36" MinWidth="0"
                                      Style="{DynamicResource IndustrialTextBoxStyle}" IsReadOnly="True"
                                      Text="{Binding WaferNumber, Mode=OneWay}" ToolTip="{Binding WaferNumber}"
                                      AutomationProperties.Name="{DynamicResource Right_WaferNumber}" />
+                            <Button Grid.Row="1" Grid.Column="2" Margin="8,8,0,0"
+                                    Style="{StaticResource TraceabilityGearButtonStyle}" Click="OnOpenWaferSettingsClick"
+                                    IsEnabled="{Binding CanViewDeviceParameters}"
+                                    ToolTip="{DynamicResource Right_WaferSettings}" AutomationProperties.Name="{DynamicResource Right_WaferSettings}" />
                             <TextBlock Grid.Row="2" Margin="0,8,8,0" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Right_TapeNumber}" />
                             <TextBox Grid.Row="2" Grid.Column="1" Margin="0,8,0,0" Height="36" MinWidth="0"
                                      Style="{DynamicResource IndustrialTextBoxStyle}" IsReadOnly="True"
                                      Text="{Binding TapeNumber, Mode=OneWay}" ToolTip="{Binding TapeNumber}"
                                      AutomationProperties.Name="{DynamicResource Right_TapeNumber}" />
+                            <Button Grid.Row="2" Grid.Column="2" Margin="8,8,0,0"
+                                    Style="{StaticResource TraceabilityGearButtonStyle}" Click="OnOpenTapeSettingsClick"
+                                    IsEnabled="{Binding CanViewDeviceParameters}"
+                                    ToolTip="{DynamicResource Right_TapeSettings}" AutomationProperties.Name="{DynamicResource Right_TapeSettings}" />
                         </Grid>
                         <Separator Margin="0,16,0,14" Background="{DynamicResource BorderBrush}" />
                         <TextBlock Margin="0,0,0,12" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Right_SpecialFunctions}" />
