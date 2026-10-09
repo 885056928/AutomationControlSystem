@@ -1,5 +1,5 @@
 using System.IO;
-using Main.ViewModels;
+using Windows.ViewModels;
 
 namespace Tests;
 
@@ -14,7 +14,7 @@ public sealed class BatchManagementTests
         Assert.NotNull(directory);
         var xaml = File.ReadAllText(Path.Combine(directory.FullName, "Main", "Views", "MainWindow.xaml"));
         Assert.Contains("Click=\"OnOpenBatchManagementClick\"", xaml);
-        Assert.NotNull(typeof(MainViewModel).Assembly.GetType("Main.Views.BatchManagementWindow"));
+        Assert.NotNull(typeof(BatchManagementViewModel).Assembly.GetType("Windows.Views.BatchManagementWindow"));
     }
     [Fact]
     public async Task BatchWindow_OpensAndClosesWithoutSaving()
@@ -27,7 +27,7 @@ public sealed class BatchManagementTests
                 var service = new BasicConfig.Services.BasicConfigService(Path.Combine(directory, "SystemConfig.json"));
                 var users = new FakeUserService();
                 users.Authenticate("admin", "123456");
-                var window = new Main.Views.BatchManagementWindow(service, users) { Opacity = 0, ShowInTaskbar = false };
+                var window = new Windows.Views.BatchManagementWindow(service, users) { Opacity = 0, ShowInTaskbar = false };
                 Assert.Equal(System.Windows.WindowStyle.None, window.WindowStyle);
                 Assert.True(window.AllowsTransparency);
                 var frame = Assert.IsType<System.Windows.Controls.Border>(window.FindName("BatchWindowBorder"));

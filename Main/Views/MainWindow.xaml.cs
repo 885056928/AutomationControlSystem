@@ -7,6 +7,7 @@ using BasicConfig.Services;
 using Main.ViewModels;
 using BasicConfig.Views;
 using RecipeConfig.Services;
+using Windows.Views;
 
 namespace Main.Views;
 

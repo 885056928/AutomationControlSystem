@@ -4,7 +4,7 @@ using Common.Services;
 using Language.Services;
 using System.IO;
 
-namespace Main.ViewModels;
+namespace Windows.ViewModels;
 
 public sealed class BatchManagementViewModel : ObservableObject, IDisposable
 {

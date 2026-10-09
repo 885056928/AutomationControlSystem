@@ -1,9 +1,9 @@
 using System.Windows;
 using BasicConfig.Services;
 using Common.Services;
-using Main.ViewModels;
+using Windows.ViewModels;
 
-namespace Main.Views;
+namespace Windows.Views;
 
 public partial class BatchManagementWindow : Window
 {
