@@ -14,3 +14,7 @@
 ## 显示窗口
 
 - Views/DeviceParametersWindow.xaml：只读显示设备基础参数。
+
+## 追溯编号
+
+设备信息页支持编辑批次编号 `BatchNumber`、晶圆编号 `WaferNumber` 和编带编号 `TapeNumber`。编号以字符串参数保存到 `Config/Machine/SystemConfig.json` 的 `parameters` 集合，默认空值；旧配置缺少字段时自动补齐，已有参数保持原值。保存成功后发布运行快照并更新主界面，取消丢弃草稿。

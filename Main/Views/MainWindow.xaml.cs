@@ -54,6 +54,7 @@ public partial class MainWindow : Window
 
         if (eventArgs.NewValue is MainViewModel newViewModel)
         {
+            newViewModel.RefreshTraceabilityNumbers(_basicConfigService);
             newViewModel.ReloginRequested += OnReloginRequested;
         }
     }
@@ -77,6 +78,8 @@ public partial class MainWindow : Window
             Owner = this
         };
         window.ShowDialog();
+        if (window.IsSaved && DataContext is MainViewModel viewModel)
+            viewModel.RefreshTraceabilityNumbers(_basicConfigService);
     }
 
     private void OnOpenRecipeParametersClick(object sender, RoutedEventArgs eventArgs)

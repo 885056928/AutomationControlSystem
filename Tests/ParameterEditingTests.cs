@@ -25,6 +25,9 @@ public sealed class ParameterEditingTests : IDisposable
         vm.CloseRequested += result => closed = result;
         vm.DeviceCode = "DEVICE-EDITED";
         vm.StationName = "STATION-EDITED";
+        vm.BatchNumber = "BATCH-001";
+        vm.WaferNumber = "WAFER-001";
+        vm.TapeNumber = "TAPE-001";
         Assert.Same(snapshot, runtime.Device);
         Assert.Equal(original, File.ReadAllText(service.ConfigPath));
         (save ? vm.SaveCommand : vm.CancelCommand).Execute(null);
@@ -33,7 +36,11 @@ public sealed class ParameterEditingTests : IDisposable
         using var reopened = new DeviceParametersViewModel(service);
         Assert.Equal(save ? "DEVICE-EDITED" : "DEVICE-001", reopened.DeviceCode);
         Assert.Equal(save ? "STATION-EDITED" : "ASSEMBLY-01", reopened.StationName);
-        Assert.Equal(6, reopened.Parameters.Count);
+        Assert.Equal(save ? "BATCH-001" : string.Empty, reopened.BatchNumber);
+        Assert.Equal(save ? "WAFER-001" : string.Empty, reopened.WaferNumber);
+        Assert.Equal(save ? "TAPE-001" : string.Empty, reopened.TapeNumber);
+        Assert.Equal(save ? "BATCH-001" : string.Empty, runtime.Device!.Parameters.Single(p => p.Key == "BatchNumber").Value);
+        Assert.Equal(9, reopened.Parameters.Count);
         if (!save) Assert.Equal(original, File.ReadAllText(service.ConfigPath));
     }
 

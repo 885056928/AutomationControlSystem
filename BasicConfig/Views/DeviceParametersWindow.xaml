@@ -104,6 +104,27 @@
                                         AutomationProperties.Name="{DynamicResource Parameter_StationName}"
                                         Style="{StaticResource ParameterEditorStyle}"
                                         Text="{Binding StationName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Margin="0,0,0,6"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               Text="{DynamicResource Right_BatchNumber}" />
+                                    <TextBox x:Name="BatchNumberEditor" Margin="0,0,0,16"
+                                             AutomationProperties.Name="{DynamicResource Right_BatchNumber}"
+                                             Style="{StaticResource ParameterEditorStyle}"
+                                             Text="{Binding BatchNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Margin="0,0,0,6"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               Text="{DynamicResource Right_WaferNumber}" />
+                                    <TextBox x:Name="WaferNumberEditor" Margin="0,0,0,16"
+                                             AutomationProperties.Name="{DynamicResource Right_WaferNumber}"
+                                             Style="{StaticResource ParameterEditorStyle}"
+                                             Text="{Binding WaferNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Margin="0,0,0,6"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               Text="{DynamicResource Right_TapeNumber}" />
+                                    <TextBox x:Name="TapeNumberEditor" Margin="0,0,0,16"
+                                             AutomationProperties.Name="{DynamicResource Right_TapeNumber}"
+                                             Style="{StaticResource ParameterEditorStyle}"
+                                             Text="{Binding TapeNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
                             </ScrollViewer>
                         </DataTemplate>

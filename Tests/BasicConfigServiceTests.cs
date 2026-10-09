@@ -18,7 +18,7 @@ public sealed class BasicConfigServiceTests
             var configuration = service.Load();
 
             Assert.Equal(BasicConfigService.CurrentSchemaVersion, configuration.SchemaVersion);
-            Assert.Equal(6, configuration.Parameters.Count);
+            Assert.Equal(9, configuration.Parameters.Count);
             Assert.True(File.Exists(configPath));
 
             var maxSpeed = configuration.Parameters.Single(parameter => parameter.Key == "MaxSpeed");
@@ -54,7 +54,7 @@ public sealed class BasicConfigServiceTests
             service.Save(emptyConfiguration);
             service.ResetToDefaults();
 
-            Assert.Equal(6, service.Load().Parameters.Count);
+            Assert.Equal(9, service.Load().Parameters.Count);
         }
         finally
         {

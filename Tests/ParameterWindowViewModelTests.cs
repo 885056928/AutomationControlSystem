@@ -20,9 +20,9 @@ public sealed class ParameterWindowViewModelTests
         {
             using var viewModel = new DeviceParametersViewModel(new BasicConfigService(configPath));
 
-            Assert.Equal(6, viewModel.Parameters.Count);
+            Assert.Equal(9, viewModel.Parameters.Count);
             Assert.Equal(configPath, viewModel.ConfigPath);
-            Assert.Contains("6", viewModel.StatusMessage);
+            Assert.Contains("9", viewModel.StatusMessage);
         }
         finally
         {

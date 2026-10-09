@@ -39,6 +39,8 @@ public sealed class BasicConfigService
     {
         var configuration = Store.Load(CreateDefault);
         Normalize(configuration);
+        // 旧配置仅补齐缺失的追溯字段，已有编号与其他参数保持原值。
+        if (AddTraceabilityParameters(configuration)) Store.Save(configuration);
         _runtime.Publish(CreateSnapshot(configuration));
         return configuration;
     }
@@ -48,6 +50,7 @@ public sealed class BasicConfigService
         ArgumentNullException.ThrowIfNull(configuration);
 
         Normalize(configuration);
+        AddTraceabilityParameters(configuration);
         configuration.ModifiedAt = DateTimeOffset.UtcNow;
         var snapshot = CreateSnapshot(configuration);
         Store.Save(configuration);
@@ -98,6 +101,7 @@ public sealed class BasicConfigService
             SchemaVersion = CurrentSchemaVersion,
             Parameters =
             [
+                .. CreateTraceabilityParameters(),
                 new DeviceParameter
                 {
                     Key = "DeviceCode",
@@ -166,6 +170,40 @@ public sealed class BasicConfigService
                 }
             ]
         };
+    }
+
+    private static DeviceParameter[] CreateTraceabilityParameters() =>
+    [
+        new DeviceParameter
+        {
+            Key = "BatchNumber", DisplayName = "批次编号", Category = "基础信息",
+            ValueType = ParameterValueType.String, Value = string.Empty, DefaultValue = string.Empty,
+            Description = "主界面显示的批次编号。"
+        },
+        new DeviceParameter
+        {
+            Key = "WaferNumber", DisplayName = "晶圆编号", Category = "基础信息",
+            ValueType = ParameterValueType.String, Value = string.Empty, DefaultValue = string.Empty,
+            Description = "主界面显示的晶圆编号。"
+        },
+        new DeviceParameter
+        {
+            Key = "TapeNumber", DisplayName = "编带编号", Category = "基础信息",
+            ValueType = ParameterValueType.String, Value = string.Empty, DefaultValue = string.Empty,
+            Description = "主界面显示的编带编号。"
+        },
+    ];
+
+    private static bool AddTraceabilityParameters(DeviceConfiguration configuration)
+    {
+        var added = false;
+        foreach (var parameter in CreateTraceabilityParameters())
+        {
+            if (configuration.Parameters.Any(existing => existing.Key == parameter.Key)) continue;
+            configuration.Parameters.Add(parameter);
+            added = true;
+        }
+        return added;
     }
 
     private static DeviceConfigurationSnapshot CreateSnapshot(DeviceConfiguration config) =>

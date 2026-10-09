@@ -17,6 +17,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private readonly DispatcherTimer _clockTimer;
     private readonly ILogService? _logService;
+    private BasicConfigService? _basicConfigService;
     private RecipeConfigService? _recipeConfigService;
     private RecipeDefinition? _selectedRecipe;
     private string? _recipeStatusKey;
@@ -278,6 +279,17 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         return false;
     }
 
+    /// <summary>从已保存的设备配置刷新主界面编号，取消编辑时不调用。</summary>
+    public void RefreshTraceabilityNumbers(BasicConfigService service)
+    {
+        var configuration = service.Load();
+        _basicConfigService = service;
+        SetTraceabilityNumbers(
+            configuration.Parameters.FirstOrDefault(p => p.Key == "BatchNumber")?.Value,
+            configuration.Parameters.FirstOrDefault(p => p.Key == "WaferNumber")?.Value,
+            configuration.Parameters.FirstOrDefault(p => p.Key == "TapeNumber")?.Value);
+    }
+
     public void SetTraceabilityNumbers(string? batchNumber, string? waferNumber, string? tapeNumber)
     {
         BatchNumber = NormalizeTraceabilityNumber(batchNumber);
@@ -301,6 +313,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private void OnPathsSaved()
     {
+        if (_basicConfigService is not null) RefreshTraceabilityNumbers(_basicConfigService);
         if (_recipeConfigService is not null) RefreshCurrentRecipeName(_recipeConfigService);
         LogManagement.ReloadSettings();
     }

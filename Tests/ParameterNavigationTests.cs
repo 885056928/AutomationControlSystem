@@ -21,7 +21,7 @@ public sealed class ParameterNavigationTests : IDisposable
         vm.RefreshCommand.Execute(null);
         Assert.Equal("DEVICE-002", vm.DeviceCode);
         Assert.Equal("ASSEMBLY-01", vm.StationName);
-        Assert.Equal(6, service.Load().Parameters.Count);
+        Assert.Equal(9, service.Load().Parameters.Count);
     }
 
     [Fact]

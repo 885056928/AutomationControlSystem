@@ -30,6 +30,24 @@ public sealed class DeviceParametersViewModel : ObservableObject, IDisposable
         get => Parameters.FirstOrDefault(parameter => parameter.Key == "StationName")?.Value ?? string.Empty;
         set => SetInformation("StationName", value, nameof(StationName));
     }
+    /// <summary>保存到设备配置的追溯编号；修改仅作用于窗口草稿。</summary>
+    public string BatchNumber
+    {
+        get => Parameters.FirstOrDefault(parameter => parameter.Key == "BatchNumber")?.Value ?? string.Empty;
+        set => SetInformation("BatchNumber", value, nameof(BatchNumber));
+    }
+    /// <summary>保存到设备配置的追溯编号；修改仅作用于窗口草稿。</summary>
+    public string WaferNumber
+    {
+        get => Parameters.FirstOrDefault(parameter => parameter.Key == "WaferNumber")?.Value ?? string.Empty;
+        set => SetInformation("WaferNumber", value, nameof(WaferNumber));
+    }
+    /// <summary>保存到设备配置的追溯编号；修改仅作用于窗口草稿。</summary>
+    public string TapeNumber
+    {
+        get => Parameters.FirstOrDefault(parameter => parameter.Key == "TapeNumber")?.Value ?? string.Empty;
+        set => SetInformation("TapeNumber", value, nameof(TapeNumber));
+    }
     public bool HasParameters => Parameters.Count > 0;
 
     public string ConfigPath => _configService.ConfigPath;
@@ -132,6 +150,9 @@ public sealed class DeviceParametersViewModel : ObservableObject, IDisposable
         SaveCommand.RaiseCanExecuteChanged();
         OnPropertyChanged(nameof(DeviceCode));
         OnPropertyChanged(nameof(StationName));
+        OnPropertyChanged(nameof(BatchNumber));
+        OnPropertyChanged(nameof(WaferNumber));
+        OnPropertyChanged(nameof(TapeNumber));
         OnPropertyChanged(nameof(HasParameters));
         OnPropertyChanged(nameof(StatusMessage));
     }
