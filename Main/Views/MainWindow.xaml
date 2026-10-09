@@ -518,9 +518,10 @@
 
             <Border Grid.Column="4" Style="{DynamicResource PanelBorderStyle}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Margin="14">
+                    <StackPanel Margin="14" Grid.IsSharedSizeScope="True">
+                        <!-- 配方与编号共用标签列宽，保证显示框在不同语言下仍等宽对齐。 -->
                         <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="RecipeAndIdentifierLabels" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                             <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
                                        Text="{DynamicResource Right_CurrentRecipe}" />
                             <ComboBox x:Name="CurrentRecipeSelector" Grid.Column="1" Height="36" MinWidth="0"
@@ -534,17 +535,23 @@
                         <TextBlock Margin="0,6,0,0" FontSize="11" Text="{Binding RecipeStatusMessage}" TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite" />
                         <Grid Margin="0,4,0,0">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="RecipeAndIdentifierLabels" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                            <TextBlock Grid.Row="0" Margin="0,8,8,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Right_BatchNumber}" />
-                            <TextBlock Grid.Row="0" Grid.Column="1" Margin="0,8,0,0" FontSize="12" HorizontalAlignment="Right" Foreground="{DynamicResource TextPrimaryBrush}"
-                                       Text="{Binding BatchNumber}" TextTrimming="CharacterEllipsis" ToolTip="{Binding BatchNumber}" />
-                            <TextBlock Grid.Row="1" Margin="0,8,8,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Right_WaferNumber}" />
-                            <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" FontSize="12" HorizontalAlignment="Right" Foreground="{DynamicResource TextPrimaryBrush}"
-                                       Text="{Binding WaferNumber}" TextTrimming="CharacterEllipsis" ToolTip="{Binding WaferNumber}" />
-                            <TextBlock Grid.Row="2" Margin="0,8,8,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Right_TapeNumber}" />
-                            <TextBlock Grid.Row="2" Grid.Column="1" Margin="0,8,0,0" FontSize="12" HorizontalAlignment="Right" Foreground="{DynamicResource TextPrimaryBrush}"
-                                       Text="{Binding TapeNumber}" TextTrimming="CharacterEllipsis" ToolTip="{Binding TapeNumber}" />
+                            <TextBlock Grid.Row="0" Margin="0,8,8,0" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Right_BatchNumber}" />
+                            <TextBox Grid.Row="0" Grid.Column="1" Margin="0,8,0,0" Height="36" MinWidth="0"
+                                     Style="{DynamicResource IndustrialTextBoxStyle}" IsReadOnly="True"
+                                     Text="{Binding BatchNumber, Mode=OneWay}" ToolTip="{Binding BatchNumber}"
+                                     AutomationProperties.Name="{DynamicResource Right_BatchNumber}" />
+                            <TextBlock Grid.Row="1" Margin="0,8,8,0" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Right_WaferNumber}" />
+                            <TextBox Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" Height="36" MinWidth="0"
+                                     Style="{DynamicResource IndustrialTextBoxStyle}" IsReadOnly="True"
+                                     Text="{Binding WaferNumber, Mode=OneWay}" ToolTip="{Binding WaferNumber}"
+                                     AutomationProperties.Name="{DynamicResource Right_WaferNumber}" />
+                            <TextBlock Grid.Row="2" Margin="0,8,8,0" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Right_TapeNumber}" />
+                            <TextBox Grid.Row="2" Grid.Column="1" Margin="0,8,0,0" Height="36" MinWidth="0"
+                                     Style="{DynamicResource IndustrialTextBoxStyle}" IsReadOnly="True"
+                                     Text="{Binding TapeNumber, Mode=OneWay}" ToolTip="{Binding TapeNumber}"
+                                     AutomationProperties.Name="{DynamicResource Right_TapeNumber}" />
                         </Grid>
                         <Separator Margin="0,16,0,14" Background="{DynamicResource BorderBrush}" />
                         <TextBlock Margin="0,0,0,12" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Right_SpecialFunctions}" />
