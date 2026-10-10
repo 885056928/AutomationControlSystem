@@ -10,6 +10,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Update="Config\Machine\AxisConfig.json">
+      <!-- 轴配置由 AxisConfigService 创建缺失文件，构建与发布不覆盖现场配置。 -->
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
+    </None>
     <None Update="Config\Machine\InputConfig.json;Config\Machine\OutputConfig.json">
       <!-- 运行时由 IoConfigService 创建缺失文件，构建与发布不覆盖现场配置。 -->
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>

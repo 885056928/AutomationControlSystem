@@ -1,0 +1,9 @@
+[
+  {
+    "AxisNo": 0,
+    "AxisName": "X",
+    "Description": "X方向移动轴",
+    "Group": "Main",
+    "Type": "EtelAxis"
+  }
+]

@@ -16,6 +16,9 @@ public static class AppPaths
     /// <summary>程序目录下的输出 IO 配置文件。</summary>
     public static string OutputConfigFile => Path.Combine(BaseDirectory, "Config", "Machine", "OutputConfig.json");
 
+    /// <summary>程序目录下的轴参数配置文件。</summary>
+    public static string AxisConfigFile => Path.Combine(BaseDirectory, "Config", "Machine", "AxisConfig.json");
+
     public static string RecipeConfigFile => Path.Combine(BaseDirectory, "Config", "Recipe", "RecipeConfig1.json");
 
     public static string PreviousBasicConfigFile => Path.Combine(BaseDirectory, "Config", "App", "Machine", "SystemConfig.json");

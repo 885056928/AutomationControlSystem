@@ -59,6 +59,8 @@ public partial class App : Application
         var ioConfigService = new IoConfigService();
         ioConfigService.LoadInputs();
         ioConfigService.LoadOutputs();
+        // 轴配置仅在缺失时创建示例，已有现场参数不随启动被覆盖。
+        new AxisConfigService().Load();
         recipeConfigService.Load();
         var loginView = new LoginView(userService, recipeConfigService, basicConfigService, _logService, _appConfigService!);
         MainWindow = loginView;
