@@ -6,9 +6,9 @@ namespace Tests;
 public sealed class IoConfigTests
 {
     [Theory]
-    [InlineData("OutputConfig.json", "I0000.00", "DI_StartButton", "START按钮", "1-DI0")]
-    [InlineData("InputConfig.json", "Q0000.00", "DO_StartButtonLight", "START按钮灯", "1-DO0")]
-    public void DefaultFiles_ContainRequestedFieldsAndSample(string file, string id, string name, string description, string tube)
+    [InlineData("OutputConfig.json", "I0000.00", "DI_StartButton", "START按钮", "1-DI0", 1)]
+    [InlineData("InputConfig.json", "I0000.00", "DI_StartButton", "START按钮", "1-DI0", 160)]
+    public void DefaultFiles_ContainRequestedFieldsAndSample(string file, string id, string name, string description, string tube, int count)
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null && !Directory.Exists(Path.Combine(directory.FullName, "Main", "Config")))
@@ -17,7 +17,8 @@ public sealed class IoConfigTests
         var path = Path.Combine(directory.FullName, "Main", "Config", "Machine", file);
         Assert.True(File.Exists(path));
         using var document = JsonDocument.Parse(File.ReadAllText(path));
-        var point = Assert.Single(document.RootElement.EnumerateArray());
+        Assert.Equal(count, document.RootElement.GetArrayLength());
+        var point = document.RootElement[0];
         Assert.Equal(7, point.EnumerateObject().Count());
         Assert.Equal(id, point.GetProperty("ID").GetString());
         Assert.Equal(name, point.GetProperty("Name").GetString());

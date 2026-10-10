@@ -1,10 +1,1441 @@
 [
   {
-    "ID": "Q0000.00",
-    "Name": "DO_StartButtonLight",
-    "Description": "START按钮灯",
+    "ID": "I0000.00",
+    "Name": "DI_StartButton",
+    "Description": "START按钮",
     "Group": "Main",
-    "Tube": "1-DO0",
+    "Tube": "1-DI0",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.01",
+    "Name": "DI_StopButton",
+    "Description": "STOP按钮",
+    "Group": "Main",
+    "Tube": "1-DI1",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.02",
+    "Name": "DI_ResetButton",
+    "Description": "RESET按钮",
+    "Group": "Main",
+    "Tube": "1-DI2",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.03",
+    "Name": "DI_Emo",
+    "Description": "EMO信号",
+    "Group": "Main",
+    "Tube": "1-DI3",
+    "Reverse": true,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.04",
+    "Name": "DI_FrontDoorSensor",
+    "Description": "前门门禁传感器",
+    "Group": "Main",
+    "Tube": "1-DI4",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.05",
+    "Name": "DI_LeftDoorSensor",
+    "Description": "左门门禁传感器",
+    "Group": "Main",
+    "Tube": "1-DI5",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.06",
+    "Name": "DI_RightDoorSensor",
+    "Description": "右门门禁传感器",
+    "Group": "Main",
+    "Tube": "1-DI6",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.07",
+    "Name": "DI_RearDoorSensor",
+    "Description": "后门门禁传感器",
+    "Group": "Main",
+    "Tube": "1-DI7",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.08",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "1-DI8",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.09",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "1-DI9",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.10",
+    "Name": "DI_FlipperPusherUpSensor",
+    "Description": "Flipper pusher up 传感器",
+    "Group": "Flipper Module",
+    "Tube": "1-DI10",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.11",
+    "Name": "DI_TapePusherUpSensor",
+    "Description": "编带pusher up 传感器",
+    "Group": "Tape & Reel",
+    "Tube": "1-DI11",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.12",
+    "Name": "DI_FlipperPickingVacuumGauge",
+    "Description": "Flipper picking真空表",
+    "Group": "Flipper Module",
+    "Tube": "1-DI12",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.13",
+    "Name": "DI_AdjustmentRotaryNozzleVacuumGauge",
+    "Description": "校正旋转吸嘴真空表",
+    "Group": "Bump Vision With Unit Aligner",
+    "Tube": "1-DI13",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.14",
+    "Name": "DI_PinCapBlowPressureGauge",
+    "Description": "顶针帽吹气压力表",
+    "Group": "Input Wafer Table",
+    "Tube": "1-DI14",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.15",
+    "Name": "DI_EjectorPinVacuum",
+    "Description": "顶针负压真空表",
+    "Group": "Input Wafer Table",
+    "Tube": "1-DI15",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.16",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "1-DI16",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.17",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "1-DI17",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.18",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "1-DI18",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.19",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "1-DI19",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.20",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "1-DI20",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.21",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "1-DI21",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.22",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "1-DI22",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.23",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "1-DI23",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.24",
+    "Name": "DI_StaticFlowAlarm1",
+    "Description": "静电流量开关报警信号1",
+    "Group": "Main",
+    "Tube": "1-DI24",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.25",
+    "Name": "DI_StaticFlowAlarm2",
+    "Description": "静电流量开关报警信号2",
+    "Group": "Main",
+    "Tube": "1-DI25",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.26",
+    "Name": "DI_StaticFlowAlarm3",
+    "Description": "静电流量开关报警信号3",
+    "Group": "Main",
+    "Tube": "1-DI26",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.27",
+    "Name": "DI_StaticFlowAlarm4",
+    "Description": "静电流量开关报警信号4",
+    "Group": "Main",
+    "Tube": "1-DI27",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.28",
+    "Name": "DI_StaticFlowAlarm5",
+    "Description": "静电流量开关报警信号5",
+    "Group": "Main",
+    "Tube": "1-DI28",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.29",
+    "Name": "DI_StaticFlowAlarm6",
+    "Description": "静电流量开关报警信号6",
+    "Group": "Main",
+    "Tube": "1-DI29",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.30",
+    "Name": "DI_StaticFlowAlarm7",
+    "Description": "静电流量开关报警信号7",
+    "Group": "Main",
+    "Tube": "1-DI30",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0000.31",
+    "Name": "DI_StaticFlowAlarm8",
+    "Description": "静电流量开关报警信号8",
+    "Group": "Main",
+    "Tube": "1-DI31",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.00",
+    "Name": "DI_MagazinePresence1",
+    "Description": "料盒存在传感器1",
+    "Group": "Wafer Loading",
+    "Tube": "2-DI0",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.01",
+    "Name": "DI_MagazinePresence2",
+    "Description": "料盒存在传感器2",
+    "Group": "Wafer Loading",
+    "Tube": "2-DI1",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.02",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "2-DI2",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.03",
+    "Name": "DI_MagazineClampYWork",
+    "Description": "料盒Y向气缸夹紧传感器",
+    "Group": "Wafer Loading",
+    "Tube": "2-DI3",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.04",
+    "Name": "DI_MagazineClampYHome",
+    "Description": "料盒Y向气缸松开传感器",
+    "Group": "Wafer Loading",
+    "Tube": "2-DI4",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.05",
+    "Name": "DI_MagazineClampXWork",
+    "Description": "料盒X向气缸夹紧传感器",
+    "Group": "Wafer Loading",
+    "Tube": "2-DI5",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.06",
+    "Name": "DI_MagazineClampXHome",
+    "Description": "料盒X向气缸松开传感器",
+    "Group": "Wafer Loading",
+    "Tube": "2-DI6",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.07",
+    "Name": "DI_MagazineMaterialProtectionSensor",
+    "Description": "料盒料片保护传感器",
+    "Group": "Wafer Loading",
+    "Tube": "2-DI7",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.08",
+    "Name": "DI_MagazineMaterialPresence",
+    "Description": "料盒中料片存在传感器",
+    "Group": "Wafer Loading",
+    "Tube": "2-DI8",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.09",
+    "Name": "DI_ClampMaterialPresence",
+    "Description": "夹爪中料片存在传感器",
+    "Group": "Wafer Loading",
+    "Tube": "2-DI9",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.10",
+    "Name": "DI_ClampJamPushSensor",
+    "Description": "夹爪JAM推料卡料传感器",
+    "Group": "Wafer Loading",
+    "Tube": "2-DI10",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.11",
+    "Name": "DI_ClampJamPullSensor",
+    "Description": "夹爪JAM拉料卡料传感器",
+    "Group": "Wafer Loading",
+    "Tube": "2-DI11",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.12",
+    "Name": "DI_MaterialClawCylinderHome",
+    "Description": "夹爪气缸松开传感器",
+    "Group": "Wafer Loading",
+    "Tube": "2-DI12",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.13",
+    "Name": "DI_MaterialClawCylinderWork",
+    "Description": "夹爪气缸夹紧传感器",
+    "Group": "Wafer Loading",
+    "Tube": "2-DI13",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.14",
+    "Name": "DI_6InchIronRingSensor",
+    "Description": "6寸铁环到位传感器",
+    "Group": "Input Wafer Table",
+    "Tube": "2-DI14",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.15",
+    "Name": "DI_8InchIronRingSensor",
+    "Description": "8寸铁环到位传感器",
+    "Group": "Input Wafer Table",
+    "Tube": "2-DI15",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.16",
+    "Name": "DI_12InchIronRingSensor",
+    "Description": "12寸铁环到位传感器",
+    "Group": "Input Wafer Table",
+    "Tube": "2-DI16",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.17",
+    "Name": "DI_6InchTableSensor",
+    "Description": "6寸table检测传感器",
+    "Group": "Input Wafer Table",
+    "Tube": "2-DI17",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.18",
+    "Name": "DI_8InchTableSensor",
+    "Description": "8寸table检测传感器",
+    "Group": "Input Wafer Table",
+    "Tube": "2-DI18",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.19",
+    "Name": "DI_12InchTableSensor",
+    "Description": "12寸table检测传感器",
+    "Group": "Input Wafer Table",
+    "Tube": "2-DI19",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.20",
+    "Name": "DI_ExpanderDownSensor1",
+    "Description": "Expander down传感器1",
+    "Group": "Input Wafer Table",
+    "Tube": "2-DI20",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.21",
+    "Name": "DI_ExpanderDownSensor2",
+    "Description": "Expander down传感器2",
+    "Group": "Input Wafer Table",
+    "Tube": "2-DI21",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.22",
+    "Name": "DI_TableRotationMinus90Sensor",
+    "Description": "Table rotation -90°传感器",
+    "Group": "Input Wafer Table",
+    "Tube": "2-DI22",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.23",
+    "Name": "DI_TableRotationPlus90Sensor",
+    "Description": "Table rotation +90°传感器",
+    "Group": "Input Wafer Table",
+    "Tube": "2-DI23",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.24",
+    "Name": "DI_TableRotationPlus180Sensor",
+    "Description": "Table rotation +180°传感器",
+    "Group": "Input Wafer Table",
+    "Tube": "2-DI24",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.25",
+    "Name": "DI_Setup4BacklightLiftCylinderWork",
+    "Description": "Set-up4背光源升降气缸上升传感器",
+    "Group": "Input Wafer Table",
+    "Tube": "2-DI25",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.26",
+    "Name": "DI_Setup4BacklightLiftCylinderHome",
+    "Description": "Set-up4背光源升降气缸下降传感器",
+    "Group": "Input Wafer Table",
+    "Tube": "2-DI26",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.27",
+    "Name": "DI_DetapeGunPresenceSensor",
+    "Description": "返工枪到位传感器",
+    "Group": "Detape",
+    "Tube": "2-DI27",
+    "Reverse": true,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.28",
+    "Name": "DI_ReworkGunHeightCheckSensor",
+    "Description": "返工枪高度检查传感器",
+    "Group": "Detape",
+    "Tube": "2-DI28",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.29",
+    "Name": "DI_DetapeGunMovePresenceSignal",
+    "Description": "返工枪运动到位信号",
+    "Group": "Detape",
+    "Tube": "2-DI29",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.30",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "2-DI30",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0001.31",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "2-DI31",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.00",
+    "Name": "DI_TurretScrapBoxPresenceSensor",
+    "Description": "Turret废料盒存在传感器",
+    "Group": "Turret Module",
+    "Tube": "3-DI0",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.01",
+    "Name": "DI_FlipperScrapBoxPresenceSensor",
+    "Description": "Flipper废料盒存在传感器",
+    "Group": "Flipper Module",
+    "Tube": "3-DI1",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.02",
+    "Name": "DI_TurretBrushUpSensor",
+    "Description": "Turret毛刷清洁气缸上升传感器",
+    "Group": "Turret Module",
+    "Tube": "3-DI2",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.03",
+    "Name": "DI_TurretBrushDownSensor",
+    "Description": "Turret毛刷清洁气缸下降传感器",
+    "Group": "Turret Module",
+    "Tube": "3-DI3",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.04",
+    "Name": "DI_Setup2BacklightLiftCylinderWork",
+    "Description": "Set-up2背光源气缸上升传感器",
+    "Group": "Input Wafer Table",
+    "Tube": "3-DI4",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.05",
+    "Name": "DI_Setup2BacklightLiftCylinderHome",
+    "Description": "Set-up2背光源气缸下降传感器",
+    "Group": "Input Wafer Table",
+    "Tube": "3-DI5",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.06",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "3-DI6",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.07",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "3-DI7",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.08",
+    "Name": "DI_CoverTapeRemainingSensor",
+    "Description": "盖带余量传感器",
+    "Group": "Tape & Reel",
+    "Tube": "3-DI8",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.09",
+    "Name": "DI_CoverTapeFeedUpperLimitSensor",
+    "Description": "盖带上料上限位传感器",
+    "Group": "Tape & Reel",
+    "Tube": "3-DI9",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.10",
+    "Name": "DI_CoverTapeFeedOnSensor",
+    "Description": "盖带上料on传感器",
+    "Group": "Tape & Reel",
+    "Tube": "3-DI10",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.11",
+    "Name": "DI_CoverTapeFeedOffSensor",
+    "Description": "盖带上料off传感器",
+    "Group": "Tape & Reel",
+    "Tube": "3-DI11",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.12",
+    "Name": "DI_InPocketLightSourcePresenceSensor",
+    "Description": "In-pocket光源到位传感器",
+    "Group": "Tape & Reel",
+    "Tube": "3-DI12",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.13",
+    "Name": "DI_TapeInPocketCleanCylinderHome",
+    "Description": "编带in-pocket clean气缸上升传感器",
+    "Group": "Tape & Reel",
+    "Tube": "3-DI13",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.14",
+    "Name": "DI_TapeInPocketCleanCylinderWork",
+    "Description": "编带in-pocket clean气缸下降传感器",
+    "Group": "Tape & Reel",
+    "Tube": "3-DI14",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.15",
+    "Name": "DI_TapePinNeedleCylinderWork",
+    "Description": "编带pin针对位气缸上升传感器",
+    "Group": "Tape & Reel",
+    "Tube": "3-DI15",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.16",
+    "Name": "DI_TapePinNeedleCylinderHome",
+    "Description": "编带pin针对位气缸下降传感器",
+    "Group": "Tape & Reel",
+    "Tube": "3-DI16",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.17",
+    "Name": "DI_PostSealLightSourcePresenceSensor",
+    "Description": "Post-seal光源到位传感器",
+    "Group": "Tape & Reel",
+    "Tube": "3-DI17",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.18",
+    "Name": "DI_ReelStartStopSensor",
+    "Description": "Reel启停传感器",
+    "Group": "Tape & Reel",
+    "Tube": "3-DI18",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.19",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "3-DI19",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.20",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "3-DI20",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.21",
+    "Name": "DI_TapeCarrierCutCylinderWork",
+    "Description": "编带载带切断气缸上升传感器",
+    "Group": "Tape & Reel",
+    "Tube": "3-DI21",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.22",
+    "Name": "DI_TapeCarrierCutCylinderHome",
+    "Description": "编带载带切断气缸下降传感器",
+    "Group": "Tape & Reel",
+    "Tube": "3-DI22",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.23",
+    "Name": "DI_CarrierTapePresenceSensor",
+    "Description": "载带存在传感器",
+    "Group": "Tape & Reel",
+    "Tube": "3-DI23",
+    "Reverse": true,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.24",
+    "Name": "DI_CarrierTapeFeedLimitSensor",
+    "Description": "载带上料限位传感器",
+    "Group": "Tape & Reel",
+    "Tube": "3-DI24",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.25",
+    "Name": "DI_CarrierTapeFeedOnSensor",
+    "Description": "载带上料on传感器",
+    "Group": "Tape & Reel",
+    "Tube": "3-DI25",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.26",
+    "Name": "DI_CarrierTapeFeedOffSensor",
+    "Description": "载带上料off传感器",
+    "Group": "Tape & Reel",
+    "Tube": "3-DI26",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.27",
+    "Name": "DI_CarrierTapeDispenseJAMSensor",
+    "Description": "载带放料JAM传感器",
+    "Group": "Tape & Reel",
+    "Tube": "3-DI27",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.28",
+    "Name": "DI_CarrierTapeDispenseOnSensor",
+    "Description": "载带放料on传感器",
+    "Group": "Tape & Reel",
+    "Tube": "3-DI28",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.29",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "3-DI29",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.30",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "3-DI30",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0002.31",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "3-DI31",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.00",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "4-DI0",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.01",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "4-DI1",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.02",
+    "Name": "DI_UTVCameraForwardSensor",
+    "Description": "UTV Pin针检查气缸到位传感器",
+    "Group": "Tape & Reel",
+    "Tube": "4-DI2",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.03",
+    "Name": "DI_UTVCameraBackwardSensor",
+    "Description": "UTV Pin针检查气缸待机传感器",
+    "Group": "Tape & Reel",
+    "Tube": "4-DI3",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.04",
+    "Name": "DI_UTVCameraLeftSensor",
+    "Description": "UTV Pin针侧面检查气缸到位传感器",
+    "Group": "Tape & Reel",
+    "Tube": "4-DI4",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.05",
+    "Name": "DI_UTVCameraRightSensor",
+    "Description": "UTV Pin针侧面检查气缸待机传感器",
+    "Group": "Tape & Reel",
+    "Tube": "4-DI5",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.06",
+    "Name": "DI_BarcodeShieldCylinderWork",
+    "Description": "Input barcoder扫码气缸打开传感器",
+    "Group": "Input Wafer Table",
+    "Tube": "4-DI6",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.07",
+    "Name": "DI_BarcodeShieldCylinderHome",
+    "Description": "Input barcoder扫码气缸关闭传感器",
+    "Group": "Input Wafer Table",
+    "Tube": "4-DI7",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.08",
+    "Name": "DI_EjectorDownSensor",
+    "Description": "Ejector down 传感器",
+    "Group": "Wafer Loading",
+    "Tube": "4-DI8",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.09",
+    "Name": "DI_CollisionAvoidanceRingSignal",
+    "Description": "防撞环信号",
+    "Group": "Input Wafer Table",
+    "Tube": "4-DI9",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.10",
+    "Name": "DI_FrontLeftBottomDoorSensor",
+    "Description": "前左下门禁传感器",
+    "Group": "Main",
+    "Tube": "4-DI10",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.11",
+    "Name": "DI_FrontRightBottomDoorSensor",
+    "Description": "前右下门禁传感器",
+    "Group": "Main",
+    "Tube": "4-DI11",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.12",
+    "Name": "DI_AirSourceDigitalFlowSwitch",
+    "Description": "整机气源数字流量开关",
+    "Group": "Main",
+    "Tube": "4-DI12",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.13",
+    "Name": "DI_ThermostatAlarmSignal",
+    "Description": "温控器报警信号",
+    "Group": "Tape & Reel",
+    "Tube": "4-DI13",
+    "Reverse": true,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.14",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "4-DI14",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.15",
+    "Name": "DI_TotalPositivePressureStatus",
+    "Description": "整机总正压压力表状态信号",
+    "Group": "Main",
+    "Tube": "4-DI15",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.16",
+    "Name": "DI_MachineVacuumGauge",
+    "Description": "整机总负压真空表",
+    "Group": "Main",
+    "Tube": "4-DI16",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.17",
+    "Name": "DI_TurretVacuumGauge",
+    "Description": "Turret真空表",
+    "Group": "Turret Module",
+    "Tube": "4-DI17",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.18",
+    "Name": "DI_FlipperVacuumGauge",
+    "Description": "Flipper真空表",
+    "Group": "Flipper Module",
+    "Tube": "4-DI18",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.19",
+    "Name": "DI_OfflineVacuumGauge",
+    "Description": "整机离线真空表",
+    "Group": "Main",
+    "Tube": "4-DI19",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.20",
+    "Name": "DI_TapePocketVacuumGauge",
+    "Description": "编带pocket真空表",
+    "Group": "Tape & Reel",
+    "Tube": "4-DI20",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.21",
+    "Name": "DI_TapeInPocketVacuumGauge",
+    "Description": "编带in-pocket真空表",
+    "Group": "Tape & Reel",
+    "Tube": "4-DI21",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.22",
+    "Name": "DI_TapeIntermediateVacuumGauge",
+    "Description": "编带Intermediate真空表",
+    "Group": "Tape & Reel",
+    "Tube": "4-DI22",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.23",
+    "Name": "DI_TapeCoverTapeVacuumGauge",
+    "Description": "编带cover tape真空表",
+    "Group": "Tape & Reel",
+    "Tube": "4-DI23",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.24",
+    "Name": "DI_TapeFVIVacuumGauge",
+    "Description": "编带FVI真空表",
+    "Group": "Tape & Reel",
+    "Tube": "4-DI24",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.25",
+    "Name": "DI_TapeHotPressVacuum",
+    "Description": "编带Hot-press真空表",
+    "Group": "Tape & Reel",
+    "Tube": "4-DI25",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.26",
+    "Name": "DI_TapeDispenseBlowPressureGauge",
+    "Description": "编带放料吹气压力表",
+    "Group": "Tape & Reel",
+    "Tube": "4-DI26",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.27",
+    "Name": "DI_TapeJogButton",
+    "Description": "TAPE JOG按钮",
+    "Group": "Tape & Reel",
+    "Tube": "4-DI27",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.28",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "4-DI28",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.29",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "4-DI29",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.30",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "4-DI30",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0003.31",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "4-DI31",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.00",
+    "Name": "DI_InputVisionCaptureSignal",
+    "Description": "Input Vision采图完成信号",
+    "Group": "Vision",
+    "Tube": "5-DI0",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.01",
+    "Name": "DI_BumpCaptureDoneSignal",
+    "Description": "Bump Vision采图完成信号",
+    "Group": "Vision",
+    "Tube": "5-DI1",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.02",
+    "Name": "DI_Side1CaptureDoneSignal",
+    "Description": "Sidewall 1 Vision采图完成信号",
+    "Group": "Vision",
+    "Tube": "5-DI2",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.03",
+    "Name": "DI_Side2CaptureDoneSignal",
+    "Description": "Sidewall 2 Vision采图完成信号",
+    "Group": "Vision",
+    "Tube": "5-DI3",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.04",
+    "Name": "DI_InPocketCaptureDoneSignal",
+    "Description": "Inpocket Vision采图完成信号",
+    "Group": "Vision",
+    "Tube": "5-DI4",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.05",
+    "Name": "DI_FVICaptureDoneSignal",
+    "Description": "FVI采图完成信号",
+    "Group": "Vision",
+    "Tube": "5-DI5",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.06",
+    "Name": "DI_UTVCaptureDoneSignal",
+    "Description": "UTV Vision采图完成信号",
+    "Group": "Vision",
+    "Tube": "5-DI6",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.07",
+    "Name": "DI_PostSealCaptureDoneSignal",
+    "Description": "Post_Seal Vision采图完成信号",
+    "Group": "Vision",
+    "Tube": "5-DI7",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.08",
+    "Name": "DI_Setup1CaptureDoneSignal",
+    "Description": "Setup 1 Vision采图完成信号",
+    "Group": "Vision",
+    "Tube": "5-DI8",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.09",
+    "Name": "DI_Setup2CaptureDoneSignal",
+    "Description": "Setup 2 Vision采图完成信号",
+    "Group": "Vision",
+    "Tube": "5-DI9",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.10",
+    "Name": "DI_Setup3CaptureDoneSignal",
+    "Description": "Setup 3 Vision采图完成信号",
+    "Group": "Vision",
+    "Tube": "5-DI10",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.11",
+    "Name": "DI_Setup4CaptureDoneSignal",
+    "Description": "Setup 4 Vision采图完成信号",
+    "Group": "Vision",
+    "Tube": "5-DI11",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.12",
+    "Name": "DI_FlipperCaptureDoneSignal",
+    "Description": "Flipper Vision采图完成信号",
+    "Group": "Vision",
+    "Tube": "5-DI12",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.13",
+    "Name": "DI_PocketCaptureDoneSignal",
+    "Description": "Pocket Vision采图完成信号",
+    "Group": "Vision",
+    "Tube": "5-DI13",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.14",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "5-DI14",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.15",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "5-DI15",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.16",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "5-DI16",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.17",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "5-DI17",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.18",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "5-DI18",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.19",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "5-DI19",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.20",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "5-DI20",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.21",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "5-DI21",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.22",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "5-DI22",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.23",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "5-DI23",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.24",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "5-DI24",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.25",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "5-DI25",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.26",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "5-DI26",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.27",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "5-DI27",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.28",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "5-DI28",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.29",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "5-DI29",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.30",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "5-DI30",
+    "Reverse": false,
+    "IsEnable": true
+  },
+  {
+    "ID": "I0004.31",
+    "Name": "Reserve",
+    "Description": "预留",
+    "Group": "Reserve",
+    "Tube": "5-DI31",
     "Reverse": false,
     "IsEnable": true
   }
