@@ -29,4 +29,4 @@ BasicConfig 在 `Config/Machine/SystemConfig.json` 的 `parameters` 集合中保
 
 `IoPointConfiguration` 包含 `ID`、`Name`、`Description`、`Group`、`Tube`、`Reverse`、`IsEnable` 七个 JSON 字段。输入文件为 `Config/Machine/InputConfig.json`，输出文件为 `Config/Machine/OutputConfig.json`，均使用点位数组；两个标记使用 JSON 布尔值。`IoConfigService` 提供分别加载/保存方法，复用现有原子 JSON 保存机制。Main 启动时创建缺失文件，已有文件及构建时的现场配置不被默认值覆盖。
 
-`Main/Config/Machine/InputConfig.json` 已导入用户提供的 160 个输入点位（`I0000.00` 至 `I0004.31`），保留编号、名称、描述、分组、线标和预留点位，将反向、启用标记转换为 JSON 布尔值。输出文件保留原有示例；配置方向由文件区分。开发环境的 Main Debug 运行目录同步了此次输入数据，Tool 选择该目录后点击加载即可查看。
+`Main/Config/Machine/InputConfig.json` 已导入用户提供的 160 个输入点位（`I0000.00` 至 `I0004.31`），保留编号、名称、描述、分组、线标和预留点位，将反向、启用标记转换为 JSON 布尔值。`Main/Config/Machine/OutputConfig.json` 已导入用户提供的 128 个输出点位（`Q0000.00` 至 `Q0003.31`），同样保留七个字段和预留点位；配置方向由文件区分。开发环境的 Main Debug 运行目录同步了输入、输出数据，Tool 选择该目录后点击加载即可查看。
