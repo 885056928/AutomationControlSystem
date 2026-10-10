@@ -8,6 +8,29 @@ namespace Tests;
 public sealed class AxisConfigTests
 {
     [Fact]
+    public void ImportedFile_ContainsThirtyFiveAxesWithOriginalMetadata()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "Main", "Config"))) root = root.Parent;
+        Assert.NotNull(root);
+        var service = new AxisConfigService(Path.Combine(root.FullName, "Main", "Config", "Machine"));
+        Assert.True(File.Exists(service.ConfigPath));
+        var axes = service.Load();
+        Assert.Equal(Enumerable.Range(0, 35), axes.Select(axis => axis.AxisNo));
+        Assert.Equal(35, axes.Select(axis => axis.AxisName).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.All(axes, axis => Assert.Equal("AxisYK_Ethercat", axis.Type));
+        Assert.Equal("Elevator_Z", axes[0].AxisName);
+        Assert.Equal("Elevator Z轴", axes[0].Description);
+        Assert.Equal("WaferLoading", axes[0].Group);
+        Assert.Equal("Tape&Reel Pusher", axes[33].Description);
+        Assert.Equal("AngleCorrectionPusher", axes[34].AxisName);
+        // 保留源 XML 的描述文本，包括前导空格，不擅自整理现场参数。
+        Assert.Equal(" Angle Correction Pusher", axes[34].Description);
+        using var document = JsonDocument.Parse(File.ReadAllText(service.ConfigPath));
+        Assert.All(document.RootElement.EnumerateArray(), axis => Assert.Equal(5, axis.EnumerateObject().Count()));
+    }
+
+    [Fact]
     public void MissingFile_CreatesExampleAndRoundTripPreservesFiveFields()
     {
         var directory = Path.Combine(Path.GetTempPath(), "axis-config-" + Guid.NewGuid().ToString("N"));

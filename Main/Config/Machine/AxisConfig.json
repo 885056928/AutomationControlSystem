@@ -1,9 +1,247 @@
 [
   {
     "AxisNo": 0,
-    "AxisName": "X",
-    "Description": "X方向移动轴",
-    "Group": "Main",
-    "Type": "EtelAxis"
+    "AxisName": "Elevator_Z",
+    "Description": "Elevator Z轴",
+    "Group": "WaferLoading",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 1,
+    "AxisName": "FrameTransfer_Y",
+    "Description": "Frame Transfer Y轴",
+    "Group": "WaferLoading",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 2,
+    "AxisName": "Ejector_X",
+    "Description": "Ejector X轴",
+    "Group": "InputWaferTable",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 3,
+    "AxisName": "Ejector_Y",
+    "Description": "Ejector Y轴",
+    "Group": "InputWaferTable",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 4,
+    "AxisName": "PepperPot_Z",
+    "Description": "Pepper Pot Z轴",
+    "Group": "InputWaferTable",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 5,
+    "AxisName": "WaferTable_R",
+    "Description": "Wafer Table R轴",
+    "Group": "InputWaferTable",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 6,
+    "AxisName": "BumpUnitAligner_R",
+    "Description": "Bump Unit Aligner R轴",
+    "Group": "BumpVisionWithUnitAligner",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 7,
+    "AxisName": "CarrierTapeFeeder",
+    "Description": "Carrier Tape Feeder",
+    "Group": "TapeReel",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 8,
+    "AxisName": "SidewallFocus1",
+    "Description": "Sidewall Focus 1",
+    "Group": "Sidewall-1",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 9,
+    "AxisName": "SidewallPrism1",
+    "Description": "Sidewall Prism 1",
+    "Group": "Sidewall-1",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 10,
+    "AxisName": "SidewallFocus2",
+    "Description": "Sidewall Focus 2",
+    "Group": "Sidewall-2",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 11,
+    "AxisName": "SidewallPrism2",
+    "Description": "Sidewall Prism 2",
+    "Group": "Sidewall-2",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 12,
+    "AxisName": "WaferTable_X",
+    "Description": "Wafer Table X轴",
+    "Group": "InputWaferTable",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 13,
+    "AxisName": "WaferTable_Y",
+    "Description": "Wafer Table Y轴",
+    "Group": "InputWaferTable",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 14,
+    "AxisName": "Flipper_X",
+    "Description": "Flipper X轴",
+    "Group": "FlipperModule",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 15,
+    "AxisName": "Flipper_Y",
+    "Description": "Flipper Y轴",
+    "Group": "FlipperModule",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 16,
+    "AxisName": "TapeReel_X",
+    "Description": "Tape&Reel X轴",
+    "Group": "TapeReel",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 17,
+    "AxisName": "TapeReel_Y",
+    "Description": "Tape&Reel Y轴",
+    "Group": "TapeReel",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 18,
+    "AxisName": "TapeReelIndex1",
+    "Description": "Tape&Reel Index 1",
+    "Group": "TapeReel",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 19,
+    "AxisName": "TapeReelIndex2",
+    "Description": "Tape&Reel Index 2",
+    "Group": "TapeReel",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 20,
+    "AxisName": "BumpUnitAligner_X",
+    "Description": "Bump Unit Aligner X轴",
+    "Group": "BumpVisionWithUnitAligner",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 21,
+    "AxisName": "BumpUnitAligner_Y",
+    "Description": "Bump Unit Aligner Y轴",
+    "Group": "BumpVisionWithUnitAligner",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 22,
+    "AxisName": "Expander_Z",
+    "Description": "Expander Z轴",
+    "Group": "InputWaferTable",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 23,
+    "AxisName": "TapeReelSeal",
+    "Description": "Tape&Reel Seal",
+    "Group": "TapeReel",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 24,
+    "AxisName": "Flipper_R",
+    "Description": "Flipper",
+    "Group": "FlipperModule",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 25,
+    "AxisName": "Turret_R",
+    "Description": "Turret",
+    "Group": "TurretModule",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 26,
+    "AxisName": "EjectorPusher_Z",
+    "Description": "Ejector Z Pusher",
+    "Group": "InputWaferTable",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 27,
+    "AxisName": "FlipperPusher",
+    "Description": "Flipper Pusher ",
+    "Group": "FlipperModule",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 28,
+    "AxisName": "InputTransferPusher",
+    "Description": "Input Transfer Pusher",
+    "Group": "InputTransfer",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 29,
+    "AxisName": "DetapePusher",
+    "Description": "Detape Pusher",
+    "Group": "Detape",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 30,
+    "AxisName": "BumpPusher",
+    "Description": "Bump Pusher",
+    "Group": "BumpVisionWithUnitAligner",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 31,
+    "AxisName": "SidewallPusher1",
+    "Description": "Sidewall Pusher 1",
+    "Group": "Sidewall-1",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 32,
+    "AxisName": "SidewallPusher2",
+    "Description": "Sidewall Pusher 2",
+    "Group": "Sidewall-2",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 33,
+    "AxisName": "TapeReelPusher",
+    "Description": "Tape&Reel Pusher",
+    "Group": "TapeReel",
+    "Type": "AxisYK_Ethercat"
+  },
+  {
+    "AxisNo": 34,
+    "AxisName": "AngleCorrectionPusher",
+    "Description": " Angle Correction Pusher",
+    "Group": "AngleCorrection",
+    "Type": "AxisYK_Ethercat"
   }
 ]
