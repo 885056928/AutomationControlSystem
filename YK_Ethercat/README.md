@@ -4,7 +4,7 @@
 
 ## SDK 与构建
 
-默认资料目录为 `D:\YouKong\ProCon`。使用 `lib/include/YKCat2.Net.dll` 和 `NoSys.Net.dll` 官方托管接口，原生库来自 `lib/x64`，x86 平台改用 `lib/x86`。托管程序集及对应目录的原生 DLL 自动复制至引用项目的构建和发布输出；供应商文件不纳入 Git，不修改供应商源码。
+默认资料目录为 `D:\YouKong\ProCon`。`YKCat2.cs` 从 `lib/include/YKCat2.cs` 原样复制并参与编译，保留官方命名空间、签名和注释；移除 `YKCat2.Net.dll` 引用，避免同名类型重复。系统接口仍使用 `lib/include/NoSys.Net.dll`，原生库来自 `lib/x64`，x86 平台改用 `lib/x86`。托管程序集及对应目录的原生 DLL 自动复制至引用项目的构建和发布输出；仅 `YKCat2.cs` 纳入 Git，供应商 DLL 不纳入 Git；不修改供应商源码。
 
 ```powershell
 dotnet build YK_Ethercat/YK_Ethercat.csproj -p:YouKongSdkDirectory=D:\YouKong\ProCon
