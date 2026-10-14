@@ -16,7 +16,7 @@ dotnet build YK_Ethercat/YK_Ethercat.csproj -p:YouKongSdkDirectory=D:\YouKong\Pr
 
 此项目集中维护优易控 SDK 引用，后续优易控连接、轴运动、IO 和原生资源释放代码放在这里；Motion 层负责对接既有 IMotionController / MotionControllerBase，并将厂商状态转换为项目运行快照，避免循环依赖。
 
-本次仅建立底层项目与 SDK 依赖，尚未实现设备连接或运动控制封装，不会自动连接设备，不改变 Main 默认仿真控制器。AxisConfig 的 `AxisYK_Ethercat` 仍为配置类型名称，不自动实例化驱动。
+现已提供连接、轴、IO、系统参数、PDO 与 SDO 底层封装，不自动连接设备，不改变 Main 默认仿真控制器；尚未提供 Motion 控制器适配。AxisConfig 的 `AxisYK_Ethercat` 仍为配置类型名称，不自动实例化驱动。
 
 ## 本地参考资料
 
@@ -26,3 +26,45 @@ dotnet build YK_Ethercat/YK_Ethercat.csproj -p:YouKongSdkDirectory=D:\YouKong\Pr
 - `example/vcsharp/System/program.cs`：Runtime 加载、卸载和系统操作示例。
 
 示例包含运动和系统复位操作，只作为资料阅读。本次验证仅构建，不执行示例、Runtime 连接或真实设备操作。
+
+## 封装入口
+
+通过 `YkClient` 使用同一连接的五个入口：
+
+| 入口 | 能力 |
+| --- | --- |
+| `Axis` / `YkAxis` | 使能、去使能、清报警、位置与速度回读、基础/运动参数、软硬限位、回零配置与启动、绝对/相对/速度运动、停止、位置设置 |
+| `Io` / `YkIo` | DI/DO 按位与按字节读、DO 按位/字节/掩码写、输入滤波、输出保持、模拟 IO 值与参数 |
+| `System` / `YkSystem` | SDK/Runtime 版本、系统参数读取、看门狗、总线状态与配置、硬急停参数、软件急停及解除、系统报警清除、总线事件时间 |
+| `Pdo` / `YkPdo` | G 索引和对象字典读写、Tx/Rx PDO 数量与配置读取、保留 PDO 保护配置 |
+| `Sdo` / `YkSdo` | 提交读/写、查询原始完成状态、查询空闲队列数 |
+
+仅作调用方式示例（本次未执行）：
+
+```csharp
+using YK_Ethercat;
+using YKCat2;
+
+using var device = new YkClient();
+device.ConnectLocal(); // 本机 Runtime；远程使用 Connect("192.168.0.10", 50001)。
+var profile = device.Axis.GetAxisProfileMotion(0);
+var position = device.Axis.ReadAxisActualPosition(0);
+var input = device.Io.ReadInputBit(0, 0);
+var words = device.Pdo.ReadIndex(YKE_NODE.YKE_ECAT_A, 0, 0, 2);
+var queueIndex = device.Sdo.BeginRead(YKE_NODE.YKE_ECAT_A, 0, 0x1000, 0, 4);
+var status = device.Sdo.ReadStatus(YKE_NODE.YKE_ECAT_A, queueIndex);
+if (status.valid == YKE_BOOL.YKE_TRUE)
+{
+    var value = status.data;
+}
+```
+
+- 连接由客户端拥有：本地使用句柄 0，远程连接默认端口 50001。重复连接拒绝；加载失败回收远程句柄，卸载失败仍尝试关闭，关闭失败保留句柄供 Disconnect/Dispose 重试。Dispose 成功后不可继续使用。
+- 单客户端串行执行单次同步 SDK 调用，不启动线程、轮询或自动重试。SDK 本身的阻塞不能被此封装取消，调用方需遵守设备时序；不要在 UI 线程执行可能阻塞的硬件操作。
+- 所有返回码检查成功后才返回数据；失败抛出 `YkException`，包含 `Operation` 和 `ResultCode`。DLL 缺失、位数不匹配等加载异常向上传播。调用成功仅表示 SDK 接受，不表示轴到位或输出已改变。
+- PDO 数组元素是 16 位字，长度自动取元素数，不使用字节数；对象字典主索引为 16 位、子索引为 8 位。不猜测数据字节序或改变映射。调用方须使用现场已配置的主站、从站及索引。
+- SDO 值使用官方 UInt32 接口，支持 1–4 字节；写入值超过宽度时拒绝发送。BeginRead/BeginWrite 返回队列索引，须后续查询 ReadStatus，仅 valid 为 TRUE 时数据有效；索引不得跨连接、主站或重连复用。没有自动等待、超时或重试，调度层应设置有界等待并处理厂商返回码。
+- Axis 参数沿用官方结构体，包含内嵌数组的结构体须按官方文档完整初始化；速度、加速度、单位、软限位和回零参数由现场配置决定，封装不填默认运动参数。数字 IO 使用明确的 byteIndex/bitOffset，不解析配置 ID、线标或列表顺序，不提供 DI 强制写入。
+- Disconnect/Dispose 释放通讯资源，不承诺停止正在运行的轴；调用方须先按设备流程停止并确认，再释放。系统参数设置作用于 Runtime，不自动持久化工程或本地 JSON。权限、互锁和真实回读确认由 Motion 层负责，底层封装不会代替急停安全链。
+
+无设备测试覆盖连接资源生命周期、失败回收/重试、原始返回码传播和参数边界；尚未验证真实硬件通信、运动完成及 PDO/SDO 数据传输。

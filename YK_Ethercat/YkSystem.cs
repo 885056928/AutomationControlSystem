@@ -1,0 +1,192 @@
+using YKCat2;
+
+namespace YK_Ethercat;
+
+/// <summary>Runtime 系统参数、总线配置和急停；设置仅写入 Runtime，不自动保存工程文件。</summary>
+public sealed class YkSystem
+{
+    private readonly YkClient _client;
+    internal YkSystem(YkClient client) => _client = client;
+
+    /// <summary>获取库文件(YKCAT2.dll)版本。失败抛出 YkException。</summary>
+    public uint GetSysVersion()
+    {
+        return _client.Execute(handle =>
+        {
+            YkException.Check("YKM_GetSysVersion", ProCon.YKM_GetSysVersion(handle, out var version));
+            return version;
+        });
+    }
+
+    /// <summary>获取Runtime版本。失败抛出 YkException。</summary>
+    public uint GetRuntimeVersion()
+    {
+        return _client.Execute(handle =>
+        {
+            YkException.Check("YKM_GetRuntimeVersion", ProCon.YKM_GetRuntimeVersion(handle, out var version));
+            return version;
+        });
+    }
+
+    /// <summary>获取系统配置信息。失败抛出 YkException。</summary>
+    public YKS_SysProfile GetSysProfile()
+    {
+        return _client.Execute(handle =>
+        {
+            YkException.Check("YKM_GetSysProfile", ProCon.YKM_GetSysProfile(handle, out var config));
+            return config;
+        });
+    }
+
+    /// <summary>获取应用程序看门狗状态。失败抛出 YkException。</summary>
+    public YKS_WDTStatus ReadAppWDT()
+    {
+        return _client.Execute(handle =>
+        {
+            YkException.Check("YKM_ReadAppWDT", ProCon.YKM_ReadAppWDT(handle, out var status));
+            return status;
+        });
+    }
+
+    /// <summary>设置应用程序看门狗超时时间 可用于上位机异常关闭时自动停止轴运动及输出。失败抛出 YkException。</summary>
+    public void SetAppWDT(YKE_BOOL enable, double tim)
+    {
+        YkValidation.EnumValue(enable, nameof(enable));
+        YkValidation.Finite(tim, nameof(tim));
+        _client.Execute(handle =>
+        {
+            YkException.Check("YKM_SetAppWDT", ProCon.YKM_SetAppWDT(handle, enable, tim));
+            return true;
+        });
+    }
+
+    /// <summary>重置应用程序看门狗。失败抛出 YkException。</summary>
+    public void ClearAppWDT()
+    {
+        _client.Execute(handle =>
+        {
+            YkException.Check("YKM_ClearAppWDT", ProCon.YKM_ClearAppWDT(handle));
+            return true;
+        });
+    }
+
+    /// <summary>获得总线信息。失败抛出 YkException。</summary>
+    public YKS_BusStatus ReadBusStatus(YKE_NODE master)
+    {
+        YkValidation.EnumValue(master, nameof(master));
+        return _client.Execute(handle =>
+        {
+            YkException.Check("YKM_ReadBusStatus", ProCon.YKM_ReadBusStatus(handle, master, out var info));
+            return info;
+        });
+    }
+
+    /// <summary>获取总线节点信息。失败抛出 YkException。</summary>
+    public int GetBusConfig(YKE_NODE master, uint slaveIndex, YKE_SLAVE_ITEM item)
+    {
+        YkValidation.EnumValue(master, nameof(master));
+        YkValidation.EnumValue(item, nameof(item));
+        return _client.Execute(handle =>
+        {
+            YkException.Check("YKM_GetBusConfig", ProCon.YKM_GetBusConfig(handle, master, slaveIndex, item, out var value));
+            return value;
+        });
+    }
+
+    /// <summary>配置总线节点信息。失败抛出 YkException。</summary>
+    public void SetBusConfig(YKE_NODE master, uint slaveIndex, YKE_SLAVE_ITEM item, int value)
+    {
+        YkValidation.EnumValue(master, nameof(master));
+        YkValidation.EnumValue(item, nameof(item));
+        _client.Execute(handle =>
+        {
+            YkException.Check("YKM_SetBusConfig", ProCon.YKM_SetBusConfig(handle, master, slaveIndex, item, value));
+            return true;
+        });
+    }
+
+    /// <summary>获取硬急停配置。失败抛出 YkException。</summary>
+    public YKS_HardEmgProfile GetHardEmgProfile(uint channel)
+    {
+        return _client.Execute(handle =>
+        {
+            YkException.Check("YKM_GetHardEmgProfile", ProCon.YKM_GetHardEmgProfile(handle, channel, out var config));
+            return config;
+        });
+    }
+
+    /// <summary>设置硬急停配置。失败抛出 YkException。</summary>
+    public void SetHardEmgProfile(uint channel, YKS_HardEmgProfile config)
+    {
+        _client.Execute(handle =>
+        {
+            YkException.Check("YKM_SetHardEmgProfile", ProCon.YKM_SetHardEmgProfile(handle, channel, config));
+            return true;
+        });
+    }
+
+    /// <summary>获取急停状态。失败抛出 YkException。</summary>
+    public YKS_EmgStatus ReadEmgStatus(uint channel)
+    {
+        return _client.Execute(handle =>
+        {
+            YkException.Check("YKM_ReadEmgStatus", ProCon.YKM_ReadEmgStatus(handle, channel, out var status));
+            return status;
+        });
+    }
+
+    /// <summary>设置软急停信号有效 支持API缓冲区。失败抛出 YkException。</summary>
+    public void SetEmgStopSoft(uint channel)
+    {
+        _client.Execute(handle =>
+        {
+            YkException.Check("YKM_SetEmgStopSoft", ProCon.YKM_SetEmgStopSoft(handle, channel));
+            return true;
+        });
+    }
+
+    /// <summary>清除软急停信号有效 支持API缓冲区。失败抛出 YkException。</summary>
+    public void ClearEmgStopSoft(uint channel)
+    {
+        _client.Execute(handle =>
+        {
+            YkException.Check("YKM_ClearEmgStopSoft", ProCon.YKM_ClearEmgStopSoft(handle, channel));
+            return true;
+        });
+    }
+
+    /// <summary>清除系统报警 支持API缓冲区。失败抛出 YkException。</summary>
+    public void ClearSysWarn(YKE_NODE master)
+    {
+        YkValidation.EnumValue(master, nameof(master));
+        _client.Execute(handle =>
+        {
+            YkException.Check("YKM_ClearSysWarn", ProCon.YKM_ClearSysWarn(handle, master));
+            return true;
+        });
+    }
+
+    /// <summary>获取总线事件间隔时间。失败抛出 YkException。</summary>
+    public double GetBusEventTime(YKE_NODE master)
+    {
+        YkValidation.EnumValue(master, nameof(master));
+        return _client.Execute(handle =>
+        {
+            YkException.Check("YKM_GetBusEventTime", ProCon.YKM_GetBusEventTime(handle, master, out var tim));
+            return tim;
+        });
+    }
+
+    /// <summary>设置总线事件间隔时间 支持API缓冲区。失败抛出 YkException。</summary>
+    public void SetBusEventTime(YKE_NODE master, double tim)
+    {
+        YkValidation.EnumValue(master, nameof(master));
+        YkValidation.Finite(tim, nameof(tim));
+        _client.Execute(handle =>
+        {
+            YkException.Check("YKM_SetBusEventTime", ProCon.YKM_SetBusEventTime(handle, master, tim));
+            return true;
+        });
+    }
+
+}
