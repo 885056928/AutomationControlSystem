@@ -38,3 +38,7 @@ BasicConfig 在 `Config/Machine/SystemConfig.json` 的 `parameters` 集合中保
 ## 现场轴清单
 
 `Main/Config/Machine/AxisConfig.json` 已导入 XML 中的 35 个现场轴（编号 0–34），替换默认 X 轴示例。`AxisNo`、`AxisName`、`Description`、`Group` 对应 XML 的 BasicInfo 字段，`Type` 取 Axis.Instance 中的类名，均为 `AxisYK_Ethercat`。保留原顺序和原始描述文本，Main Debug 运行目录同步相同数据；Tool 轴配置页点击加载即可查看。当前模型仅保存上述五个字段，附件中的硬件、行程和其他运动参数未导入。
+
+## 优易控硬件底层项目
+
+新增 `YK_Ethercat` 类库，依赖方向为 `Motion → YK_Ethercat → 优易控官方 SDK`。SDK 默认从 `D:\YouKong\ProCon` 引用，可通过 MSBuild 的 `YouKongSdkDirectory` 覆盖；托管接口及对应位数的原生库复制到构建/发布输出，其他开发机和 CI 也须安装 SDK。当前仅建立项目及 SDK 引用，尚未实现真实控制器，Main 继续使用仿真。构建、部署与资料位置见 [YK_Ethercat/README.md](YK_Ethercat/README.md)。

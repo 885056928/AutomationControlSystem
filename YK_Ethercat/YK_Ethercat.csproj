@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Description>优易控 ProCon / EtherCAT 底层 SDK 项目</Description>
+    <YouKongSdkDirectory Condition="'$(YouKongSdkDirectory)' == ''">D:\YouKong\ProCon</YouKongSdkDirectory>
+    <!-- 原生库必须与最终进程位数一致；不改变 Main 和其他项目的平台设置。 -->
+    <YouKongNativeArchitecture Condition="'$(YouKongNativeArchitecture)' == '' and '$(PlatformTarget)' == 'x86'">x86</YouKongNativeArchitecture>
+    <YouKongNativeArchitecture Condition="'$(YouKongNativeArchitecture)' == ''">x64</YouKongNativeArchitecture>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 使用供应商发布的程序集，不复制或改写官方 P/Invoke 声明。 -->
+    <Reference Include="YKCat2.Net">
+      <HintPath>$(YouKongSdkDirectory)\lib\include\YKCat2.Net.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="NoSys.Net">
+      <HintPath>$(YouKongSdkDirectory)\lib\include\NoSys.Net.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <!-- 项目尚无驱动代码引用 SDK 类型，显式传递托管 DLL，避免编译器裁掉未使用引用后漏部署。 -->
+    <Content Include="$(YouKongSdkDirectory)\lib\include\YKCat2.Net.dll;$(YouKongSdkDirectory)\lib\include\NoSys.Net.dll">
+      <Link>%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="$(YouKongSdkDirectory)\lib\$(YouKongNativeArchitecture)\*.dll">
+      <Link>%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+
+  <Target Name="ValidateYouKongSdk" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(YouKongNativeArchitecture)' != 'x86' and '$(YouKongNativeArchitecture)' != 'x64'" Text="YouKongNativeArchitecture 仅支持 x86 或 x64。" />
+    <Error Condition="!Exists('$(YouKongSdkDirectory)\lib\include\YKCat2.Net.dll') or !Exists('$(YouKongSdkDirectory)\lib\include\NoSys.Net.dll')" Text="未找到优易控托管 SDK，请安装 ProCon 或通过 -p:YouKongSdkDirectory 指定目录。" />
+    <Error Condition="!Exists('$(YouKongSdkDirectory)\lib\$(YouKongNativeArchitecture)\YKCat2.dll') or !Exists('$(YouKongSdkDirectory)\lib\$(YouKongNativeArchitecture)\NoSys.dll')" Text="未找到优易控对应位数的原生库，请检查 SDK 目录和 YouKongNativeArchitecture。" />
+  </Target>
+
+</Project>

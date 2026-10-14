@@ -19,6 +19,7 @@
   <Folder Name="/5. Motion/">
     <Project Path="Hardware/Hardware.csproj" />
     <Project Path="Motion/Motion.csproj" />
+    <Project Path="YK_Ethercat/YK_Ethercat.csproj" />
   </Folder>
   <Folder Name="/6. Tool/">
     <Project Path="Tool/Tool.csproj" />
