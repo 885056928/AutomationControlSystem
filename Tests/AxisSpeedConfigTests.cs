@@ -1,0 +1,78 @@
+using System.IO;
+using BasicConfig.Models;
+using BasicConfig.Services;
+
+namespace Tests;
+
+public sealed class AxisSpeedConfigTests
+{
+    [Fact]
+    public void Initialization_CreatesOneFilePerAxisAndPreservesSavedValues()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "axis-speeds-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new AxisSpeedConfigService(directory);
+            var axes = new[] { new AxisConfiguration { AxisNo = 0, AxisName = "X" }, new AxisConfiguration { AxisNo = 7, AxisName = "Y" } };
+            service.EnsureCreated(axes);
+            Assert.Equal(2, Directory.GetFiles(service.DirectoryPath, "*.json").Length);
+            var speed = service.Load(axes[1]);
+            Assert.Equal(7, speed.AxisNo); Assert.Equal("Y", speed.AxisName);
+            Assert.Null(speed.HomeVelocity); Assert.Null(speed.HomeLowVelocity);
+            Assert.Null(speed.RelativeVelocity); Assert.Null(speed.AbsoluteVelocity); Assert.Null(speed.JogVelocity);
+            speed.HomeVelocity = 5; speed.HomeLowVelocity = 1; speed.RelativeVelocity = 10; speed.AbsoluteVelocity = 20; speed.JogVelocity = 2;
+            service.Save(speed);
+            var original = File.ReadAllText(service.GetConfigPath(7));
+            service.EnsureCreated(axes);
+            Assert.Equal(original, File.ReadAllText(service.GetConfigPath(7)));
+            Assert.Equal(20m, service.Load(axes[1]).AbsoluteVelocity);
+            Assert.Null(service.Load(axes[0]).AbsoluteVelocity);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public void InvalidSpeedsAndDamagedOrMismatchedFilesAreNotOverwritten()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "axis-speeds-invalid-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new AxisSpeedConfigService(directory);
+            var axis = new AxisConfiguration { AxisNo = 2, AxisName = "Z" };
+            var speed = service.Load(axis);
+            var original = File.ReadAllText(service.GetConfigPath(2));
+            speed.JogVelocity = 0;
+            Assert.Throws<ArgumentException>(() => service.Save(speed));
+            Assert.Equal(original, File.ReadAllText(service.GetConfigPath(2)));
+            speed.JogVelocity = -1;
+            Assert.Throws<ArgumentException>(() => service.Save(speed));
+            File.WriteAllText(service.GetConfigPath(2), "{broken");
+            Assert.Throws<IOException>(() => service.Load(axis));
+            Assert.Equal("{broken", File.ReadAllText(service.GetConfigPath(2)));
+            File.WriteAllText(service.GetConfigPath(2), "{\"AxisNo\":3,\"AxisName\":\"Other\"}");
+            Assert.Throws<IOException>(() => service.Load(axis));
+            Assert.Contains("Other", File.ReadAllText(service.GetConfigPath(2)));
+            Assert.Throws<ArgumentException>(() => service.EnsureCreated([axis, axis]));
+            Assert.Throws<ArgumentOutOfRangeException>(() => service.GetConfigPath(-1));
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public void SourceFiles_CoverCurrentAxisListExactly()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "Main", "Config"))) root = root.Parent;
+        Assert.NotNull(root);
+        var directory = Path.Combine(root.FullName, "Main", "Config", "Machine");
+        var axes = new AxisConfigService(directory).Load();
+        var service = new AxisSpeedConfigService(directory);
+        Assert.Equal(axes.Count, Directory.GetFiles(service.DirectoryPath, "*.json").Length);
+        foreach (var axis in axes)
+        {
+            Assert.True(File.Exists(service.GetConfigPath(axis.AxisNo)));
+            var speed = service.Load(axis);
+            Assert.Equal(axis.AxisNo, speed.AxisNo); Assert.Equal(axis.AxisName, speed.AxisName);
+        }
+    }
+}

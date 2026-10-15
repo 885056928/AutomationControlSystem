@@ -32,3 +32,11 @@
 ## 现场轴清单
 
 `Main/Config/Machine/AxisConfig.json` 已导入 XML 中的 35 个现场轴（编号 0–34），替换默认 X 轴示例。`AxisNo`、`AxisName`、`Description`、`Group` 对应 XML 的 BasicInfo 字段，`Type` 取 Axis.Instance 中的类名，均为 `AxisYK_Ethercat`。保留原顺序和原始描述文本，Main Debug 运行目录同步相同数据；Tool 轴配置页点击加载即可查看。当前模型仅保存上述五个字段，附件中的硬件、行程和其他运动参数未导入。
+
+## 单轴速度配置
+
+按当前 `AxisConfig.json` 的 35 个轴（编号 0–34）生成 `Config/Machine/AxisSpeed/Axis0Speed.json` 至 `Axis34Speed.json`，每个轴一个文件。`AxisSpeedConfiguration` 包含 `AxisNo`、`AxisName`、`HomeVelocity`（回零搜索速度）、`HomeLowVelocity`（回零低速定位速度）、`RelativeVelocity`（相对运动速度）、`AbsoluteVelocity`（绝对运动速度）、`JogVelocity`（手动运动速度）。
+
+初始速度均为 `null`，表示未配置，不猜测现场速度；已配置值须大于零，单位沿用各轴的现场标定（例如 mm/s 或 degree/s），不在此处进行单位转换。`AxisSpeedConfigService` 提供 `GetConfigPath`、`Load`、`Save`、`EnsureCreated`，复用原子 JSON 保存。Main 启动根据实际轴清单只补齐缺失文件，保留已有速度；坏文件和编号不一致明确报错、不覆盖。轴编号是稳定文件标识，轴名称仅作辨识；删轴后不自动删除旧文件。
+
+本次只增加参数文件及持久化，不更改轴控制页或驱动的运动速度，也不自动下发设备；启用真机前须填写并核对各轴速度。开发环境的 Main Debug 运行目录同步了缺失文件，已有文件保持原值。默认 SDK 项目文件规则不会在构建或发布时复制这些源配置覆盖运行配置。

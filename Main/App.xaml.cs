@@ -60,7 +60,9 @@ public partial class App : Application
         ioConfigService.LoadInputs();
         ioConfigService.LoadOutputs();
         // 轴配置仅在缺失时创建示例，已有现场参数不随启动被覆盖。
-        new AxisConfigService().Load();
+        var axes = new AxisConfigService().Load();
+        // 每轴速度仅补齐缺失文件，已有现场速度不随启动被覆盖。
+        new AxisSpeedConfigService().EnsureCreated(axes);
         recipeConfigService.Load();
         var loginView = new LoginView(userService, recipeConfigService, basicConfigService, _logService, _appConfigService!);
         MainWindow = loginView;
