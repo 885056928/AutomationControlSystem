@@ -35,8 +35,26 @@
 
 ## 单轴速度配置
 
-按当前 `AxisConfig.json` 的 35 个轴（编号 0–34）生成 `Config/Machine/AxisSpeed/Axis0Speed.json` 至 `Axis34Speed.json`，每个轴一个文件。`AxisSpeedConfiguration` 包含 `AxisNo`、`AxisName`、`HomeVelocity`（回零搜索速度）、`HomeLowVelocity`（回零低速定位速度）、`RelativeVelocity`（相对运动速度）、`AbsoluteVelocity`（绝对运动速度）、`JogVelocity`（手动运动速度）。
+按当前 `AxisConfig.json` 的 35 个轴（编号 0–34）生成 `Config/Machine/AxisSpeed/Axis0Speed.json` 至 `Axis34Speed.json`，每个轴一个文件。`AxisSpeedConfiguration` 包含 `AxisNo`、`AxisName`、`Home`（回原参数子项）、`RelativeVelocity`（相对运动速度）、`AbsoluteVelocity`（绝对运动速度）、`JogVelocity`（手动运动速度）。
 
 初始速度均为 `null`，表示未配置，不猜测现场速度；已配置值须大于零，单位沿用各轴的现场标定（例如 mm/s 或 degree/s），不在此处进行单位转换。`AxisSpeedConfigService` 提供 `GetConfigPath`、`Load`、`Save`、`EnsureCreated`，复用原子 JSON 保存。Main 启动根据实际轴清单只补齐缺失文件，保留已有速度；坏文件和编号不一致明确报错、不覆盖。轴编号是稳定文件标识，轴名称仅作辨识；删轴后不自动删除旧文件。
 
 本次只增加参数文件及持久化，不更改轴控制页或驱动的运动速度，也不自动下发设备；启用真机前须填写并核对各轴速度。开发环境的 Main Debug 运行目录同步了缺失文件，已有文件保持原值。默认 SDK 项目文件规则不会在构建或发布时复制这些源配置覆盖运行配置。
+
+## 回原参数子项
+
+保留顶层轴名称 `AxisName`，回原参数统一放在 `Home` 子项中：
+
+| 字段 | 含义 |
+| --- | --- |
+| `Mode` | 回原模式编号，按所用驱动配置 |
+| `SearchVelocity` | 搜索速度 |
+| `CrawlVelocity` | 爬行速度 |
+| `Acceleration` | 加速度 |
+| `Jerk` | 变加速度 |
+| `Offset` | 回原偏移，可为正、负或零 |
+| `ClearPositionAfterHome` | 回原后是否清除逻辑坐标，不代表驱动器编码器清零 |
+
+新增字段默认 `null`（未配置），包括模式和清除坐标标志；搜索/爬行速度及加速度一旦配置必须大于零。变加速度的零值与符号含义由驱动和速度曲线决定，不擅自填写。其余相对、绝对、Jog 速度保持顶层字段。
+
+兼容读取旧 `HomeVelocity` 和 `HomeLowVelocity`，分别作为 `Home.SearchVelocity`、`Home.CrawlVelocity` 的缺省来源，新子项中已有的非空值优先，与 JSON 字段顺序无关。读取不改写现场文件，显式保存后只写新结构。源配置 35 个文件已更新；同名速度 CLR 属性保留作调用兼容。此变更仅影响配置，不下发回原或清零指令。

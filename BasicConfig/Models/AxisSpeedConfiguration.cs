@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace BasicConfig.Models;
 
 /// <summary>单轴速度配置。null 表示未配置，速度单位沿用该轴现场标定，不自动下发设备。</summary>
-public sealed class AxisSpeedConfiguration
+public sealed class AxisSpeedConfiguration : IJsonOnDeserialized
 {
     /// <summary>轴编号，也是速度文件的稳定标识。</summary>
     [JsonRequired]
@@ -15,13 +15,38 @@ public sealed class AxisSpeedConfiguration
     [JsonPropertyName("AxisName")]
     public string AxisName { get; set; } = string.Empty;
 
-    /// <summary>回零搜索速度；未配置为 null，配置后必须大于零。</summary>
-    [JsonPropertyName("HomeVelocity")]
-    public decimal? HomeVelocity { get; set; }
+    /// <summary>回原模式、速度、加速度、偏移和完成后的坐标处理。</summary>
+    [JsonPropertyName("Home")]
+    public AxisHomeConfiguration Home { get; set; } = new();
 
-    /// <summary>回零低速定位速度；未配置为 null，配置后必须大于零。</summary>
+    /// <summary>兼容原有调用方的回零搜索速度属性，保存时仅写入 Home 子项。</summary>
+    [JsonIgnore]
+    public decimal? HomeVelocity { get => Home.SearchVelocity; set => Home.SearchVelocity = value; }
+
+    /// <summary>兼容原有调用方的回零低速属性，保存时仅写入 Home 子项。</summary>
+    [JsonIgnore]
+    public decimal? HomeLowVelocity { get => Home.CrawlVelocity; set => Home.CrawlVelocity = value; }
+
+    private decimal? _legacyHomeVelocity;
+    private decimal? _legacyHomeLowVelocity;
+
+    // 旧键只用于读取，getter 返回 null 使其不再写入；延迟迁移保证新旧键的顺序不影响优先级。
+    [JsonInclude]
+    [JsonPropertyName("HomeVelocity")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    internal decimal? LegacyHomeVelocity { get => null; set => _legacyHomeVelocity = value; }
+
+    [JsonInclude]
     [JsonPropertyName("HomeLowVelocity")]
-    public decimal? HomeLowVelocity { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    internal decimal? LegacyHomeLowVelocity { get => null; set => _legacyHomeLowVelocity = value; }
+
+    void IJsonOnDeserialized.OnDeserialized()
+    {
+        if (Home is null) return; // 显式空子项交由服务校验报错，不用默认对象掩盖错误。
+        Home.SearchVelocity ??= _legacyHomeVelocity;
+        Home.CrawlVelocity ??= _legacyHomeLowVelocity;
+    }
 
     /// <summary>相对运动速度；未配置为 null，配置后必须大于零。</summary>
     [JsonPropertyName("RelativeVelocity")]

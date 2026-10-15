@@ -1,8 +1,15 @@
 {
   "AxisNo": 14,
   "AxisName": "Flipper_X",
-  "HomeVelocity": null,
-  "HomeLowVelocity": null,
+  "Home": {
+    "Mode": null,
+    "SearchVelocity": null,
+    "CrawlVelocity": null,
+    "Acceleration": null,
+    "Jerk": null,
+    "Offset": null,
+    "ClearPositionAfterHome": null
+  },
   "RelativeVelocity": null,
   "AbsoluteVelocity": null,
   "JogVelocity": null

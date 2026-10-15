@@ -59,6 +59,65 @@ public sealed class AxisSpeedConfigTests
     }
 
     [Fact]
+    public void HomeParameters_RoundTripSevenFieldsAndRejectInvalidAcceleration()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "axis-home-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new AxisSpeedConfigService(directory);
+            var axis = new AxisConfiguration { AxisNo = 1, AxisName = "HomeAxis" };
+            var speed = service.Load(axis);
+            Assert.Null(speed.Home.Mode); Assert.Null(speed.Home.ClearPositionAfterHome);
+            speed.Home = new() { Mode = 35, SearchVelocity = 12, CrawlVelocity = 2, Acceleration = 100, Jerk = 0, Offset = -5, ClearPositionAfterHome = true };
+            service.Save(speed);
+            var saved = File.ReadAllText(service.GetConfigPath(1));
+            using var json = System.Text.Json.JsonDocument.Parse(saved);
+            Assert.Equal(7, json.RootElement.GetProperty("Home").EnumerateObject().Count());
+            Assert.False(json.RootElement.TryGetProperty("HomeVelocity", out _));
+            Assert.False(json.RootElement.TryGetProperty("HomeLowVelocity", out _));
+            var loaded = service.Load(axis);
+            Assert.Equal(35, loaded.Home.Mode); Assert.Equal(12m, loaded.Home.SearchVelocity);
+            Assert.Equal(2m, loaded.Home.CrawlVelocity); Assert.Equal(100m, loaded.Home.Acceleration);
+            Assert.Equal(0m, loaded.Home.Jerk); Assert.Equal(-5m, loaded.Home.Offset);
+            Assert.True(loaded.Home.ClearPositionAfterHome);
+            loaded.Home.Acceleration = 0;
+            Assert.Throws<ArgumentException>(() => service.Save(loaded));
+            Assert.Equal(saved, File.ReadAllText(service.GetConfigPath(1)));
+            loaded.Home = null!;
+            Assert.Throws<ArgumentException>(() => service.Save(loaded));
+            Assert.Equal(saved, File.ReadAllText(service.GetConfigPath(1)));
+            File.WriteAllText(service.GetConfigPath(1), "{\"AxisNo\":1,\"AxisName\":\"HomeAxis\",\"Home\":null}");
+            Assert.Throws<IOException>(() => service.Load(axis));
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
+
+    [Theory]
+    [InlineData("\"HomeVelocity\":8,\"HomeLowVelocity\":2")]
+    [InlineData("\"HomeVelocity\":8,\"HomeLowVelocity\":2,\"Home\":{\"SearchVelocity\":9}")]
+    [InlineData("\"Home\":{\"SearchVelocity\":9},\"HomeVelocity\":8,\"HomeLowVelocity\":2")]
+    public void LegacyHomeSpeeds_LoadWithoutRewritingAndNestedValuesTakePrecedence(string fields)
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "axis-home-legacy-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new AxisSpeedConfigService(directory);
+            Directory.CreateDirectory(service.DirectoryPath);
+            var original = "{\"AxisNo\":1,\"AxisName\":\"X\"," + fields + "}";
+            File.WriteAllText(service.GetConfigPath(1), original);
+            var axis = new AxisConfiguration { AxisNo = 1, AxisName = "X" };
+            var loaded = service.Load(axis);
+            Assert.Equal(fields.Contains("SearchVelocity") ? 9m : 8m, loaded.Home.SearchVelocity);
+            Assert.Equal(2m, loaded.Home.CrawlVelocity);
+            Assert.Equal(original, File.ReadAllText(service.GetConfigPath(1)));
+            service.Save(loaded);
+            Assert.DoesNotContain("HomeVelocity", File.ReadAllText(service.GetConfigPath(1)));
+            Assert.Equal(2m, service.Load(axis).Home.CrawlVelocity);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
+
+    [Fact]
     public void SourceFiles_CoverCurrentAxisListExactly()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);

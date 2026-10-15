@@ -62,7 +62,9 @@ public sealed class AxisSpeedConfigService
     {
         ArgumentOutOfRangeException.ThrowIfNegative(configuration.AxisNo);
         if (string.IsNullOrWhiteSpace(configuration.AxisName)) throw new ArgumentException("轴名称不能为空。");
-        var velocities = new[] { configuration.HomeVelocity, configuration.HomeLowVelocity, configuration.RelativeVelocity, configuration.AbsoluteVelocity, configuration.JogVelocity };
+        if (configuration.Home is null) throw new ArgumentException("回原参数子项不能为空。");
+        if (configuration.Home.Acceleration is <= 0) throw new ArgumentException("已配置的回原加速度必须大于零。");
+        var velocities = new[] { configuration.Home.SearchVelocity, configuration.Home.CrawlVelocity, configuration.RelativeVelocity, configuration.AbsoluteVelocity, configuration.JogVelocity };
         if (velocities.Any(value => value.HasValue && value.Value <= 0))
             throw new ArgumentException("已配置的轴速度必须大于零；尚未配置请使用 null。");
     }
