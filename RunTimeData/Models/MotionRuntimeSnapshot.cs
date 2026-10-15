@@ -16,5 +16,7 @@ public sealed record MotionRuntimeSnapshot
 
     public IReadOnlyList<AxisRuntimeState> Axes { get; init; } = [];
 
+    public DigitalIoSnapshot DigitalIo { get; init; } = new();
+
     public DateTimeOffset UpdatedAt { get; init; } = DateTimeOffset.UtcNow;
 }

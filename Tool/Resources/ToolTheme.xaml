@@ -176,4 +176,14 @@
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
 
+    <!-- IO 与轴配置表格共用选中样式，保持失焦后的深色背景与文字对比度。 -->
+    <Style x:Key="ToolConfigGridCellStyle" TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
+        <Setter Property="Background" Value="Transparent" />
+        <Style.Triggers>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="{StaticResource ToolBorderBrush}" />
+                <Setter Property="Foreground" Value="{StaticResource ToolTextPrimaryBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
 </ResourceDictionary>

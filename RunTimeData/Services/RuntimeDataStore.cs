@@ -20,14 +20,19 @@ public sealed class RuntimeDataStore
         }
     }
 
-    public void Publish(MotionRuntimeSnapshot snapshot)
+    public void Publish(MotionRuntimeSnapshot snapshot) => TryPublish(snapshot, static () => true);
+
+    /// <summary>在更新快照的锁内检查回读是否仍有效，过期回读不发布通知。条件不得阻塞或修改状态。</summary>
+    public bool TryPublish(MotionRuntimeSnapshot snapshot, Func<bool> isCurrent)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
+        ArgumentNullException.ThrowIfNull(isCurrent);
 
         MotionRuntimeSnapshot previous;
         MotionRuntimeSnapshot current;
         lock (_syncRoot)
         {
+            if (!isCurrent()) return false;
             previous = _current;
             current = snapshot with
             {
@@ -38,6 +43,7 @@ public sealed class RuntimeDataStore
         }
 
         RaiseSnapshotChanged(previous, current);
+        return true;
     }
 
     public void UpdateAxis(AxisRuntimeState axis)

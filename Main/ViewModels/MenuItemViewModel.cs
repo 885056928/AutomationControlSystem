@@ -1,4 +1,5 @@
 using Common.Mvvm;
+using Common.Models;
 using Language.Services;
 
 namespace Main.ViewModels;
@@ -6,6 +7,9 @@ namespace Main.ViewModels;
 public sealed class MenuItemViewModel : ObservableObject
 {
     #region 属性
+
+    public AppMenuItem Configuration { get; }
+    public string Name => Configuration.Name;
 
     public string TitleKey { get; }
 
@@ -18,6 +22,7 @@ public sealed class MenuItemViewModel : ObservableObject
     public string Title => LanguageManager.GetString(TitleKey);
 
     public string Description => LanguageManager.GetString(DescriptionKey);
+    public string Remark => Description;
 
     #endregion
 
@@ -33,16 +38,24 @@ public sealed class MenuItemViewModel : ObservableObject
         string iconData,
         IReadOnlyList<SubMenuItemViewModel> subMenuItems)
     {
+        Configuration = new AppMenuItem { Title = titleKey, Name = titleKey, Remark = descriptionKey, IconData = iconData };
         TitleKey = titleKey;
         DescriptionKey = descriptionKey;
         IconData = iconData;
         SubMenuItems = subMenuItems;
     }
 
+    public MenuItemViewModel(AppMenuItem menu, IReadOnlyList<SubMenuItemViewModel> subMenuItems)
+        : this(menu.Title, menu.Remark, menu.IconData, subMenuItems)
+    {
+        Configuration = menu;
+    }
+
     public void RefreshLocalization()
     {
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(Description));
+        OnPropertyChanged(nameof(Remark));
 
         foreach (var subMenuItem in SubMenuItems)
         {

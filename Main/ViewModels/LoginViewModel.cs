@@ -148,6 +148,9 @@ public sealed class LoginViewModel : ObservableObject
         LoginSucceeded?.Invoke(this, new LoginSucceededEventArgs(SelectedUser.LoginName));
     }
 
+    /// <summary>主界面配置无法加载时保持登录页可恢复，并显示配置错误原因。</summary>
+    public void ShowConfigurationError(string message) => ErrorMessage = message;
+
     private void ClearError()
     {
         if (HasError)

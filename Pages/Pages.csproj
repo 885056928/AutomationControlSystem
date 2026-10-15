@@ -8,6 +8,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\BasicConfig\BasicConfig.csproj" />
+    <ProjectReference Include="..\Motion\Motion.csproj" />
+    <ProjectReference Include="..\RunTimeData\RunTimeData.csproj" />
     <ProjectReference Include="..\Common\Common.csproj" />
     <ProjectReference Include="..\Language\Language.csproj" />
     <ProjectReference Include="..\WpfControlLibrary\WpfControlLibrary.csproj" />

@@ -1,0 +1,61 @@
+<UserControl x:Class="Tool.Views.MainMenuConfigView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="clr-namespace:Tool.ViewModels" Foreground="{StaticResource ToolTextPrimaryBrush}">
+    <UserControl.Resources><BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+        <Style TargetType="TreeViewItem"><Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" /><Setter Property="Foreground" Value="{StaticResource ToolTextPrimaryBrush}" /><Setter Property="IsExpanded" Value="True" /><Setter Property="Padding" Value="6,5" /></Style>
+        <HierarchicalDataTemplate DataType="{x:Type vm:MainMenuEntryViewModel}" ItemsSource="{Binding Children}">
+            <StackPanel><TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" /><TextBlock Text="{Binding Name}" FontSize="10" Foreground="{StaticResource ToolTextSecondaryBrush}" /></StackPanel>
+        </HierarchicalDataTemplate>
+    </UserControl.Resources>
+    <Grid Margin="14"><Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,12"><TextBlock Text="{Binding PageTitle}" FontSize="20" FontWeight="SemiBold" /><TextBlock Text="{Binding StructureDescription}" Margin="0,5,0,0" Foreground="{StaticResource ToolTextSecondaryBrush}" /></StackPanel>
+        <Grid Grid.Row="1" Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <TextBox Text="{Binding ConfigPath, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="菜单配置路径" />
+            <Button Grid.Column="1" Content="选择文件" Command="{Binding BrowseCommand}" Margin="8,0,8,0" /><Button Grid.Column="2" Content="加载" ToolTip="重新加载会替换当前未保存的菜单草稿" Command="{Binding LoadCommand}" />
+        </Grid>
+        <Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition Width="280" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Grid><Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                <Button Content="{Binding AddPrimaryLabel}" Command="{Binding AddPrimaryCommand}" HorizontalAlignment="Left" Margin="0,0,0,10" />
+                <TreeView Grid.Row="1" ItemsSource="{Binding Menus}" SelectedItemChanged="OnSelectedItemChanged" Background="{StaticResource ToolSurfaceRaisedBrush}" BorderBrush="{StaticResource ToolBorderBrush}" AutomationProperties.Name="当前文件的菜单">
+                    <TreeView.Resources>
+                        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#39434A" />
+                        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#39434A" />
+                        <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#39434A" />
+                    </TreeView.Resources>
+                </TreeView>
+            </Grid>
+            <Border Grid.Column="2" Padding="14" BorderBrush="{StaticResource ToolBorderBrush}" BorderThickness="1">
+                <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+                    <TextBlock Text="菜单属性" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,12" />
+                    <StackPanel IsEnabled="{Binding DataContext.HasSelectedMenu, RelativeSource={RelativeSource AncestorType=UserControl}}" DataContext="{Binding SelectedMenu}">
+                        <TextBlock Text="标题（可填写语言资源键或自定义文字）" /><TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" Margin="0,5,0,12" />
+                        <TextBlock Text="{Binding DataContext.NameDescription, RelativeSource={RelativeSource AncestorType=UserControl}}" /><TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,5,0,12" />
+                        <CheckBox Content="是否显示" IsChecked="{Binding IsVisible}" Margin="0,0,0,12" />
+                        <TextBlock Text="备注" /><TextBox Text="{Binding Remark, UpdateSourceTrigger=PropertyChanged}" Margin="0,5,0,12" />
+                        <TextBlock Text="图标数据" /><TextBox Text="{Binding IconData, UpdateSourceTrigger=PropertyChanged}" Margin="0,5,0,12" />
+                    </StackPanel>
+                    <Separator Margin="0,0,0,12" />
+                    <StackPanel Visibility="{Binding IsToolConfig, Converter={StaticResource VisibleWhenTrue}}">
+                        <TextBlock Text="可添加的 Tool 页面" />
+                        <ComboBox ItemsSource="{Binding AvailablePages}" DisplayMemberPath="Name" SelectedItem="{Binding SelectedPage}" Style="{DynamicResource IndustrialComboBoxStyle}" Margin="0,5,0,8" />
+                    </StackPanel>
+                    <StackPanel Visibility="{Binding IsMainConfig, Converter={StaticResource VisibleWhenTrue}}">
+                    <TextBlock Text="向当前一级分组添加未使用的页面" />
+                    <ComboBox ItemsSource="{Binding AvailablePages}" DisplayMemberPath="Name" SelectedItem="{Binding SelectedPage}" Style="{DynamicResource IndustrialComboBoxStyle}" Margin="0,5,0,8" />
+                    <Button Content="新增二级菜单" Command="{Binding AddSecondaryCommand}" HorizontalAlignment="Left" />
+                    <TextBlock Text="已有页面可选中后移动到其他一级菜单；新业务页面须先在 Main 实现。" TextWrapping="Wrap" FontSize="11" Margin="0,8,0,12" Foreground="{StaticResource ToolTextSecondaryBrush}" />
+                    </StackPanel>
+                    <StackPanel Visibility="{Binding IsSecondary, Converter={StaticResource VisibleWhenTrue}}">
+                        <TextBlock Text="移动至一级菜单" /><ComboBox ItemsSource="{Binding Menus}" DisplayMemberPath="DisplayTitle" SelectedItem="{Binding TargetGroup}" Style="{DynamicResource IndustrialComboBoxStyle}" Margin="0,5,0,8" />
+                        <Button Content="移动二级菜单" Command="{Binding MoveCommand}" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </StackPanel></ScrollViewer>
+            </Border>
+        </Grid>
+        <Grid Grid.Row="3" Margin="0,12,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding LoadedPath}" TextTrimming="CharacterEllipsis" ToolTip="{Binding LoadedPath}" VerticalAlignment="Center" FontSize="11" />
+            <Button Grid.Column="1" Content="取消" Command="{Binding CancelCommand}" /><Button Grid.Column="2" Content="保存" Command="{Binding SaveCommand}" Style="{StaticResource ToolPrimaryButtonStyle}" />
+        </Grid>
+    </Grid>
+</UserControl>

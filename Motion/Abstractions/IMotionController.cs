@@ -5,6 +5,14 @@ namespace Motion.Abstractions;
 
 public interface IMotionController : IAsyncDisposable
 {
+    string ControllerName => GetType().Name;
+
+    // 既有轴控制器可继续工作；默认 IO 能力明确标识为不支持。
+    Task<DigitalIoSnapshot> ReadDigitalIoAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult(new DigitalIoSnapshot());
+    Task<MotionOperationResult> WriteDigitalOutputAsync(string pointId, bool value, CancellationToken cancellationToken = default)
+        => Task.FromResult(MotionOperationResult.Failed("控制器不支持数字 IO"));
+
     MotionConnectionState ConnectionState { get; }
 
     Task<MotionOperationResult> ConnectAsync(CancellationToken cancellationToken = default);

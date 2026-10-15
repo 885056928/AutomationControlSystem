@@ -20,6 +20,9 @@ public partial class MainWindow : Window
     private readonly BasicConfigService _basicConfigService;
     private readonly ILogService _logService;
     private readonly AppConfigService _appConfigService;
+    private bool _shutdownComplete;
+    private bool _shutdownInProgress;
+    private bool _reloginAfterShutdown;
     private HwndSource? _windowSource;
 
     public MainWindow(IUserService userService, RecipeConfigService recipeConfigService, BasicConfigService basicConfigService, ILogService logService, AppConfigService appConfigService)
@@ -30,6 +33,7 @@ public partial class MainWindow : Window
         _logService = logService;
         _appConfigService = appConfigService;
         InitializeComponent();
+        Closing += OnClosingRequested;
         StateChanged += OnWindowStateChanged;
         SourceInitialized += OnSourceInitialized;
         DataContextChanged += OnDataContextChanged;
@@ -62,12 +66,42 @@ public partial class MainWindow : Window
 
     private void OnReloginRequested(object? sender, EventArgs eventArgs)
     {
-        _userService.SignOut();
-        _logService.SetCurrentUser("SYSTEM");
-        var loginView = new LoginView(_userService, _recipeConfigService, _basicConfigService, _logService, _appConfigService);
-        Application.Current.MainWindow = loginView;
-        loginView.Show();
+        if (_shutdownInProgress) return;
+        _reloginAfterShutdown = true;
         Close();
+    }
+
+    private async void OnClosingRequested(object? sender, System.ComponentModel.CancelEventArgs args)
+    {
+        if (args.Cancel || _shutdownComplete) return;
+        args.Cancel = true;
+        if (_shutdownInProgress) return;
+        _shutdownInProgress = true;
+        // 离开检查通过后冻结编辑，避免清理等待期间新增草稿绕过第二次关闭保护。
+        IsEnabled = false;
+        try
+        {
+            // 关闭事件先暂缓退出，等待活动命令与控制卡资源释放，避免 UI 退出截断清理。
+            if (DataContext is MainViewModel vm) await vm.ShutdownMotionAsync();
+        }
+        catch (Exception exception)
+        {
+            _logService.Alarm("关闭运控资源失败", "MainWindow", exception: exception);
+        }
+        finally
+        {
+            _shutdownComplete = true;
+            if (_reloginAfterShutdown)
+            {
+                _userService.SignOut();
+                _logService.SetCurrentUser("SYSTEM");
+                var loginView = new LoginView(_userService, _recipeConfigService, _basicConfigService, _logService, _appConfigService);
+                Application.Current.MainWindow = loginView;
+                loginView.Show();
+            }
+            // 在首次 Closing 事件返回后重新关闭，防止同步完成的清理造成重入。
+            _ = Dispatcher.BeginInvoke(new Action(Close));
+        }
     }
 
     private void OnOpenDeviceParametersClick(object sender, RoutedEventArgs eventArgs) => OpenDeviceParameters();
@@ -197,6 +231,7 @@ public partial class MainWindow : Window
             viewModel.Dispose();
         }
 
+        Closing -= OnClosingRequested;
         DataContextChanged -= OnDataContextChanged;
         _userService.AccessChanged -= OnAccessChanged;
 
@@ -208,7 +243,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs eventArgs)
     {
-        if (DataContext is MainViewModel viewModel && !viewModel.CanLeaveSession()) eventArgs.Cancel = true;
+        if (!_shutdownComplete && DataContext is MainViewModel viewModel && !viewModel.CanLeaveSession()) eventArgs.Cancel = true;
         base.OnClosing(eventArgs);
     }
 

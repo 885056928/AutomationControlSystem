@@ -29,15 +29,41 @@ BasicConfig 在 `Config/Machine/SystemConfig.json` 的 `parameters` 集合中保
 
 `IoPointConfiguration` 包含 `ID`、`Name`、`Description`、`Group`、`Tube`、`Reverse`、`IsEnable` 七个 JSON 字段。输入文件为 `Config/Machine/InputConfig.json`，输出文件为 `Config/Machine/OutputConfig.json`，均使用点位数组；两个标记使用 JSON 布尔值。`IoConfigService` 提供分别加载/保存方法，复用现有原子 JSON 保存机制。Main 启动时创建缺失文件，已有文件及构建时的现场配置不被默认值覆盖。
 
-`Main/Config/Machine/InputConfig.json` 已导入用户提供的 160 个输入点位（`I0000.00` 至 `I0004.31`），保留编号、名称、描述、分组、线标和预留点位，将反向、启用标记转换为 JSON 布尔值。`Main/Config/Machine/OutputConfig.json` 已导入用户提供的 128 个输出点位（`Q0000.00` 至 `Q0003.31`），同样保留七个字段和预留点位；配置方向由文件区分。开发环境的 Main Debug 运行目录同步了输入、输出数据，Tool 选择该目录后点击加载即可查看。
+`Main/Config/Machine/InputConfig.json` 已导入用户提供的 160 个输入点位（`I0000.00` 至 `I0004.31`），保留编号、名称、描述、分组、线标和预留点位，将反向、启用标记转换为 JSON 布尔值。`Main/Config/Machine/OutputConfig.json` 已导入用户提供的 128 个输出点位（`Q0000.00` 至 `Q0003.31`），同样保留七个字段和预留点位；配置方向由文件区分。开发环境的 Main Debug 运行目录同步了输入、输出数据，Tool 选择对应文件后即可查看。
+
+## Tool IO 配置维护
+
+Tool 增加名称为“IO配置”、路由为 `IoConfig` 的菜单，启动时仅补齐缺失入口并保留原菜单设置。页面可选择 JSON 配置文件，分别维护 `InputConfig.json` 和 `OutputConfig.json` 的七个字段。支持新增、修改、保存、取消和页内确认删除；编辑不提前写文件，外部文件变化时拒绝过期保存。开发环境默认指向对应 Main 输出目录的 `Config/Machine`，部署后可明确选择目标文件。保存后 Main 下次加载配置时读取更新。
+
+IO 点位列表在选中、失去焦点和编辑锁定时保持深色单元格背景，避免系统浅色选中背景导致数据文字看不清。
+
+IO 配置列表增加实时搜索：按编号、名称、描述、分组或线标进行包含匹配，不区分大小写并忽略搜索词首尾空格；支持清空、匹配数量和无匹配提示。输入/输出切换保留搜索词，编辑和删除确认期间锁定搜索；筛选只影响显示，保存保留未匹配的点位。
+
+## IO 控制配置显示
+
+IoControlView 按程序目录 `Config/Machine/InputConfig.json` 和 `OutputConfig.json` 的顺序显示点位，包括编号、名称、描述、分组、线标、反向和启用。点击刷新重新读取配置与控制卡状态；按方向和完整编号匹配回读，未匹配、未连接或回读失败时不显示为 OFF。未启用、未匹配、状态未确认以及急停时禁止输出操作；反向配置同时作用于显示逻辑值和输出写入。配置文件缺失、损坏或编号重复时提示错误并停止使用该配置，页面不自动生成替代点位。仿真卡默认 DI0/DO0 与现场 I/Q 编号不同，不按序号猜测映射；驱动应返回配置对应的完整编号。
+
+IO 控制页面的输入点位增加状态灯与 ON/OFF 文字：绿色为 ON、深灰为 OFF，未确认/未匹配/未启用使用空心灯和明确文字。每个输出点位增加“切换”按钮，按该点位已确认的逻辑值切换 ON/OFF，不依赖当前选中行；写入和显示均应用反向配置，未提前显示请求值，结果以回读为准。未连接、未启用、未匹配、状态未确认、忙碌、急停或无权限时禁止切换。
+
+IO 控制页面改为左右输入/输出表格，每行展示一个配置点位。编号和状态列靠前，输出表格额外提供逐行切换操作列；名称、描述、分组、线标、反向、启用字段可通过横向滚动查看。配置列只读并保持文件顺序，保留输入状态灯和输出回读控制规则；表格行/列虚拟化适用于完整输入与输出列表。
 
 ## 轴本地配置
 
 `AxisConfiguration` 包含 `AxisNo`（整数）、`AxisName`、`Description`、`Group`、`Type` 五个 JSON 字段，配置列表保存在程序目录 `Config/Machine/AxisConfig.json`。默认示例为轴 0、X、X方向移动轴、Main、EtelAxis。`AxisConfigService.Load/Save` 复用现有 JSON 持久化机制；Main 启动时仅创建缺失文件，已有或损坏的文件不被默认配置覆盖，构建和发布也不覆盖现场文件。轴类型保留字符串，目前作为参数保存，不自动创建或连接驱动。
 
+## Tool 轴配置
+
+Tool 增加“轴配置”菜单（路由 `AxisConfig`），启动时只补齐缺失入口，保留已有标题、顺序和隐藏状态。页面以表格显示 `AxisNo`、`AxisName`、`Description`、`Group`、`Type`，支持搜索、新增、修改、保存、取消和页内确认删除。轴编号必须为非负整数，同文件编号和名称不能重复，名称和类型不能为空；保存仅写入已加载的轴配置文件，编辑及确认期间冻结文件路径和搜索，外部文件变更时拒绝覆盖并保留草稿。开发环境默认读取 Main 对应输出目录 `Config/Machine`，部署后默认程序目录的 `Config/Machine/AxisConfig.json`，可选择其他 JSON 文件。新增菜单重启 Tool 后生效。
+
 ## 现场轴清单
 
 `Main/Config/Machine/AxisConfig.json` 已导入 XML 中的 35 个现场轴（编号 0–34），替换默认 X 轴示例。`AxisNo`、`AxisName`、`Description`、`Group` 对应 XML 的 BasicInfo 字段，`Type` 取 Axis.Instance 中的类名，均为 `AxisYK_Ethercat`。保留原顺序和原始描述文本，Main Debug 运行目录同步相同数据；Tool 轴配置页点击加载即可查看。当前模型仅保存上述五个字段，附件中的硬件、行程和其他运动参数未导入。
+
+Tool 的 IO配置与轴配置通过“选择文件”打开已有 JSON，选中后直接加载，保存和删除写入该完整路径（支持自定义文件名）。标准 InputConfig.json / OutputConfig.json 自动匹配输入/输出方向，自定义 IO 文件沿用所选方向；选错配置类型时提示错误且不写文件。取消文件选择保持当前内容，编辑取消及外部文件变更保护保持不变。
+
+## 轴控制参数显示
+
+轴控制页增加只读轴参数表，按 `Config/Machine/AxisConfig.json` 的文件顺序显示轴编号、名称、描述、分组和类型，进入页面和点击刷新时读取。空配置、缺失或损坏文件显示明确反馈，不生成或覆盖文件；参数表与控制卡运行轴独立，选择参数行不会改变运动命令目标，不按配置顺序推断轴地址。表格复用 IO 控制页的共享运控表格样式，支持滚动查看。
 
 ## 优易控硬件底层项目
 

@@ -1,0 +1,78 @@
+<UserControl x:Class="Tool.Views.AxisConfigView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources><BooleanToVisibilityConverter x:Key="VisibleWhenTrue" /></UserControl.Resources>
+    <Grid Margin="14">
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+        <TextBlock Text="轴配置" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12" />
+        <Grid Grid.Row="1" Margin="0,0,0,12" IsEnabled="{Binding CanNavigate}">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <TextBox Grid.Column="0" Text="{Binding ConfigFilePath, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="轴配置文件" />
+            <Button Grid.Column="1" Content="选择文件" Command="{Binding BrowseCommand}" Margin="8,0" />
+            <Button Grid.Column="2" Content="加载" Command="{Binding LoadCommand}" />
+        </Grid>
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="280" /></Grid.ColumnDefinitions>
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                <StackPanel Margin="0,0,0,10">
+                    <WrapPanel Margin="0,0,0,8">
+                        <Button Content="新增" Command="{Binding AddCommand}" />
+                        <Button Content="修改" Command="{Binding EditCommand}" Margin="8,0" />
+                        <Button Content="删除" Command="{Binding DeleteCommand}" />
+                    </WrapPanel>
+                    <Grid IsEnabled="{Binding CanNavigate}">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <Label Content="搜索" Target="{Binding ElementName=AxisSearchBox}" Foreground="{DynamicResource ToolTextPrimaryBrush}" VerticalAlignment="Center" Padding="0,0,8,0" />
+                        <TextBox x:Name="AxisSearchBox" Grid.Column="1" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="搜索 轴" ToolTip="按编号、名称、描述、分组或类型搜索" />
+                        <Button Grid.Column="2" Content="清空" Command="{Binding ClearSearchCommand}" Margin="8,0,0,0" />
+                    </Grid>
+                    <TextBlock Text="{Binding SearchSummary}" Foreground="{DynamicResource ToolTextSecondaryBrush}" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+                <DataGrid Grid.Row="1" ItemsSource="{Binding AxesView}" SelectedItem="{Binding SelectedAxis}"
+                          IsEnabled="{Binding CanNavigate}" IsReadOnly="True" AutoGenerateColumns="False"
+                          CellStyle="{DynamicResource ToolConfigGridCellStyle}"
+                          CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" SelectionUnit="FullRow"
+                          AutomationProperties.Name="轴列表">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="轴编号" Binding="{Binding AxisNo}" Width="80" />
+                        <DataGridTextColumn Header="轴名称" Binding="{Binding AxisName}" Width="110" />
+                        <DataGridTextColumn Header="描述" Binding="{Binding Description}" Width="*" />
+                        <DataGridTextColumn Header="分组" Binding="{Binding Group}" Width="100" />
+                        <DataGridTextColumn Header="轴类型" Binding="{Binding Type}" Width="120" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <StackPanel Grid.Row="2" Margin="0,12,0,0" Visibility="{Binding IsDeletePending, Converter={StaticResource VisibleWhenTrue}}">
+                    <TextBlock Text="确认删除所选轴？此操作会保存到当前轴配置文件。" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Content="确认删除" Command="{Binding ConfirmDeleteCommand}" />
+                        <Button Content="取消删除" Command="{Binding CancelDeleteCommand}" Margin="8,0,0,0" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+            <Border Grid.Column="2" Padding="12" BorderBrush="{DynamicResource ToolBorderBrush}" BorderThickness="1">
+                <Grid><Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel IsEnabled="{Binding IsEditing}">
+                            <TextBlock Text="轴编号" /><TextBox Text="{Binding AxisNumberText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="轴编号" Margin="0,5,0,12" />
+                            <StackPanel DataContext="{Binding Draft}">
+                                <TextBlock Text="轴名称" /><TextBox Text="{Binding AxisName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="轴名称" Margin="0,5,0,12" />
+                                <TextBlock Text="描述" /><TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="轴描述" Margin="0,5,0,12" />
+                                <TextBlock Text="分组" /><TextBox Text="{Binding Group, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="轴分组" Margin="0,5,0,12" />
+                                <TextBlock Text="轴类型" /><TextBox Text="{Binding Type, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="轴类型" Margin="0,5,0,12" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,16,0,0">
+                        <Button Content="保存" Command="{Binding SaveCommand}" />
+                        <Button Content="取消" Command="{Binding CancelCommand}" Margin="8,0,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+        <StackPanel Grid.Row="3" Margin="0,12,0,0">
+            <TextBlock Text="{Binding LoadedPath}" TextWrapping="Wrap" Foreground="{DynamicResource ToolTextSecondaryBrush}" />
+            <TextBlock Text="{Binding StatusMessage}" Margin="0,5,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+    </Grid>
+</UserControl>

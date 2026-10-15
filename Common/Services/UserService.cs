@@ -6,8 +6,6 @@ namespace Common.Services;
 
 public sealed class UserService : IUserService
 {
-    private const int MaxFailedLoginAttempts = 5;
-    private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(5);
     private static readonly object MutationLock = new();
 
     private readonly UserRepository _repository;
@@ -149,19 +147,6 @@ public sealed class UserService : IUserService
             return false;
         }
 
-        var now = DateTimeOffset.UtcNow;
-        var failedLoginCount = authenticationData.LockoutUntil is { } lockoutUntil && lockoutUntil > now
-            ? authenticationData.FailedLoginCount
-            : authenticationData.LockoutUntil is not null
-                ? 0
-                : authenticationData.FailedLoginCount;
-
-        if (authenticationData.LockoutUntil is { } activeLockout && activeLockout > now)
-        {
-            AccessChanged?.Invoke(this, EventArgs.Empty);
-            return false;
-        }
-
         var authenticated = PasswordHasher.VerifyPassword(
             password,
             authenticationData.Hash,
@@ -169,40 +154,15 @@ public sealed class UserService : IUserService
 
         if (!authenticated)
         {
-            failedLoginCount++;
-            DateTimeOffset? nextLockout = failedLoginCount >= MaxFailedLoginAttempts
-                ? now.Add(LockoutDuration)
-                : null;
-            _repository.RecordLoginFailure(user.Id, failedLoginCount, nextLockout);
             AccessChanged?.Invoke(this, EventArgs.Empty);
             return false;
         }
 
-        _repository.RecordLoginSuccess(user.Id);
         _currentUserId = user.Id;
         _currentUser = user;
         _accessRevision = _repository.GetAccessRevision();
         AccessChanged?.Invoke(this, EventArgs.Empty);
         return true;
-    }
-
-    public void ChangePassword(string currentPassword, string newPassword)
-    {
-        RefreshAccess();
-        var user = CurrentUser ?? throw new UserServiceException("User_ErrorNotFound");
-        var authenticationData = _repository.GetAuthenticationData(user.LoginName);
-        if (authenticationData is null ||
-            !PasswordHasher.VerifyPassword(currentPassword, authenticationData.Hash, authenticationData.Salt))
-        {
-            throw new UserServiceException("User_ErrorCurrentPassword");
-        }
-
-        ValidatePassword(newPassword);
-        var (hash, salt) = PasswordHasher.HashPassword(newPassword);
-        _repository.UpdatePassword(user.Id, hash, salt);
-        _currentUser = _repository.GetById(user.Id);
-        _accessRevision = _repository.GetAccessRevision();
-        AccessChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void AddUser(string loginName, string displayName, UserRole role, string password)
@@ -211,6 +171,8 @@ public sealed class UserService : IUserService
         lock (MutationLock)
         {
             Require(CanManageRole(role));
+            // Main 新增开发者使用固定初始密码；Tool 可以直接维护其密码。
+            if (role == UserRole.Developer) password = "123456";
             var normalizedLoginName = loginName.Trim();
             var normalizedDisplayName = displayName.Trim();
             ValidateUserFields(normalizedLoginName, normalizedDisplayName, password, requirePassword: true);
@@ -240,6 +202,11 @@ public sealed class UserService : IUserService
                 ?? throw new UserServiceException("User_ErrorNotFound");
             Require(CanManageRole(currentUser.Role) && CanManageRole(role));
             ProtectLastDeveloper(currentUser, role, isEnabled);
+            // 开发者不能先降级再改密后升回，避免绕过仅 Tool 可维护其密码的约束。
+            Require(currentUser.Role != UserRole.Developer || role == UserRole.Developer);
+            // 开发者密码仅允许由 Tool 维护，不能通过 Main 管理入口修改。
+            Require(currentUser.Role != UserRole.Developer || string.IsNullOrWhiteSpace(newPassword));
+            Require(role != UserRole.Developer || string.IsNullOrWhiteSpace(newPassword));
 
             var duplicateUser = _repository.GetByLoginName(normalizedLoginName);
             if (duplicateUser is not null && duplicateUser.Id != userId)
@@ -249,9 +216,13 @@ public sealed class UserService : IUserService
 
             string hash;
             string salt;
-            var mustChangePassword = currentUser.MustChangePassword;
 
-            if (string.IsNullOrWhiteSpace(newPassword))
+
+            if (currentUser.Role != UserRole.Developer && role == UserRole.Developer)
+            {
+                (hash, salt) = PasswordHasher.HashPassword("123456");
+            }
+            else if (string.IsNullOrWhiteSpace(newPassword))
             {
                 var currentPassword = _repository.GetPassword(currentUser.LoginName)
                     ?? throw new UserServiceException("User_ErrorNotFound");
@@ -261,7 +232,6 @@ public sealed class UserService : IUserService
             else
             {
                 (hash, salt) = PasswordHasher.HashPassword(newPassword);
-                mustChangePassword = true;
             }
 
             _repository.UpdateUser(
@@ -271,8 +241,7 @@ public sealed class UserService : IUserService
                 role,
                 isEnabled,
                 hash,
-                salt,
-                mustChangePassword);
+                salt);
         }
 
         if (_currentUserId == userId)

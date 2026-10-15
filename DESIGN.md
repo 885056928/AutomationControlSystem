@@ -55,7 +55,7 @@
 - 多语言资源：`Language/Resources/Strings.zh-CN.xaml`、`Language/Resources/Strings.en-US.xaml`
 - 主题资源：`Main/Resources/IndustrialTheme.xaml`、`WpfControlLibrary/Themes/IndustrialLightTheme.xaml`
 - 用户数据库：`%LocalAppData%/AutomationControlSystem/Data/automation-control.db`（SQLite）
-- 密码存储：PBKDF2 + 随机盐，不保存明文；初始账号首次登录强制改密，连续失败 5 次锁定 5 分钟
+- 密码存储：PBKDF2 + 随机盐，不保存明文；取消首次登录改密，密码由上级管理；开发者密码仅 Tool 可修改，不再记录失败次数或锁定账号
 - 配置文件：`Config/App/SystemConfig`
 - 日志框架：Serilog
 - 日志目录：可配置并支持本地选择，默认 Logs/yyyyMMdd，每天 00:00 自动创建五类日志文件
@@ -70,7 +70,7 @@
 - 运行时数据项目：RunTimeData（运控与界面交互的数据快照和通知）
 - 基础参数项目：BasicConfig（设备参数模型、默认值、加载和保存）
 - 配方参数项目：RecipeConfig（配方、配方参数、激活配方和持久化）
-- 工具项目：Tool（独立 WPF 参数测试与维护入口）
+- 工具项目：Tool（独立 WPF SQLite 数据查看与维护入口）
 - 页面项目：Pages（容器页面和页面 ViewModel）
 - 窗口项目：Windows（非核心窗口、弹窗和工具窗口）
 - 启动项目：Main（核心窗口、启动参数、配置和窗口协调）
@@ -85,3 +85,27 @@
 - 参数编辑窗口不显示系统标题栏按钮，顶栏可拖动；底部固定取消/保存。编辑框复用 `ParameterEditorStyle`，采用主题动态颜色与琥珀键盘焦点边框。
 
 - 系统设置 → 路径管理：四个纵向路径输入框与浏览按钮，底部固定取消/保存和状态反馈，复用 ParameterEditorStyle 与 ManagementActionButtonStyle。日志页仅编辑保留天数/容量，不再编辑日志目录。
+
+- Tool 主界面：沿用 ToolTheme 工业主题，左侧 180px 功能菜单、12px 间距、右侧内容容器；30px 底栏左侧版本、中间操作反馈、右侧时间。数据库工具栏随内容宽度换行，表格按 200 条分页；字段编辑在右侧独立容器，保存/取消固定显示，删除采用页内确认。
+
+- 轴控制与 IO 控制复用 ManagementStyles / ParameterWindow 的动态主题：顶部共享控制卡状态、连接/刷新/急停，中央轴菜单和状态/运动参数或 DI/DO 两列容器，底部固定结果反馈；未确认、忙碌、急停和仿真标识独立显示。
+
+- Tool 左侧菜单由程序目录 Config/App/AppMenuConfig.json（JSON）生成；Title 显示、Name 稳定路由、IsVisible 过滤、Remark 提示。配置顺序与标题不参与页面路由。
+
+- Main / Tool 菜单使用共同的数据模型、JSON 服务及 WpfControlLibrary/Themes/AppMenu.xaml 模板；规范详见 docs/app-menu-config.md。主菜单字号 13/10、项 padding 12,10、圆角 4、选中与键盘焦点为琥珀左侧指示线；Main 二级菜单仅调整横向间距。
+
+- Tool → 菜单配置：沿用工业主题，顶部明确目标文件，左侧 280px 两级菜单树，右侧可滚动属性编辑及分组调整；底部固定保存/取消。保留 Main 的语言资源键并展示中文标题；保存仅写入已加载文件，根据文件内容匹配 Main 两级或 Tool 单级菜单，保存写回已加载文件。
+
+- Tool → IO配置：复用 ToolTheme，顶部方向与配置文件路径，左侧只读点位表格，右侧 280px 草稿编辑器；保存/取消固定在编辑区底部，删除采用页内确认，路径和操作反馈保持可见。
+
+- Tool → IO配置：搜索区位于列表操作按钮下方，复用 ToolTheme 的输入框与按钮，固定展示匹配数量；使用明确的搜索标签、字段提示和无匹配反馈。
+
+- IoControlView 沿用左右 DI/DO 容器，输入/输出使用只读 DataGrid 表格；编号、状态和输出操作列靠前，配置字段横向滚动查看，长列表使用行/列虚拟化。选中单元格保持深色主题，状态区分 ON/OFF、未确认、未匹配、未启用。
+
+- IO 点位状态使用 16px 指示灯和文字双重表达，ON 为绿色、OFF 为深灰；输出表格操作列提供独立切换按钮，复用运控按钮样式与键盘焦点。
+
+- Tool → 轴配置：复用 IO 配置页的工业主题、搜索工具栏、左侧表格与右侧 280px 草稿编辑区，保存/取消固定底部；两页共用默认设备配置路径定位和深色选中单元格样式。
+
+- Tool 的 IO配置与轴配置通过“选择文件”打开已有 JSON，选中后直接加载，保存和删除写入该完整路径（支持自定义文件名）。标准 InputConfig.json / OutputConfig.json 自动匹配输入/输出方向，自定义 IO 文件沿用所选方向；选错配置类型时提示错误且不写文件。取消文件选择保持当前内容，编辑取消及外部文件变更保护保持不变。
+
+- 轴控制页增加只读轴参数表，按 `Config/Machine/AxisConfig.json` 的文件顺序显示轴编号、名称、描述、分组和类型，进入页面和点击刷新时读取。空配置、缺失或损坏文件显示明确反馈，不生成或覆盖文件；参数表与控制卡运行轴独立，选择参数行不会改变运动命令目标，不按配置顺序推断轴地址。表格复用 IO 控制页的共享运控表格样式，支持滚动查看。

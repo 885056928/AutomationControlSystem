@@ -12,7 +12,7 @@
   <ItemGroup>
     <ProjectReference Include="..\BasicConfig\BasicConfig.csproj" />
     <ProjectReference Include="..\Common\Common.csproj" />
-    <ProjectReference Include="..\RecipeConfig\RecipeConfig.csproj" />
+    <ProjectReference Include="..\Language\Language.csproj" />
     <ProjectReference Include="..\WpfControlLibrary\WpfControlLibrary.csproj" />
   </ItemGroup>
 

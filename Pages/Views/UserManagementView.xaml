@@ -145,6 +145,7 @@
                                  BorderBrush="{DynamicResource BorderBrush}"
                                  CornerRadius="4"
                                  Foreground="{DynamicResource TextPrimaryBrush}"
+                                 IsEnabled="{Binding CanEditPassword}"
                                  Password="{Binding Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                  Watermark="{DynamicResource User_PasswordHint}" />
 
@@ -162,6 +163,7 @@
                               DisplayMemberPath="DisplayName"
                               Foreground="{DynamicResource TextPrimaryBrush}"
                               ItemsSource="{Binding RoleOptions}"
+                              IsEnabled="{Binding CanEditRole}"
                               SelectedItem="{Binding SelectedRole}"
                               Style="{DynamicResource IndustrialComboBoxStyle}" />
 

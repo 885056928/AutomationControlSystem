@@ -11,10 +11,14 @@ public sealed class AxisConfigService
     private readonly JsonFileStore<List<AxisConfiguration>> _store;
 
     /// <param name="machineDirectory">设备配置目录；未指定时使用程序目录的 Config/Machine。</param>
-    public AxisConfigService(string? machineDirectory = null)
+    public AxisConfigService(string? machineDirectory = null) : this(machineDirectory, null) { }
+
+    /// <param name="machineDirectory">未指定文件路径时使用的设备配置目录。</param>
+    /// <param name="configPath">指定时加载和保存该完整文件路径，不再拼接默认文件名。</param>
+    public AxisConfigService(string? machineDirectory, string? configPath)
     {
-        _store = new JsonFileStore<List<AxisConfiguration>>(machineDirectory is null
-            ? AppPaths.AxisConfigFile : Path.Combine(machineDirectory, "AxisConfig.json"));
+        _store = new JsonFileStore<List<AxisConfiguration>>(configPath ?? (machineDirectory is null
+            ? AppPaths.AxisConfigFile : Path.Combine(machineDirectory, "AxisConfig.json")));
     }
 
     /// <summary>轴配置文件的完整路径。</summary>

@@ -97,7 +97,7 @@ public sealed class PermissionManagementTests : IDisposable
     }
 
     [Fact]
-    public void DeveloperSelfDemotion_RemovesAdministratorRoleAndInaccessibleDrafts()
+    public void ToolDemotion_RemovesAdministratorRoleAndInaccessibleDrafts()
     {
         _users.Authenticate("developer", "123456");
         var developer = _users.CurrentUser!;
@@ -106,7 +106,14 @@ public sealed class PermissionManagementTests : IDisposable
         var vm = main.PermissionManagement;
         vm.SelectedRole = vm.Roles.Single(role => role.Role == UserRole.Administrator);
         vm.Permissions.Single(item => item.Key == "AxisControl").IsAllowed = false;
-        _users.UpdateUser(developer.Id, developer.LoginName, developer.DisplayName, UserRole.Administrator, true, null);
+        // 外部维护工具仍可修改角色，Main 必须正确刷新权限并丢弃不可访问草稿。
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={_path};Pooling=False"))
+        {
+            connection.Open();using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE Users SET Role='Administrator' WHERE Id=$id;";
+            command.Parameters.AddWithValue("$id",developer.Id);command.ExecuteNonQuery();
+        }
+        _users.RefreshAccess();
         Assert.DoesNotContain(vm.Roles, role => role.Role == UserRole.Administrator);
         Assert.False(vm.HasAnyChanges);
     }

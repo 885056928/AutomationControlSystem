@@ -1,0 +1,228 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Windows.Data;
+using System.IO;
+using BasicConfig.Models;
+using BasicConfig.Services;
+using Common.Mvvm;
+using Microsoft.Win32;
+using Tool.Services;
+
+namespace Tool.ViewModels;
+
+/// <summary>IO 文件维护；列表仅显示已保存值，编辑草稿不会提前写入配置。</summary>
+public sealed class IoConfigViewModel : ObservableObject
+{
+    #region 属性
+    private readonly List<RelayCommand> _commands = [];
+    private IoConfigService? _service;
+    private string _configFilePath;
+    private string _selectedDirection = "输入IO";
+    private string _searchText = string.Empty;
+    private string _savedText = string.Empty;
+    private bool _loadedInput;
+    private IoPointConfiguration? _selectedPoint;
+    private IoPointConfiguration? _draft;
+    private bool _creating;
+    private bool _deletePending;
+    private string _statusMessage = "请选择配置文件，加载输入或输出 IO 文件。";
+    public IReadOnlyList<string> Directions { get; } = ["输入IO", "输出IO"];
+    public ObservableCollection<IoPointConfiguration> Points { get; } = [];
+    public ICollectionView PointsView { get; }
+    public string SearchText
+    {
+        get => _searchText;
+        set { if (CanNavigate && SetProperty(ref _searchText, value)) RefreshSearch(); }
+    }
+    public string SearchSummary => $"{(PointsView.IsEmpty && !string.IsNullOrWhiteSpace(SearchText) ? "无匹配点位 · " : string.Empty)}显示 {PointsView.Cast<object>().Count()} / {Points.Count} 个点位";
+    public string ConfigFilePath { get => _configFilePath; set { if (CanNavigate && SetProperty(ref _configFilePath, value)) RefreshCommands(); } }
+    public string SelectedDirection
+    {
+        get => _selectedDirection;
+        set
+        {
+            if (!CanNavigate || !Directions.Contains(value)) return;
+            if (SetProperty(ref _selectedDirection, value))
+            {
+                // 切换方向时仍定位同目录的标准文件，不根据点位前缀猜测方向。
+                ClearLoaded();
+                try
+                {
+                    ConfigFilePath = Path.Combine(Path.GetDirectoryName(ConfigFilePath) ?? ToolConfigPaths.MachineDirectory,
+                        value == "输入IO" ? "InputConfig.json" : "OutputConfig.json");
+                    LoadExisting();
+                }
+                catch (Exception exception) when (exception is ArgumentException or NotSupportedException)
+                { StatusMessage = "操作失败：" + exception.Message; }
+            }
+        }
+    }
+    public IoPointConfiguration? SelectedPoint
+    {
+        get => _selectedPoint;
+        set { if (CanNavigate && (value is null || PointsView.Contains(value)) && SetProperty(ref _selectedPoint, value)) RefreshCommands(); }
+    }
+    public IoPointConfiguration? Draft { get => _draft; private set => SetProperty(ref _draft, value); }
+    public bool IsEditing => Draft is not null;
+    public bool IsDeletePending => _deletePending;
+    public bool CanNavigate => !IsEditing && !IsDeletePending;
+    public string LoadedPath => _service is null ? "尚未加载文件" : _loadedInput ? _service.InputConfigPath : _service.OutputConfigPath;
+    public string StatusMessage { get => _statusMessage; private set => SetProperty(ref _statusMessage, value); }
+    #endregion
+
+    #region 命令
+    public RelayCommand ClearSearchCommand { get; }
+    public RelayCommand BrowseCommand { get; }
+    public RelayCommand LoadCommand { get; }
+    public RelayCommand AddCommand { get; }
+    public RelayCommand EditCommand { get; }
+    public RelayCommand SaveCommand { get; }
+    public RelayCommand CancelCommand { get; }
+    public RelayCommand DeleteCommand { get; }
+    public RelayCommand ConfirmDeleteCommand { get; }
+    public RelayCommand CancelDeleteCommand { get; }
+    #endregion
+
+    #region 方法
+    public IoConfigViewModel(string? machineDirectory = null)
+    {
+        _configFilePath = Path.Combine(machineDirectory ?? ToolConfigPaths.MachineDirectory, "InputConfig.json");
+        // 仅过滤显示视图，保存和删除仍使用完整 Points 集合，避免遗漏未匹配的点位。
+        PointsView = new ListCollectionView(Points) { Filter = MatchesSearch };
+        ClearSearchCommand = Command(() => SearchText = string.Empty, () => CanNavigate && !string.IsNullOrEmpty(SearchText));
+        BrowseCommand = Command(Browse, () => CanNavigate);
+        LoadCommand = Command(Load, () => CanNavigate && !string.IsNullOrWhiteSpace(ConfigFilePath));
+        AddCommand = Command(() => BeginEdit(true), () => CanNavigate && _service is not null);
+        EditCommand = Command(() => BeginEdit(false), () => CanNavigate && SelectedPoint is not null);
+        SaveCommand = Command(Save, () => IsEditing);
+        CancelCommand = Command(Cancel, () => IsEditing);
+        DeleteCommand = Command(() => { _deletePending = true; NotifyMode(); StatusMessage = "确认删除当前点位？确认后写入当前 IO 文件。"; }, () => CanNavigate && SelectedPoint is not null);
+        ConfirmDeleteCommand = Command(Delete, () => IsDeletePending);
+        CancelDeleteCommand = Command(() => { _deletePending = false; NotifyMode(); StatusMessage = "已取消删除。"; }, () => IsDeletePending);
+    }
+
+    public void LoadExisting()
+    {
+        if (_service is not null || !CanNavigate || string.IsNullOrWhiteSpace(ConfigFilePath)) return;
+        var file = ConfigFilePath;
+        if (File.Exists(file)) LoadCommand.Execute(null);
+        else StatusMessage = "当前文件不存在；点击加载可创建默认配置，或选择其他配置文件。";
+    }
+
+    private RelayCommand Command(Action action, Func<bool> available)
+    {
+        var command = new RelayCommand(_ =>
+        {
+            if (!available()) return;
+            try { action(); }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            { StatusMessage = "操作失败：" + exception.Message; }
+        }, _ => available());
+        _commands.Add(command);
+        return command;
+    }
+
+    private void Browse()
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "选择 IO 配置文件", Filter = "IO 配置文件 (*.json)|*.json", CheckFileExists = true,
+            FileName = Path.GetFileName(ConfigFilePath), InitialDirectory = Path.GetDirectoryName(ConfigFilePath)
+        };
+        if (dialog.ShowDialog() == true) { ConfigFilePath = dialog.FileName; Load(); }
+    }
+
+    private void Load()
+    {
+        ClearLoaded();
+        var service = new IoConfigService(null, ConfigFilePath, ConfigFilePath);
+        // 标准文件名自动匹配方向；自定义文件名沿用页面明确选择的方向。
+        var fileName = Path.GetFileName(ConfigFilePath);
+        if (string.Equals(fileName, "InputConfig.json", StringComparison.OrdinalIgnoreCase))
+            SetProperty(ref _selectedDirection, "输入IO", nameof(SelectedDirection));
+        else if (string.Equals(fileName, "OutputConfig.json", StringComparison.OrdinalIgnoreCase))
+            SetProperty(ref _selectedDirection, "输出IO", nameof(SelectedDirection));
+        var input = SelectedDirection == "输入IO";
+        var path = input ? service.InputConfigPath : service.OutputConfigPath;
+        var before = File.Exists(path) ? File.ReadAllText(path) : null;
+        var points = input ? service.LoadInputs() : service.LoadOutputs();
+        if (points.Any(p => p is null || string.IsNullOrWhiteSpace(p.Id) || string.IsNullOrWhiteSpace(p.Name)))
+            throw new IOException("所选文件不是有效的 IO 配置，点位编号和名称不能为空。");
+        var after = File.ReadAllText(path);
+        if (before is not null && before != after) throw new IOException("读取期间文件发生变化，请重新加载。");
+        _service = service; _loadedInput = input; _savedText = after;
+        foreach (var point in points) Points.Add(point);
+        RefreshSearch();
+        OnPropertyChanged(nameof(LoadedPath)); RefreshCommands();
+        StatusMessage = $"已加载 {Path.GetFileName(path)}，共 {Points.Count} 个点位。";
+    }
+
+    private void ClearLoaded()
+    {
+        _service = null; _selectedPoint = null; Points.Clear();
+        OnPropertyChanged(nameof(SelectedPoint)); OnPropertyChanged(nameof(LoadedPath)); OnPropertyChanged(nameof(SearchSummary)); RefreshCommands();
+    }
+
+    private bool MatchesSearch(object item)
+    {
+        var query = SearchText.Trim();
+        if (query.Length == 0) return true;
+        var point = (IoPointConfiguration)item;
+        return new[] { point.Id, point.Name, point.Description, point.Group, point.Tube }
+            .Any(value => value?.Contains(query, StringComparison.OrdinalIgnoreCase) == true);
+    }
+
+    private void RefreshSearch()
+    {
+        PointsView.Refresh();
+        // 被筛除的点位不能继续作为修改或删除目标。
+        if (SelectedPoint is null || !PointsView.Contains(SelectedPoint))
+            SelectedPoint = PointsView.Cast<IoPointConfiguration>().FirstOrDefault();
+        OnPropertyChanged(nameof(SearchSummary));
+        RefreshCommands();
+    }
+
+    private void BeginEdit(bool creating)
+    {
+        _creating = creating;
+        Draft = creating ? new IoPointConfiguration() : Clone(SelectedPoint!);
+        NotifyMode(); StatusMessage = "填写点位字段后保存，取消则丢弃草稿。";
+    }
+
+    private void Save()
+    {
+        var draft = Clone(Draft!);
+        draft.Id = draft.Id?.Trim() ?? string.Empty; draft.Name = draft.Name?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(draft.Id) || string.IsNullOrWhiteSpace(draft.Name)) throw new ArgumentException("编号和名称不能为空。");
+        var others = Points.Where(p => _creating || !ReferenceEquals(p, SelectedPoint));
+        if (others.Any(p => string.Equals(p.Id, draft.Id, StringComparison.OrdinalIgnoreCase) || string.Equals(p.Name, draft.Name, StringComparison.OrdinalIgnoreCase)))
+            throw new ArgumentException("同一文件中的编号和名称不能重复。");
+        var candidate = Points.Select(Clone).ToList();
+        if (_creating) candidate.Add(draft); else candidate[Points.IndexOf(SelectedPoint!)] = draft;
+        Persist(candidate);
+        Draft = null; NotifyMode(); ConfigFilePath = LoadedPath; Load(); StatusMessage = "IO 配置已保存。";
+    }
+
+    private void Delete()
+    {
+        Persist(Points.Where(p => !ReferenceEquals(p, SelectedPoint)).Select(Clone).ToList());
+        _deletePending = false; NotifyMode(); ConfigFilePath = LoadedPath; Load(); StatusMessage = "点位已删除。";
+    }
+
+    private void Persist(List<IoPointConfiguration> points)
+    {
+        // 保存只写已加载的文件；外部修改后拒绝覆盖，编辑内容保留供核对。
+        if (File.ReadAllText(LoadedPath) != _savedText) throw new IOException("文件已被其他程序修改，请取消编辑并重新加载。");
+        if (_loadedInput) _service!.SaveInputs(points); else _service!.SaveOutputs(points);
+    }
+
+    private void Cancel() { Draft = null; NotifyMode(); StatusMessage = "已取消编辑，文件未修改。"; }
+    private void NotifyMode()
+    {
+        OnPropertyChanged(nameof(IsEditing)); OnPropertyChanged(nameof(IsDeletePending)); OnPropertyChanged(nameof(CanNavigate)); RefreshCommands();
+    }
+    private void RefreshCommands() { foreach (var command in _commands) command.RaiseCanExecuteChanged(); }
+    private static IoPointConfiguration Clone(IoPointConfiguration p) => new()
+    { Id = p.Id, Name = p.Name, Description = p.Description, Group = p.Group, Tube = p.Tube, Reverse = p.Reverse, IsEnabled = p.IsEnabled };
+    #endregion
+}

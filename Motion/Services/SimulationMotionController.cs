@@ -4,21 +4,29 @@ using RunTimeData.Models;
 
 namespace Motion.Services;
 
-public sealed class SimulationMotionController : IMotionController
+public sealed class SimulationMotionController : MotionControllerBase
 {
     private readonly object _syncRoot = new();
     private readonly Dictionary<string, AxisRuntimeState> _axes;
+    private readonly Dictionary<string, DigitalIoRuntimeState> _io;
     private MotionConnectionState _connectionState = MotionConnectionState.Disconnected;
     private bool _emergencyStopActive;
     private bool _disposed;
 
-    public SimulationMotionController(IEnumerable<AxisRuntimeState>? axes = null)
+    public SimulationMotionController(IEnumerable<AxisRuntimeState>? axes = null, IEnumerable<DigitalIoRuntimeState>? io = null)
     {
         var initialAxes = axes ?? CreateDefaultAxes();
         _axes = initialAxes.ToDictionary(axis => axis.AxisId, StringComparer.OrdinalIgnoreCase);
+        _io = (io ?? CreateDefaultIo()).ToDictionary(point => point.PointId, StringComparer.OrdinalIgnoreCase);
+        if (_axes.Keys.Any(string.IsNullOrWhiteSpace) || _io.Keys.Any(string.IsNullOrWhiteSpace)
+            || _io.Values.Any(point => !Enum.IsDefined(point.Direction)))
+            throw new ArgumentException("轴和 IO 编号必须有效且唯一");
     }
 
-    public MotionConnectionState ConnectionState
+    public override string ControllerName => "Simulation";
+    protected override bool EmergencyStopActive { get { lock (_syncRoot) return _emergencyStopActive; } }
+
+    public override MotionConnectionState ConnectionState
     {
         get
         {
@@ -29,7 +37,7 @@ public sealed class SimulationMotionController : IMotionController
         }
     }
 
-    public Task<MotionOperationResult> ConnectAsync(CancellationToken cancellationToken = default)
+    protected override Task<MotionOperationResult> ConnectCoreAsync(CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         cancellationToken.ThrowIfCancellationRequested();
@@ -47,7 +55,7 @@ public sealed class SimulationMotionController : IMotionController
         return Task.FromResult(MotionOperationResult.Ok("运动控制器已连接"));
     }
 
-    public Task<MotionOperationResult> DisconnectAsync(CancellationToken cancellationToken = default)
+    protected override Task<MotionOperationResult> DisconnectCoreAsync(CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         cancellationToken.ThrowIfCancellationRequested();
@@ -64,7 +72,7 @@ public sealed class SimulationMotionController : IMotionController
         return Task.FromResult(MotionOperationResult.Ok("运动控制器已断开"));
     }
 
-    public Task<MotionOperationResult> EnableAxisAsync(string axisId, bool enabled, CancellationToken cancellationToken = default)
+    protected override Task<MotionOperationResult> EnableAxisCoreAsync(string axisId, bool enabled, CancellationToken cancellationToken = default)
     {
         return UpdateAxisAsync(axisId, axis => axis with
         {
@@ -76,7 +84,7 @@ public sealed class SimulationMotionController : IMotionController
         }, enabled ? "轴已使能" : "轴已禁用", cancellationToken, allowDuringEmergency: !enabled);
     }
 
-    public Task<MotionOperationResult> HomeAsync(string axisId, CancellationToken cancellationToken = default)
+    protected override Task<MotionOperationResult> HomeCoreAsync(string axisId, CancellationToken cancellationToken = default)
     {
         return UpdateAxisAsync(axisId, axis => axis with
         {
@@ -88,7 +96,7 @@ public sealed class SimulationMotionController : IMotionController
         }, "回零完成", cancellationToken);
     }
 
-    public Task<MotionOperationResult> MoveAbsoluteAsync(string axisId, decimal position, decimal velocity, CancellationToken cancellationToken = default)
+    protected override Task<MotionOperationResult> MoveAbsoluteCoreAsync(string axisId, decimal position, decimal velocity, CancellationToken cancellationToken = default)
     {
         return UpdateAxisAsync(axisId, axis => axis with
         {
@@ -99,7 +107,7 @@ public sealed class SimulationMotionController : IMotionController
         }, "绝对运动完成", cancellationToken);
     }
 
-    public Task<MotionOperationResult> MoveRelativeAsync(string axisId, decimal distance, decimal velocity, CancellationToken cancellationToken = default)
+    protected override Task<MotionOperationResult> MoveRelativeCoreAsync(string axisId, decimal distance, decimal velocity, CancellationToken cancellationToken = default)
     {
         return UpdateAxisAsync(axisId, axis => axis with
         {
@@ -110,7 +118,7 @@ public sealed class SimulationMotionController : IMotionController
         }, "相对运动完成", cancellationToken);
     }
 
-    public Task<MotionOperationResult> StopAsync(string axisId, CancellationToken cancellationToken = default)
+    protected override Task<MotionOperationResult> StopCoreAsync(string axisId, CancellationToken cancellationToken = default)
     {
         return UpdateAxisAsync(axisId, axis => axis with
         {
@@ -120,7 +128,7 @@ public sealed class SimulationMotionController : IMotionController
         }, "轴已停止", cancellationToken, allowDuringEmergency: true);
     }
 
-    public Task<MotionOperationResult> EmergencyStopAsync(CancellationToken cancellationToken = default)
+    protected override Task<MotionOperationResult> EmergencyStopCoreAsync(CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         cancellationToken.ThrowIfCancellationRequested();
@@ -142,7 +150,7 @@ public sealed class SimulationMotionController : IMotionController
         return Task.FromResult(MotionOperationResult.Ok("急停已触发"));
     }
 
-    public Task<MotionRuntimeSnapshot> ReadSnapshotAsync(CancellationToken cancellationToken = default)
+    protected override Task<MotionRuntimeSnapshot> ReadSnapshotCoreAsync(CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         cancellationToken.ThrowIfCancellationRequested();
@@ -161,7 +169,7 @@ public sealed class SimulationMotionController : IMotionController
         }
     }
 
-    public ValueTask DisposeAsync()
+    protected override ValueTask DisposeResourcesCoreAsync()
     {
         lock (_syncRoot)
         {
@@ -216,6 +224,34 @@ public sealed class SimulationMotionController : IMotionController
 
         return Task.FromResult(MotionOperationResult.Ok(successMessage, axisId));
     }
+
+    protected override Task<DigitalIoSnapshot> ReadDigitalIoCoreAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_syncRoot)
+            return Task.FromResult(new DigitalIoSnapshot { IsSupported = true, Points = _io.Values.ToArray() });
+    }
+
+    protected override Task<MotionOperationResult> WriteDigitalOutputCoreAsync(string pointId, bool value, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_syncRoot)
+        {
+            if (!_io.TryGetValue(pointId, out var point) || point.Direction != DigitalIoDirection.Output)
+                return Task.FromResult(MotionOperationResult.Failed("输出点位不存在或为只读输入"));
+            // 与急停使用同一把锁，避免检查后急停发生却继续改变输出。
+            if (_emergencyStopActive) return Task.FromResult(MotionOperationResult.Failed("急停未解除"));
+            _io[pointId] = point with { Value = value };
+            return Task.FromResult(MotionOperationResult.Ok("数字输出已写入"));
+        }
+    }
+
+    private static IEnumerable<DigitalIoRuntimeState> CreateDefaultIo() =>
+        Enumerable.Range(0, 8).SelectMany(index => new[]
+        {
+            new DigitalIoRuntimeState { PointId = $"DI{index}", DisplayName = $"DI {index}", Direction = DigitalIoDirection.Input },
+            new DigitalIoRuntimeState { PointId = $"DO{index}", DisplayName = $"DO {index}", Direction = DigitalIoDirection.Output }
+        });
 
     private static IReadOnlyList<AxisRuntimeState> CreateDefaultAxes()
     {

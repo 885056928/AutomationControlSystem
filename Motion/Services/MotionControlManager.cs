@@ -6,6 +6,7 @@ namespace Motion.Services;
 
 public sealed class MotionControlManager : IAsyncDisposable
 {
+    private long _refreshVersion;
     private readonly IMotionController _controller;
     private readonly RuntimeDataStore _runtimeDataStore;
 
@@ -16,6 +17,10 @@ public sealed class MotionControlManager : IAsyncDisposable
         _controller = controller ?? throw new ArgumentNullException(nameof(controller));
         _runtimeDataStore = runtimeDataStore ?? throw new ArgumentNullException(nameof(runtimeDataStore));
     }
+
+    public RunTimeData.Models.MotionConnectionState ConnectionState => _controller.ConnectionState;
+
+    public string ControllerName => _controller.ControllerName;
 
     public RuntimeDataStore RuntimeDataStore => _runtimeDataStore;
 
@@ -90,10 +95,17 @@ public sealed class MotionControlManager : IAsyncDisposable
             cancellationToken);
     }
 
+    public Task<MotionOperationResult> WriteDigitalOutputAsync(string pointId, bool value, CancellationToken cancellationToken = default)
+        => ExecuteAndRefreshAsync(() => _controller.WriteDigitalOutputAsync(pointId, value, cancellationToken), cancellationToken);
+
     public async Task RefreshRuntimeDataAsync(CancellationToken cancellationToken = default)
     {
+        var version = Interlocked.Increment(ref _refreshVersion);
         var snapshot = await _controller.ReadSnapshotAsync(cancellationToken).ConfigureAwait(false);
-        _runtimeDataStore.Publish(snapshot);
+        // 两类状态读取成功后再发布，读取失败不把请求值当作已生效的输出。
+        var io = await _controller.ReadDigitalIoAsync(cancellationToken).ConfigureAwait(false);
+        // 急停等新回读启动后，旧回读不得覆盖它；原子校验在数据锁内，通知在锁外。
+        _runtimeDataStore.TryPublish(snapshot with { DigitalIo = io }, () => Interlocked.Read(ref _refreshVersion) == version);
     }
 
     public ValueTask DisposeAsync()

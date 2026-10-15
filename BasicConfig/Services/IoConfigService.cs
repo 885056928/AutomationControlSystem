@@ -12,12 +12,17 @@ public sealed class IoConfigService
     private readonly JsonFileStore<List<IoPointConfiguration>> _outputs;
 
     /// <param name="machineDirectory">设备配置目录；未指定时使用程序目录的 Config/Machine。</param>
-    public IoConfigService(string? machineDirectory = null)
+    public IoConfigService(string? machineDirectory = null) : this(machineDirectory, null, null) { }
+
+    /// <param name="machineDirectory">未指定文件路径时使用的设备配置目录。</param>
+    /// <param name="inputConfigPath">输入配置的完整文件路径，指定后不再拼接默认文件名。</param>
+    /// <param name="outputConfigPath">输出配置的完整文件路径，指定后不再拼接默认文件名。</param>
+    public IoConfigService(string? machineDirectory, string? inputConfigPath, string? outputConfigPath)
     {
-        _inputs = new JsonFileStore<List<IoPointConfiguration>>(machineDirectory is null
-            ? AppPaths.InputConfigFile : Path.Combine(machineDirectory, "InputConfig.json"));
-        _outputs = new JsonFileStore<List<IoPointConfiguration>>(machineDirectory is null
-            ? AppPaths.OutputConfigFile : Path.Combine(machineDirectory, "OutputConfig.json"));
+        _inputs = new JsonFileStore<List<IoPointConfiguration>>(inputConfigPath ?? (machineDirectory is null
+            ? AppPaths.InputConfigFile : Path.Combine(machineDirectory, "InputConfig.json")));
+        _outputs = new JsonFileStore<List<IoPointConfiguration>>(outputConfigPath ?? (machineDirectory is null
+            ? AppPaths.OutputConfigFile : Path.Combine(machineDirectory, "OutputConfig.json")));
     }
 
     public string InputConfigPath => _inputs.FilePath;

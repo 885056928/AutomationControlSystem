@@ -88,31 +88,25 @@ public sealed class UserServiceTests
     }
 
     [Fact]
-    public void UserService_ChangePassword_ClearsMustChangeFlag()
+    public void Developer_SetsAdministratorPasswordWithoutFirstLoginChange()
     {
         var databasePath = CreateDatabasePath();
-
         try
         {
             DatabaseInitializer.Initialize(databasePath);
             var service = new UserService(new UserRepository());
-            Assert.True(service.Authenticate("admin", "123456"));
-            Assert.True(service.CurrentUser!.MustChangePassword);
-
-            service.ChangePassword("123456", "newpass");
-
-            Assert.False(service.CurrentUser!.MustChangePassword);
-            Assert.False(service.Authenticate("admin", "123456"));
-            Assert.True(service.Authenticate("admin", "newpass"));
+            Assert.True(service.Authenticate("developer", "123456"));
+            service.AddUser("newadmin", "新管理员", UserRole.Administrator, "adminpass");
+            var admin = service.GetUsers().Single(user => user.LoginName == "newadmin");
+            service.UpdateUser(admin.Id, admin.LoginName, admin.DisplayName, admin.Role, true, "newpass");
+            Assert.False(service.Authenticate("newadmin", "adminpass"));
+            Assert.True(service.Authenticate("newadmin", "newpass"));
         }
-        finally
-        {
-            DeleteDatabase(databasePath);
-        }
+        finally { DeleteDatabase(databasePath); }
     }
 
     [Fact]
-    public void UserService_LocksAccountAfterRepeatedFailures()
+    public void UserService_RepeatedFailuresDoNotBlockCorrectPassword()
     {
         var databasePath = CreateDatabasePath();
 
@@ -121,12 +115,14 @@ public sealed class UserServiceTests
             DatabaseInitializer.Initialize(databasePath);
             var service = new UserService(new UserRepository());
 
-            for (var attempt = 0; attempt < 5; attempt++)
+            var revision = new UserRepository().GetAccessRevision();
+            for (var attempt = 0; attempt < 10; attempt++)
             {
                 Assert.False(service.Authenticate("operator", "wrong-password"));
             }
 
-            Assert.False(service.Authenticate("operator", "123456"));
+            Assert.True(service.Authenticate("operator", "123456"));
+            Assert.Equal(revision, new UserRepository().GetAccessRevision());
         }
         finally
         {

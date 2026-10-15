@@ -1,4 +1,5 @@
 using Common.Mvvm;
+using Common.Models;
 using Language.Services;
 
 namespace Main.ViewModels;
@@ -6,6 +7,8 @@ namespace Main.ViewModels;
 public sealed class SubMenuItemViewModel : ObservableObject
 {
     #region 属性
+
+    public AppMenuItem Configuration { get; }
 
     public string TitleKey { get; }
 
@@ -27,9 +30,15 @@ public sealed class SubMenuItemViewModel : ObservableObject
 
     public SubMenuItemViewModel(string titleKey, string descriptionKey, string pageKey)
     {
+        Configuration = new AppMenuItem { Title = titleKey, Name = pageKey, Remark = descriptionKey };
         TitleKey = titleKey;
         DescriptionKey = descriptionKey;
         PageKey = pageKey;
+    }
+
+    public SubMenuItemViewModel(AppMenuItem menu) : this(menu.Title, menu.Remark, menu.Name)
+    {
+        Configuration = menu;
     }
 
     public void RefreshLocalization()

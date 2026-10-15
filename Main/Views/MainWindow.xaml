@@ -27,6 +27,10 @@
     </shell:WindowChrome.WindowChrome>
 
     <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/WpfControlLibrary;component/Themes/AppMenu.xaml" />
+            </ResourceDictionary.MergedDictionaries>
         <Style x:Key="WindowButtonStyle" TargetType="Button">
             <Setter Property="Width" Value="46" />
             <Setter Property="Height" Value="62" />
@@ -59,42 +63,7 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style x:Key="MenuItemStyle" TargetType="ListBoxItem">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-            <Setter Property="Padding" Value="12,10" />
-            <Setter Property="Margin" Value="0,2" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="ItemBorder"
-                                Padding="{TemplateBinding Padding}"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="Transparent"
-                                BorderThickness="1,0,0,0"
-                                CornerRadius="4">
-                            <ContentPresenter />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
-                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+        <Style x:Key="MenuItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource AppMenuItemStyle}"></Style>
 
         <Style x:Key="TraceabilityGearButtonStyle" TargetType="Button" BasedOn="{StaticResource WindowButtonStyle}">
             <Setter Property="Width" Value="28" />
@@ -165,6 +134,8 @@
             </Border>
         </DataTemplate>
 
+        <DataTemplate x:Key="AxisControlPageTemplate"><pages:AxisControlView DataContext="{Binding DataContext.AxisControl, RelativeSource={RelativeSource AncestorType=Window}}" /></DataTemplate>
+        <DataTemplate x:Key="IoControlPageTemplate"><pages:IoControlView DataContext="{Binding DataContext.IoControl, RelativeSource={RelativeSource AncestorType=Window}}" /></DataTemplate>
         <DataTemplate x:Key="UserManagementPageTemplate">
             <pages:UserManagementView DataContext="{Binding DataContext.UserManagement, RelativeSource={RelativeSource AncestorType=Window}}" />
         </DataTemplate>
@@ -216,42 +187,12 @@
             </Setter>
         </Style>
 
-        <Style x:Key="SecondaryMenuItemStyle" TargetType="ListBoxItem">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        <Style x:Key="SecondaryMenuItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource AppMenuItemStyle}">
             <Setter Property="Padding" Value="14,8" />
             <Setter Property="Margin" Value="0,0,4,0" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="SubItemBorder"
-                                Padding="{TemplateBinding Padding}"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="Transparent"
-                                BorderThickness="0,0,0,2"
-                                CornerRadius="4,4,0,0">
-                            <ContentPresenter />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="SubItemBorder" Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="SubItemBorder" Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
-                                <Setter TargetName="SubItemBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="SubItemBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+</Style>
 
+        </ResourceDictionary>
     </Window.Resources>
 
     <Grid>
@@ -420,35 +361,11 @@
                     <ListBox Margin="8,0,8,8"
                              Background="Transparent"
                              BorderThickness="0"
+                             Style="{StaticResource AppMenuListBoxStyle}"
                              ItemContainerStyle="{StaticResource MenuItemStyle}"
                              ItemsSource="{Binding MenuItems}"
                              SelectedItem="{Binding SelectedMenuItem}">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="26" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <Path Width="16"
-                                          Height="16"
-                                          VerticalAlignment="Center"
-                                          Data="{Binding IconData}"
-                                          Fill="{DynamicResource TextSecondaryBrush}"
-                                          Stretch="Uniform" />
-                                    <StackPanel Grid.Column="1">
-                                        <TextBlock FontSize="13"
-                                                   FontWeight="SemiBold"
-                                                   Text="{Binding Title}" />
-                                        <TextBlock Margin="0,3,0,0"
-                                                   FontSize="10"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                                   Text="{Binding Description}"
-                                                   TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
-                                </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
+
                     </ListBox>
                 </DockPanel>
             </Border>
@@ -469,6 +386,8 @@
                                                                         <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="UserManagement">
                                         <Setter Property="ContentTemplate" Value="{DynamicResource UserManagementPageTemplate}" />
                                     </DataTrigger>
+                                    <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="AxisControl"><Setter Property="ContentTemplate" Value="{DynamicResource AxisControlPageTemplate}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="IOControl"><Setter Property="ContentTemplate" Value="{DynamicResource IoControlPageTemplate}" /></DataTrigger>
                                     <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="PathManagement">
                                         <Setter Property="ContentTemplate" Value="{DynamicResource PathManagementPageTemplate}" />
                                     </DataTrigger>

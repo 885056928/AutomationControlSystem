@@ -1,4 +1,8 @@
-﻿using Pages.ViewModels;
+﻿using BasicConfig.Services;
+using Common.Models;
+using Motion.Services;
+using RunTimeData.Services;
+using Pages.ViewModels;
 using Common.Mvvm;
 using Common.Logging;
 using System.Windows.Input;
@@ -15,6 +19,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 {
     #region 属性
 
+    private readonly MotionControlSessionViewModel _motionSession;
     private readonly DispatcherTimer _clockTimer;
     private readonly ILogService? _logService;
     private BasicConfigService? _basicConfigService;
@@ -24,7 +29,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private bool _refreshingRecipes;
     private MenuItemViewModel? _selectedMenuItem;
     private readonly IUserService _userService;
-    private readonly IReadOnlyList<MenuItemViewModel> _allMenuItems;
+    private readonly IReadOnlyList<AppMenuItem> _allMenuItems;
     private bool _sessionEnded;
     private int _accessRefreshTicks;
     private SubMenuItemViewModel? _selectedSubMenuItem;
@@ -98,6 +103,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public PermissionManagementViewModel PermissionManagement { get; }
     public PathManagementViewModel PathManagement { get; }
 
+    public AxisControlViewModel AxisControl { get; }
+    public IoControlViewModel IoControl { get; }
+
     public UserManagementViewModel UserManagement { get; }
 
     public LogManagementViewModel LogManagement { get; }
@@ -125,6 +133,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (SetProperty(ref _selectedSubMenuItem, value))
             {
                 _logService?.Operation("切换二级菜单", "MainNavigation", new { Page = value?.PageKey });
+                // 页面进入时读取实际规格和状态；不自动连接，也不启动周期轮询。
+                if (value?.PageKey == "AxisControl") AxisControl.RefreshCommand.Execute(null);
+                else if (value?.PageKey == "IOControl") IoControl.RefreshCommand.Execute(null);
                 OnPropertyChanged(nameof(SelectedMenuItem));
             }
         }
@@ -166,10 +177,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         IUserService userService,
         RecipeConfigService? recipeConfigService,
         ILogService? logService,
-        AppConfigService? appConfigService)
+        AppConfigService? appConfigService,
+        MotionControlManager? motionManager = null,
+        AppMenuConfigService? menuConfigService = null)
     {
+        // 配置先加载并校验，失败时不创建后续订阅和运控资源；菜单显示不能扩大用户权限。
+        _allMenuItems = (menuConfigService ?? new AppMenuConfigService(defaultFactory: AppMenuDefaults.CreateMain)).Load().Menus;
         _logService = logService;
         _userService = userService;
+        _motionSession = new MotionControlSessionViewModel(
+            motionManager ?? new MotionControlManager(new SimulationMotionController(), new RuntimeDataStore()), userService, logService);
+        AxisControl = new AxisControlViewModel(_motionSession);
+        IoControl = new IoControlViewModel(_motionSession);
         _recipeConfigService = recipeConfigService;
         if (recipeConfigService is not null) RefreshCurrentRecipeName(recipeConfigService);
         Username = string.IsNullOrWhiteSpace(username) ? "operator" : username.Trim();
@@ -187,43 +206,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             ReloginRequested?.Invoke(this, EventArgs.Empty);
         });
         SpecialActionCommand = new RelayCommand(ExecuteSpecialAction, parameter => CanAccess(parameter?.ToString() ?? string.Empty));
-
-        _allMenuItems =
-        [
-            new MenuItemViewModel(
-                "Menu_Home",
-                "Menu_HomeDescription",
-                "M2,8 L8,2 L14,8 V14 H10 V10 H6 V14 H2 Z",
-                [
-                    new SubMenuItemViewModel("Sub_Home_ProductInfo", "Sub_Home_ProductInfoDescription", "ProductInfo"),
-                    new SubMenuItemViewModel("Sub_Home_HeightMeasurement", "Sub_Home_HeightMeasurementDescription", "HeightMeasurement"),
-                    new SubMenuItemViewModel("Sub_Home_MapOverview", "Sub_Home_MapOverviewDescription", "MapOverview"),
-                    new SubMenuItemViewModel("Sub_Home_Consumables", "Sub_Home_ConsumablesDescription", "Consumables"),
-                    new SubMenuItemViewModel("Sub_Home_VisionInfo", "Sub_Home_VisionInfoDescription", "VisionInfo")
-                ]),
-            new MenuItemViewModel(
-                "Menu_MotionControl",
-                "Menu_MotionControlDescription",
-                "M2,2 H14 V14 H2 Z M7,4 H9 V12 H7 Z M4,7 H12 V9 H4 Z",
-                [
-                    new SubMenuItemViewModel("Sub_Motion_AxisControl", "Sub_Motion_AxisControlDescription", "AxisControl"),
-                    new SubMenuItemViewModel("Sub_Motion_IOControl", "Sub_Motion_IOControlDescription", "IOControl"),
-                    new SubMenuItemViewModel("Sub_Motion_SolenoidValve", "Sub_Motion_SolenoidValveDescription", "SolenoidValve"),
-                    new SubMenuItemViewModel("Sub_Motion_TeachControl", "Sub_Motion_TeachControlDescription", "TeachControl"),
-                    new SubMenuItemViewModel("Sub_Motion_AIAO", "Sub_Motion_AIAODescription", "AIAO"),
-                    new SubMenuItemViewModel("Sub_Motion_ConditionConfig", "Sub_Motion_ConditionConfigDescription", "ConditionConfig")
-                ]),
-            new MenuItemViewModel(
-                "Menu_SystemSettings",
-                "Menu_SystemSettingsDescription",
-                "M2,3 H14 V5 H2 Z M2,7 H14 V9 H2 Z M2,11 H14 V13 H2 Z",
-                [
-                    new SubMenuItemViewModel("Sub_System_UserManagement", "Sub_System_UserManagementDescription", "UserManagement"),
-                    new SubMenuItemViewModel("Sub_System_PathManagement", "Sub_System_PathManagementDescription", "PathManagement"),
-                    new SubMenuItemViewModel("Sub_System_LogManagement", "Sub_System_LogManagementDescription", "LogManagement"),
-                    new SubMenuItemViewModel("Sub_System_PermissionManagement", "Sub_System_PermissionManagementDescription", "PermissionManagement")
-                ])
-        ];
 
         RefreshAccess();
         _userService.AccessChanged += OnAccessChanged;
@@ -298,8 +280,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _logService?.Process("追溯编号更新", "MainWindow", new { BatchNumber, WaferNumber, TapeNumber });
     }
 
+    public Task ShutdownMotionAsync() => _motionSession.ShutdownAsync();
+
     public void Dispose()
     {
+        AxisControl.Dispose();
+        IoControl.Dispose();
+        _motionSession.DetachNotifications();
         _clockTimer.Stop();
         _clockTimer.Tick -= OnClockTick;
         LanguageManager.LanguageChanged -= OnLanguageChanged;
@@ -345,8 +332,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         MenuItems.Clear();
         foreach (var menu in _allMenuItems)
         {
-            var pages = menu.SubMenuItems.Where(page => CanAccess(page.PageKey)).ToList();
-            if (pages.Count > 0) MenuItems.Add(new MenuItemViewModel(menu.TitleKey, menu.DescriptionKey, menu.IconData, pages));
+            if (!menu.IsVisible) continue;
+            var pages = menu.Children.Where(page => page.IsVisible && CanAccess(page.Name))
+                .Select(page => new SubMenuItemViewModel(page)).ToList();
+            if (pages.Count > 0) MenuItems.Add(new MenuItemViewModel(menu, pages));
         }
         SelectedMenuItem = MenuItems.FirstOrDefault(menu => menu.SubMenuItems.Any(page => page.PageKey == selectedPage))
             ?? MenuItems.FirstOrDefault();
@@ -357,6 +346,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(CanSwitchRecipe));
         OnPropertyChanged(nameof(HasAvailablePages));
         (SpecialActionCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        _motionSession.RefreshAccess();
+        AxisControl.RefreshAccess();
+        IoControl.RefreshAccess();
         UserManagement.RefreshAuthorization();
         PermissionManagement.RefreshAccess();
         PathManagement.RefreshAccess();

@@ -70,6 +70,39 @@ public sealed class AuthorizationTests : IDisposable
         finally { File.Delete(legacyPath); }
     }
 
+    [Theory]
+    [InlineData("engineer")]
+    [InlineData("operator")]
+    public void LowerRoles_CannotChangeTheirOwnPassword(string login)
+    {
+        Assert.True(_service.Authenticate(login, "123456"));
+        var user = _service.CurrentUser!;
+        Assert.Throws<UserServiceException>(() => _service.UpdateUser(user.Id, user.LoginName, user.DisplayName, user.Role, true, "newpass"));
+        Assert.True(_service.Authenticate(login, "123456"));
+        Assert.False(_service.Authenticate(login, "newpass"));
+    }
+
+    [Fact]
+    public void Initializer_RemovesObsoleteSchemaAndPreservesToolPasswordAndDisabledDeveloper()
+    {
+        var developer = _service.GetUsers().Single(user => user.Role == UserRole.Developer);
+        var (hash, salt) = Common.Security.PasswordHasher.HashPassword("toolpass");
+        using (var connection = new SqliteConnection($"Data Source={_path};Pooling=False"))
+        {
+            connection.Open();using var command = connection.CreateCommand();
+            command.CommandText = "CREATE TABLE SchemaMigrations(Name TEXT PRIMARY KEY); ALTER TABLE Users ADD COLUMN MustChangePassword INTEGER DEFAULT 1; ALTER TABLE Users ADD COLUMN FailedLoginCount INTEGER DEFAULT 5; ALTER TABLE Users ADD COLUMN LockoutUntil TEXT; UPDATE Users SET PasswordHash=$hash,PasswordSalt=$salt,IsEnabled=0 WHERE Id=$id;";
+            command.Parameters.AddWithValue("$hash", hash);command.Parameters.AddWithValue("$salt", salt);command.Parameters.AddWithValue("$id", developer.Id);command.ExecuteNonQuery();
+        }
+        DatabaseInitializer.Initialize(_path);
+        Assert.Single(_service.GetUsers(), user => user.Role == UserRole.Developer);
+        var data = new UserRepository($"Data Source={_path};Pooling=False").GetAuthenticationData(developer.LoginName)!;
+        Assert.False(data.IsEnabled);
+        Assert.True(Common.Security.PasswordHasher.VerifyPassword("toolpass", data.Hash, data.Salt));
+        using var check = new SqliteConnection($"Data Source={_path};Pooling=False");check.Open();using var query = check.CreateCommand();
+        query.CommandText = "SELECT COUNT(*) FROM sqlite_schema WHERE name='SchemaMigrations';";Assert.Equal(0L, query.ExecuteScalar());
+        query.CommandText = "SELECT COUNT(*) FROM pragma_table_info('Users') WHERE name IN ('MustChangePassword','FailedLoginCount','LockoutUntil');";Assert.Equal(0L, query.ExecuteScalar());
+    }
+
     [Fact]
     public void AnonymousUser_CannotCreateAccounts()
     {
@@ -156,11 +189,15 @@ public sealed class AuthorizationTests : IDisposable
         _service.Authenticate("developer", "123456");
         var developer = _service.GetUsers().Single(user => user.LoginName == "developer");
         var role = developer.Role;
+        Assert.Throws<UserServiceException>(() => _service.UpdateUser(developer.Id, developer.LoginName, developer.DisplayName, role, true, "newpass"));
         Assert.Throws<UserServiceException>(() => _service.UpdateUser(developer.Id, developer.LoginName, developer.DisplayName, UserRole.Operator, true, null));
         Assert.Throws<UserServiceException>(() => _service.UpdateUser(developer.Id, developer.LoginName, developer.DisplayName, role, false, null));
         _service.AddUser("developer2", "Developer 2", role, "abcdef");
         var other = _service.GetUsers().Single(user => user.LoginName == "developer2");
-        _service.UpdateUser(other.Id, other.LoginName, "Renamed", role, true, "newpass");
+        Assert.Throws<UserServiceException>(() => _service.UpdateUser(developer.Id, developer.LoginName, developer.DisplayName, UserRole.Operator, true, null));
+        Assert.Throws<UserServiceException>(() => _service.UpdateUser(other.Id, other.LoginName, other.DisplayName, UserRole.Operator, true, null));
+        Assert.Throws<UserServiceException>(() => _service.UpdateUser(other.Id, other.LoginName, "Renamed", role, true, "newpass"));
+        _service.UpdateUser(other.Id, other.LoginName, "Renamed", role, true, null);
         _service.DeleteUser(other.Id);
         Assert.DoesNotContain(_service.GetUsers(), user => user.Id == other.Id);
     }

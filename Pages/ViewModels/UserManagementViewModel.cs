@@ -76,6 +76,8 @@ public sealed class UserManagementViewModel : ObservableObject
 
     public bool HasStatus => !string.IsNullOrEmpty(StatusMessage);
     public bool CanManageUsers => _userService.HasPermission("UserManagement");
+    public bool CanEditRole => SelectedUser?.Account.Role != UserRole.Developer;
+    public bool CanEditPassword => SelectedRole?.Role != UserRole.Developer && SelectedUser?.Account.Role != UserRole.Developer;
     public bool CanEditSelected => SelectedUser is { } user && _userService.CanManageRole(user.Account.Role)
         && SelectedRole is { } role && _userService.CanManageRole(role.Role);
 
@@ -122,6 +124,9 @@ public sealed class UserManagementViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(CanManageUsers));
         OnPropertyChanged(nameof(CanEditSelected));
+        OnPropertyChanged(nameof(CanEditPassword));
+        OnPropertyChanged(nameof(CanEditRole));
+        if (!CanEditPassword) Password = string.Empty;
         foreach (var command in new[] { NewUserCommand, AddUserCommand, UpdateUserCommand, DeleteUserCommand })
             (command as RelayCommand)?.RaiseCanExecuteChanged();
     }
