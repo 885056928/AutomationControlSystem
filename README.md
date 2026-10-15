@@ -45,8 +45,12 @@ BasicConfig 在 `Config/Machine/SystemConfig.json` 的 `parameters` 集合中保
 
 ## 优易控接口源码
 
-`YK_Ethercat/YKCat2.cs` 已从 `D:\YouKong\ProCon\lib\include\YKCat2.cs` 原样导入并参与编译，保留官方命名空间、注释及 P/Invoke 签名。项目不再引用或部署 `YKCat2.Net.dll`，避免重复类型；NoSys 托管接口及原生 SDK 库保持不变。此变更不连接设备。
+`YK_Ethercat/Vendor/Source/YKCat2.cs` 已从 `D:\YouKong\ProCon\lib\include\YKCat2.cs` 原样导入并参与编译，保留官方命名空间、注释及 P/Invoke 签名。项目不再引用或部署 `YKCat2.Net.dll`，避免重复类型；NoSys 托管接口及原生 SDK 库保持不变。此变更不连接设备。
 
 ## 优易控分类封装
 
 `YK_Ethercat` 增加 `YkClient` 及 `Axis`、`Io`、`System`、`Pdo`、`Sdo` 五类底层入口，统一管理本地/远程连接和 SDK 返回码。支持轴参数与单轴运动、数字/模拟 IO、Runtime 系统及总线参数、PDO 16 位字数组读写和 SDO 命令队列；具体范围和调用示例见 [YK_Ethercat/README.md](YK_Ethercat/README.md)。失败抛出包含原始返回码的 `YkException`；不自动轮询、重试、复位或连接设备。Main 继续使用仿真，Motion 真机适配及真实设备验证尚未完成。
+
+## 优易控项目文件分类
+
+`YK_Ethercat` 按 `Core`、`Axis`、`IO`、`System`、`PDO`、`SDO` 分类封装代码，官方源码移至 `Vendor/Source/YKCat2.cs`。外部 DLL 在项目中按 `Vendor/Managed` 与 `Vendor/Native/x64`（或 x86）显示，实际 SDK 路径不变，构建和发布输出保持根目录加载方式；公共 API 不变。

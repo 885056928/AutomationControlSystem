@@ -4,7 +4,7 @@
 
 ## SDK 与构建
 
-默认资料目录为 `D:\YouKong\ProCon`。`YKCat2.cs` 从 `lib/include/YKCat2.cs` 原样复制并参与编译，保留官方命名空间、签名和注释；移除 `YKCat2.Net.dll` 引用，避免同名类型重复。系统接口仍使用 `lib/include/NoSys.Net.dll`，原生库来自 `lib/x64`，x86 平台改用 `lib/x86`。托管程序集及对应目录的原生 DLL 自动复制至引用项目的构建和发布输出；仅 `YKCat2.cs` 纳入 Git，供应商 DLL 不纳入 Git；不修改供应商源码。
+默认资料目录为 `D:\YouKong\ProCon`。`Vendor/Source/YKCat2.cs` 从 `lib/include/YKCat2.cs` 原样复制并参与编译，保留官方命名空间、签名和注释；移除 `YKCat2.Net.dll` 引用，避免同名类型重复。系统接口仍使用 `lib/include/NoSys.Net.dll`，原生库来自 `lib/x64`，x86 平台改用 `lib/x86`。托管程序集及对应目录的原生 DLL 自动复制至引用项目的构建和发布输出；仅 `YKCat2.cs` 纳入 Git，供应商 DLL 不纳入 Git；不修改供应商源码。
 
 ```powershell
 dotnet build YK_Ethercat/YK_Ethercat.csproj -p:YouKongSdkDirectory=D:\YouKong\ProCon
@@ -68,3 +68,21 @@ if (status.valid == YKE_BOOL.YKE_TRUE)
 - Disconnect/Dispose 释放通讯资源，不承诺停止正在运行的轴；调用方须先按设备流程停止并确认，再释放。系统参数设置作用于 Runtime，不自动持久化工程或本地 JSON。权限、互锁和真实回读确认由 Motion 层负责，底层封装不会代替急停安全链。
 
 无设备测试覆盖连接资源生命周期、失败回收/重试、原始返回码传播和参数边界；尚未验证真实硬件通信、运动完成及 PDO/SDO 数据传输。
+
+## 文件分类
+
+```text
+YK_Ethercat/
+├─ Core/                  连接生命周期、异常、参数校验
+├─ Axis/                  轴参数和运动封装
+├─ IO/                    数字及模拟 IO 封装
+├─ System/                系统和总线参数封装
+├─ PDO/                   PDO 读写及配置
+├─ SDO/                   SDO 命令队列
+└─ Vendor/
+   ├─ Source/             原样保留的官方 YKCat2.cs
+   ├─ Managed/            外部 NoSys.Net.dll 的项目链接
+   └─ Native/x64 或 x86/  对应位数原生 DLL 的项目链接
+```
+
+DLL 分类为项目虚拟链接，实际文件仍位于 `YouKongSdkDirectory` 对应 SDK 目录，不复制供应商安装目录到源码仓库。`Link` 指定分类位置，`TargetPath` 保持构建和发布输出中的 DLL 位于根目录，供官方 P/Invoke 正常查找。源码仅移动目录，命名空间、公共 API 与连接行为不变。

@@ -12,19 +12,22 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- YKCat2 接口由原样导入的官方 YKCat2.cs 编译，避免与托管 DLL 重复定义。 -->
+    <!-- YKCat2 接口由原样导入的官方 Vendor/Source/YKCat2.cs 编译，避免与托管 DLL 重复定义。 -->
     <Reference Include="NoSys.Net">
       <HintPath>$(YouKongSdkDirectory)\lib\include\NoSys.Net.dll</HintPath>
       <Private>true</Private>
     </Reference>
+    <!-- Link 仅用于项目中的分类显示，TargetPath 保持 DLL 位于输出根目录，兼容官方 P/Invoke。 -->
     <!-- 显式传递 NoSys 托管 DLL，保证引用项目的部署输出完整。 -->
     <Content Include="$(YouKongSdkDirectory)\lib\include\NoSys.Net.dll">
-      <Link>%(Filename)%(Extension)</Link>
+      <Link>Vendor\Managed\%(Filename)%(Extension)</Link>
+      <TargetPath>%(Filename)%(Extension)</TargetPath>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
     <Content Include="$(YouKongSdkDirectory)\lib\$(YouKongNativeArchitecture)\*.dll">
-      <Link>%(Filename)%(Extension)</Link>
+      <Link>Vendor\Native\$(YouKongNativeArchitecture)\%(Filename)%(Extension)</Link>
+      <TargetPath>%(Filename)%(Extension)</TargetPath>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
