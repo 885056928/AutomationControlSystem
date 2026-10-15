@@ -18,15 +18,23 @@ public sealed class AxisSpeedConfigTests
             Assert.Equal(2, Directory.GetFiles(service.DirectoryPath, "*.json").Length);
             var speed = service.Load(axes[1]);
             Assert.Equal(7, speed.AxisNo); Assert.Equal("Y", speed.AxisName);
-            Assert.Null(speed.HomeVelocity); Assert.Null(speed.HomeLowVelocity);
-            Assert.Null(speed.RelativeVelocity); Assert.Null(speed.AbsoluteVelocity); Assert.Null(speed.JogVelocity);
+            Assert.Equal(100m, speed.HomeVelocity); Assert.Equal(10m, speed.HomeLowVelocity);
+            Assert.Equal(100m, speed.RelativeVelocity); Assert.Equal(100m, speed.AbsoluteVelocity); Assert.Equal(100m, speed.JogVelocity);
+            foreach (var motion in new AxisMotionConfiguration[] { speed.Relative, speed.Absolute, speed.Velocity })
+            {
+                Assert.Equal(100m, motion.Velocity); Assert.Equal(0m, motion.StartVelocity); Assert.Equal(0m, motion.StopVelocity);
+                Assert.Equal(10000m, motion.Acceleration); Assert.Equal(10000m, motion.Deceleration);
+                Assert.Equal(1000000m, motion.AccelerationJerk); Assert.Equal(1000000m, motion.DecelerationJerk);
+            }
+            Assert.Equal(10000m, speed.Home.Acceleration); Assert.Equal(1000000m, speed.Home.Jerk);
+            Assert.Null(speed.Home.Mode); Assert.Null(speed.Home.ClearPositionAfterHome);
             speed.HomeVelocity = 5; speed.HomeLowVelocity = 1; speed.RelativeVelocity = 10; speed.AbsoluteVelocity = 20; speed.JogVelocity = 2;
             service.Save(speed);
             var original = File.ReadAllText(service.GetConfigPath("Y"));
             service.EnsureCreated(axes);
             Assert.Equal(original, File.ReadAllText(service.GetConfigPath("Y")));
             Assert.Equal(20m, service.Load(axes[1]).AbsoluteVelocity);
-            Assert.Null(service.Load(axes[0]).AbsoluteVelocity);
+            Assert.Equal(100m, service.Load(axes[0]).AbsoluteVelocity);
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
     }

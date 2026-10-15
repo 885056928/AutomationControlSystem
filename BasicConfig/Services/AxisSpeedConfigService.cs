@@ -40,7 +40,7 @@ public sealed class AxisSpeedConfigService
         foreach (var axis in list) Load(axis);
     }
 
-    /// <summary>读取单轴文件；仅缺失时创建速度均未配置的文件，不臆测现场运动速度。</summary>
+    /// <summary>读取单轴文件；缺失时采用指定默认运动参数创建，保留已有配置。</summary>
     public AxisSpeedConfiguration Load(AxisConfiguration axis)
     {
         ArgumentNullException.ThrowIfNull(axis);
@@ -49,7 +49,7 @@ public sealed class AxisSpeedConfigService
         var legacyPath = Path.Combine(DirectoryPath, "Axis" + axis.AxisNo.ToString(CultureInfo.InvariantCulture) + "Speed.json");
         var migrate = !File.Exists(path) && File.Exists(legacyPath);
         var store = new JsonFileStore<AxisSpeedConfiguration>(migrate ? legacyPath : path);
-        var configuration = store.Load(() => new AxisSpeedConfiguration { AxisNo = axis.AxisNo, AxisName = axis.AxisName });
+        var configuration = store.Load(() => CreateDefaults(axis));
         if (configuration.AxisNo != axis.AxisNo || (!migrate && !string.Equals(configuration.AxisName, axis.AxisName, StringComparison.OrdinalIgnoreCase)))
             throw new IOException($"速度文件中的轴编号或名称与目标轴不一致：{store.FilePath}");
         // 编号旧文件先校验再迁移，避免将错误参数写入新文件；旧文件保留作为备份。
@@ -74,6 +74,25 @@ public sealed class AxisSpeedConfigService
         }
         store.Save(configuration);
     }
+
+    // 默认值来自用户指定的运动曲线，仅用于新建配置，不覆盖既有文件中的自定义值或显式未配置值。
+    private static AxisSpeedConfiguration CreateDefaults(AxisConfiguration axis) => new()
+    {
+        AxisNo = axis.AxisNo,
+        AxisName = axis.AxisName,
+        Home = new() { SearchVelocity = 100m, CrawlVelocity = 10m, Acceleration = 10000m, Jerk = 1000000m },
+        Relative = CreateMotionDefaults<AxisRelativeMotionConfiguration>(),
+        Absolute = CreateMotionDefaults<AxisMotionConfiguration>(),
+        Velocity = CreateMotionDefaults<AxisMotionConfiguration>(),
+        JogVelocity = 100m
+    };
+
+    private static T CreateMotionDefaults<T>() where T : AxisMotionConfiguration, new() => new()
+    {
+        Velocity = 100m, StartVelocity = 0m, StopVelocity = 0m,
+        Acceleration = 10000m, Deceleration = 10000m,
+        AccelerationJerk = 1000000m, DecelerationJerk = 1000000m
+    };
 
     private static void Validate(AxisSpeedConfiguration configuration)
     {

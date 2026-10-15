@@ -3,39 +3,39 @@
   "AxisName": "TapeReelIndex2",
   "Home": {
     "Mode": null,
-    "SearchVelocity": null,
-    "CrawlVelocity": null,
-    "Acceleration": null,
-    "Jerk": null,
+    "SearchVelocity": 100,
+    "CrawlVelocity": 10,
+    "Acceleration": 10000,
+    "Jerk": 1000000,
     "Offset": null,
     "ClearPositionAfterHome": null
   },
   "Relative": {
-    "Velocity": null,
-    "StartVelocity": null,
-    "StopVelocity": null,
-    "Acceleration": null,
-    "Deceleration": null,
-    "AccelerationJerk": null,
-    "DecelerationJerk": null
+    "Velocity": 100,
+    "StartVelocity": 0,
+    "StopVelocity": 0,
+    "Acceleration": 10000,
+    "Deceleration": 10000,
+    "AccelerationJerk": 1000000,
+    "DecelerationJerk": 1000000
   },
   "Absolute": {
-    "Velocity": null,
-    "StartVelocity": null,
-    "StopVelocity": null,
-    "Acceleration": null,
-    "Deceleration": null,
-    "AccelerationJerk": null,
-    "DecelerationJerk": null
+    "Velocity": 100,
+    "StartVelocity": 0,
+    "StopVelocity": 0,
+    "Acceleration": 10000,
+    "Deceleration": 10000,
+    "AccelerationJerk": 1000000,
+    "DecelerationJerk": 1000000
   },
   "Velocity": {
-    "Velocity": null,
-    "StartVelocity": null,
-    "StopVelocity": null,
-    "Acceleration": null,
-    "Deceleration": null,
-    "AccelerationJerk": null,
-    "DecelerationJerk": null
+    "Velocity": 100,
+    "StartVelocity": 0,
+    "StopVelocity": 0,
+    "Acceleration": 10000,
+    "Deceleration": 10000,
+    "AccelerationJerk": 1000000,
+    "DecelerationJerk": 1000000
   },
-  "JogVelocity": null
+  "JogVelocity": 100
 }
