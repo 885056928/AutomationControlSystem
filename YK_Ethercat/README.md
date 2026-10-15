@@ -1,6 +1,6 @@
 # YK_Ethercat
 
-优易控 ProCon / EtherCAT 硬件底层项目，供 Motion 引用。依赖方向为 `Motion → YK_Ethercat → 官方 SDK`；本项目不反向引用 Motion、页面或运行数据项目。
+优易控 ProCon / EtherCAT 硬件底层项目，由 Hardware 引用，Motion 通过 Hardware 使用厂商底层能力。依赖方向为 `Motion → Hardware → YK_Ethercat → 官方 SDK`；本项目不反向引用 Motion、页面或运行数据项目。
 
 ## SDK 与构建
 

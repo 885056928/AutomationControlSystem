@@ -16,3 +16,6 @@
 - `TcpConnection`
 - `MotionCardConnection`
 - `HardwareManager`
+## 项目依赖
+
+依赖层级为 `Motion → Hardware → YK_Ethercat → 优易控 SDK`。Hardware 直接引用 YK_Ethercat，Motion 仅通过 Hardware 获得厂商依赖，不再直接引用 YK_Ethercat。此调整不自动连接设备或切换 Main 的仿真控制器。

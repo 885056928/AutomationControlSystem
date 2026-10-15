@@ -41,7 +41,7 @@ BasicConfig 在 `Config/Machine/SystemConfig.json` 的 `parameters` 集合中保
 
 ## 优易控硬件底层项目
 
-新增 `YK_Ethercat` 类库，依赖方向为 `Motion → YK_Ethercat → 优易控官方 SDK`。SDK 默认从 `D:\YouKong\ProCon` 引用，可通过 MSBuild 的 `YouKongSdkDirectory` 覆盖；托管接口及对应位数的原生库复制到构建/发布输出，其他开发机和 CI 也须安装 SDK。现已提供分类底层封装，尚未实现 Motion 真机控制器适配，Main 继续使用仿真。构建、部署与资料位置见 [YK_Ethercat/README.md](YK_Ethercat/README.md)。
+新增 `YK_Ethercat` 类库，依赖方向为 `Motion → Hardware → YK_Ethercat → 优易控官方 SDK`。SDK 默认从 `D:\YouKong\ProCon` 引用，可通过 MSBuild 的 `YouKongSdkDirectory` 覆盖；托管接口及对应位数的原生库复制到构建/发布输出，其他开发机和 CI 也须安装 SDK。现已提供分类底层封装，尚未实现 Motion 真机控制器适配，Main 继续使用仿真。构建、部署与资料位置见 [YK_Ethercat/README.md](YK_Ethercat/README.md)。
 
 ## 优易控接口源码
 
@@ -54,3 +54,7 @@ BasicConfig 在 `Config/Machine/SystemConfig.json` 的 `parameters` 集合中保
 ## 优易控项目文件分类
 
 `YK_Ethercat` 按 `Core`、`Axis`、`IO`、`System`、`PDO`、`SDO` 分类封装代码，官方源码移至 `Vendor/Source/YKCat2.cs`。外部 DLL 在项目中按 `Vendor/Managed` 与 `Vendor/Native/x64`（或 x86）显示，实际 SDK 路径不变，构建和发布输出保持根目录加载方式；公共 API 不变。
+
+## 硬件依赖层级
+
+项目依赖调整为 `Motion → Hardware → YK_Ethercat → 优易控 SDK`：Hardware 直接引用 YK_Ethercat，Motion 保留 Hardware 引用并移除 YK_Ethercat 直接引用。功能接口和默认仿真行为不变。

@@ -9,7 +9,6 @@
   <ItemGroup>
     <ProjectReference Include="..\RunTimeData\RunTimeData.csproj" />
     <ProjectReference Include="..\Hardware\Hardware.csproj" />
-    <ProjectReference Include="..\YK_Ethercat\YK_Ethercat.csproj" />
   </ItemGroup>
 
 </Project>

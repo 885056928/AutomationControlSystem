@@ -10,4 +10,8 @@
     <PackageReference Include="System.IO.Ports" Version="10.0.12" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\YK_Ethercat\YK_Ethercat.csproj" />
+  </ItemGroup>
+
 </Project>
