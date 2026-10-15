@@ -5,12 +5,12 @@ namespace BasicConfig.Models;
 /// <summary>单轴速度配置。null 表示未配置，速度单位沿用该轴现场标定，不自动下发设备。</summary>
 public sealed class AxisSpeedConfiguration : IJsonOnDeserialized
 {
-    /// <summary>轴编号，也是速度文件的稳定标识。</summary>
+    /// <summary>轴编号，用于校验速度文件所属轴及迁移旧编号文件。</summary>
     [JsonRequired]
     [JsonPropertyName("AxisNo")]
     public int AxisNo { get; set; }
 
-    /// <summary>轴名称，仅用于辨识，不参与文件路径拼接。</summary>
+    /// <summary>轴名称，速度文件名称为轴名称加 Speed.json。</summary>
     [JsonRequired]
     [JsonPropertyName("AxisName")]
     public string AxisName { get; set; } = string.Empty;

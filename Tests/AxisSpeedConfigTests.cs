@@ -22,9 +22,9 @@ public sealed class AxisSpeedConfigTests
             Assert.Null(speed.RelativeVelocity); Assert.Null(speed.AbsoluteVelocity); Assert.Null(speed.JogVelocity);
             speed.HomeVelocity = 5; speed.HomeLowVelocity = 1; speed.RelativeVelocity = 10; speed.AbsoluteVelocity = 20; speed.JogVelocity = 2;
             service.Save(speed);
-            var original = File.ReadAllText(service.GetConfigPath(7));
+            var original = File.ReadAllText(service.GetConfigPath("Y"));
             service.EnsureCreated(axes);
-            Assert.Equal(original, File.ReadAllText(service.GetConfigPath(7)));
+            Assert.Equal(original, File.ReadAllText(service.GetConfigPath("Y")));
             Assert.Equal(20m, service.Load(axes[1]).AbsoluteVelocity);
             Assert.Null(service.Load(axes[0]).AbsoluteVelocity);
         }
@@ -40,20 +40,20 @@ public sealed class AxisSpeedConfigTests
             var service = new AxisSpeedConfigService(directory);
             var axis = new AxisConfiguration { AxisNo = 2, AxisName = "Z" };
             var speed = service.Load(axis);
-            var original = File.ReadAllText(service.GetConfigPath(2));
+            var original = File.ReadAllText(service.GetConfigPath("Z"));
             speed.JogVelocity = 0;
             Assert.Throws<ArgumentException>(() => service.Save(speed));
-            Assert.Equal(original, File.ReadAllText(service.GetConfigPath(2)));
+            Assert.Equal(original, File.ReadAllText(service.GetConfigPath("Z")));
             speed.JogVelocity = -1;
             Assert.Throws<ArgumentException>(() => service.Save(speed));
-            File.WriteAllText(service.GetConfigPath(2), "{broken");
+            File.WriteAllText(service.GetConfigPath("Z"), "{broken");
             Assert.Throws<IOException>(() => service.Load(axis));
-            Assert.Equal("{broken", File.ReadAllText(service.GetConfigPath(2)));
-            File.WriteAllText(service.GetConfigPath(2), "{\"AxisNo\":3,\"AxisName\":\"Other\"}");
+            Assert.Equal("{broken", File.ReadAllText(service.GetConfigPath("Z")));
+            File.WriteAllText(service.GetConfigPath("Z"), "{\"AxisNo\":3,\"AxisName\":\"Other\"}");
             Assert.Throws<IOException>(() => service.Load(axis));
-            Assert.Contains("Other", File.ReadAllText(service.GetConfigPath(2)));
+            Assert.Contains("Other", File.ReadAllText(service.GetConfigPath("Z")));
             Assert.Throws<ArgumentException>(() => service.EnsureCreated([axis, axis]));
-            Assert.Throws<ArgumentOutOfRangeException>(() => service.GetConfigPath(-1));
+            Assert.Throws<ArgumentException>(() => service.GetConfigPath("../X"));
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
     }
@@ -70,7 +70,7 @@ public sealed class AxisSpeedConfigTests
             Assert.Null(speed.Home.Mode); Assert.Null(speed.Home.ClearPositionAfterHome);
             speed.Home = new() { Mode = 35, SearchVelocity = 12, CrawlVelocity = 2, Acceleration = 100, Jerk = 0, Offset = -5, ClearPositionAfterHome = true };
             service.Save(speed);
-            var saved = File.ReadAllText(service.GetConfigPath(1));
+            var saved = File.ReadAllText(service.GetConfigPath("HomeAxis"));
             using var json = System.Text.Json.JsonDocument.Parse(saved);
             Assert.Equal(7, json.RootElement.GetProperty("Home").EnumerateObject().Count());
             Assert.False(json.RootElement.TryGetProperty("HomeVelocity", out _));
@@ -82,11 +82,11 @@ public sealed class AxisSpeedConfigTests
             Assert.True(loaded.Home.ClearPositionAfterHome);
             loaded.Home.Acceleration = 0;
             Assert.Throws<ArgumentException>(() => service.Save(loaded));
-            Assert.Equal(saved, File.ReadAllText(service.GetConfigPath(1)));
+            Assert.Equal(saved, File.ReadAllText(service.GetConfigPath("HomeAxis")));
             loaded.Home = null!;
             Assert.Throws<ArgumentException>(() => service.Save(loaded));
-            Assert.Equal(saved, File.ReadAllText(service.GetConfigPath(1)));
-            File.WriteAllText(service.GetConfigPath(1), "{\"AxisNo\":1,\"AxisName\":\"HomeAxis\",\"Home\":null}");
+            Assert.Equal(saved, File.ReadAllText(service.GetConfigPath("HomeAxis")));
+            File.WriteAllText(service.GetConfigPath("HomeAxis"), "{\"AxisNo\":1,\"AxisName\":\"HomeAxis\",\"Home\":null}");
             Assert.Throws<IOException>(() => service.Load(axis));
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
@@ -104,14 +104,14 @@ public sealed class AxisSpeedConfigTests
             var service = new AxisSpeedConfigService(directory);
             Directory.CreateDirectory(service.DirectoryPath);
             var original = "{\"AxisNo\":1,\"AxisName\":\"X\"," + fields + "}";
-            File.WriteAllText(service.GetConfigPath(1), original);
+            File.WriteAllText(service.GetConfigPath("X"), original);
             var axis = new AxisConfiguration { AxisNo = 1, AxisName = "X" };
             var loaded = service.Load(axis);
             Assert.Equal(fields.Contains("SearchVelocity") ? 9m : 8m, loaded.Home.SearchVelocity);
             Assert.Equal(2m, loaded.Home.CrawlVelocity);
-            Assert.Equal(original, File.ReadAllText(service.GetConfigPath(1)));
+            Assert.Equal(original, File.ReadAllText(service.GetConfigPath("X")));
             service.Save(loaded);
-            Assert.DoesNotContain("HomeVelocity", File.ReadAllText(service.GetConfigPath(1)));
+            Assert.DoesNotContain("HomeVelocity", File.ReadAllText(service.GetConfigPath("X")));
             Assert.Equal(2m, service.Load(axis).Home.CrawlVelocity);
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
@@ -128,7 +128,7 @@ public sealed class AxisSpeedConfigTests
             var speed = service.Load(axis);
             speed.Relative = new() { Velocity = 20, StartVelocity = 0, StopVelocity = 0, Acceleration = 100, Deceleration = 80, AccelerationJerk = 500, DecelerationJerk = 0 };
             service.Save(speed);
-            var saved = File.ReadAllText(service.GetConfigPath(1));
+            var saved = File.ReadAllText(service.GetConfigPath("X"));
             using var json = System.Text.Json.JsonDocument.Parse(saved);
             Assert.Equal(7, json.RootElement.GetProperty("Relative").EnumerateObject().Count());
             Assert.False(json.RootElement.TryGetProperty("RelativeVelocity", out _));
@@ -146,11 +146,11 @@ public sealed class AxisSpeedConfigTests
             {
                 loaded = service.Load(axis); change(loaded.Relative);
                 Assert.Throws<ArgumentException>(() => service.Save(loaded));
-                Assert.Equal(saved, File.ReadAllText(service.GetConfigPath(1)));
+                Assert.Equal(saved, File.ReadAllText(service.GetConfigPath("X")));
             }
             loaded.Relative = null!;
             Assert.Throws<ArgumentException>(() => service.Save(loaded));
-            File.WriteAllText(service.GetConfigPath(1), "{\"AxisNo\":1,\"AxisName\":\"X\",\"Relative\":null}");
+            File.WriteAllText(service.GetConfigPath("X"), "{\"AxisNo\":1,\"AxisName\":\"X\",\"Relative\":null}");
             Assert.Throws<IOException>(() => service.Load(axis));
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
@@ -168,14 +168,14 @@ public sealed class AxisSpeedConfigTests
             var service = new AxisSpeedConfigService(directory);
             Directory.CreateDirectory(service.DirectoryPath);
             var original = "{\"AxisNo\":1,\"AxisName\":\"X\"," + fields + "}";
-            File.WriteAllText(service.GetConfigPath(1), original);
+            File.WriteAllText(service.GetConfigPath("X"), original);
             var axis = new AxisConfiguration { AxisNo = 1, AxisName = "X" };
             var loaded = service.Load(axis);
             Assert.Equal((decimal)expected, loaded.Relative.Velocity);
             Assert.Null(loaded.Relative.Acceleration);
-            Assert.Equal(original, File.ReadAllText(service.GetConfigPath(1)));
+            Assert.Equal(original, File.ReadAllText(service.GetConfigPath("X")));
             service.Save(loaded);
-            Assert.DoesNotContain("RelativeVelocity", File.ReadAllText(service.GetConfigPath(1)));
+            Assert.DoesNotContain("RelativeVelocity", File.ReadAllText(service.GetConfigPath("X")));
             Assert.Equal((decimal)expected, service.Load(axis).Relative.Velocity);
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
@@ -193,7 +193,7 @@ public sealed class AxisSpeedConfigTests
             speed.Relative.Velocity = 7;
             speed.Absolute = new() { Velocity = 20, StartVelocity = 0, StopVelocity = 0, Acceleration = 100, Deceleration = 80, AccelerationJerk = 500, DecelerationJerk = 0 };
             service.Save(speed);
-            var saved = File.ReadAllText(service.GetConfigPath(1));
+            var saved = File.ReadAllText(service.GetConfigPath("X"));
             using var json = System.Text.Json.JsonDocument.Parse(saved);
             Assert.Equal(7, json.RootElement.GetProperty("Absolute").EnumerateObject().Count());
             Assert.False(json.RootElement.TryGetProperty("AbsoluteVelocity", out _));
@@ -213,11 +213,11 @@ public sealed class AxisSpeedConfigTests
             {
                 loaded = service.Load(axis); change(loaded.Absolute);
                 Assert.Throws<ArgumentException>(() => service.Save(loaded));
-                Assert.Equal(saved, File.ReadAllText(service.GetConfigPath(1)));
+                Assert.Equal(saved, File.ReadAllText(service.GetConfigPath("X")));
             }
             loaded.Absolute = null!;
             Assert.Throws<ArgumentException>(() => service.Save(loaded));
-            File.WriteAllText(service.GetConfigPath(1), "{\"AxisNo\":1,\"AxisName\":\"X\",\"Absolute\":null}");
+            File.WriteAllText(service.GetConfigPath("X"), "{\"AxisNo\":1,\"AxisName\":\"X\",\"Absolute\":null}");
             Assert.Throws<IOException>(() => service.Load(axis));
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
@@ -235,14 +235,14 @@ public sealed class AxisSpeedConfigTests
             var service = new AxisSpeedConfigService(directory);
             Directory.CreateDirectory(service.DirectoryPath);
             var original = "{\"AxisNo\":1,\"AxisName\":\"X\"," + fields + "}";
-            File.WriteAllText(service.GetConfigPath(1), original);
+            File.WriteAllText(service.GetConfigPath("X"), original);
             var axis = new AxisConfiguration { AxisNo = 1, AxisName = "X" };
             var loaded = service.Load(axis);
             Assert.Equal((decimal)expected, loaded.Absolute.Velocity);
             Assert.Null(loaded.Absolute.Acceleration);
-            Assert.Equal(original, File.ReadAllText(service.GetConfigPath(1)));
+            Assert.Equal(original, File.ReadAllText(service.GetConfigPath("X")));
             service.Save(loaded);
-            Assert.DoesNotContain("AbsoluteVelocity", File.ReadAllText(service.GetConfigPath(1)));
+            Assert.DoesNotContain("AbsoluteVelocity", File.ReadAllText(service.GetConfigPath("X")));
             Assert.Equal((decimal)expected, service.Load(axis).Absolute.Velocity);
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
@@ -262,7 +262,7 @@ public sealed class AxisSpeedConfigTests
             speed.JogVelocity = 3;
             speed.Velocity = new() { Velocity = 20, StartVelocity = 0, StopVelocity = 0, Acceleration = 100, Deceleration = 80, AccelerationJerk = 500, DecelerationJerk = 0 };
             service.Save(speed);
-            var saved = File.ReadAllText(service.GetConfigPath(1));
+            var saved = File.ReadAllText(service.GetConfigPath("X"));
             using var json = System.Text.Json.JsonDocument.Parse(saved);
             Assert.Equal(7, json.RootElement.GetProperty("Velocity").EnumerateObject().Count());
             Assert.Equal(7m, speed.Relative.Velocity);
@@ -285,11 +285,11 @@ public sealed class AxisSpeedConfigTests
             {
                 loaded = service.Load(axis); change(loaded.Velocity);
                 Assert.Throws<ArgumentException>(() => service.Save(loaded));
-                Assert.Equal(saved, File.ReadAllText(service.GetConfigPath(1)));
+                Assert.Equal(saved, File.ReadAllText(service.GetConfigPath("X")));
             }
             loaded.Velocity = null!;
             Assert.Throws<ArgumentException>(() => service.Save(loaded));
-            File.WriteAllText(service.GetConfigPath(1), "{\"AxisNo\":1,\"AxisName\":\"X\",\"Velocity\":null}");
+            File.WriteAllText(service.GetConfigPath("X"), "{\"AxisNo\":1,\"AxisName\":\"X\",\"Velocity\":null}");
             Assert.Throws<IOException>(() => service.Load(axis));
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
@@ -304,7 +304,7 @@ public sealed class AxisSpeedConfigTests
             var service = new AxisSpeedConfigService(directory);
             Directory.CreateDirectory(service.DirectoryPath);
             var original = "{\"AxisNo\":1,\"AxisName\":\"X\",\"RelativeVelocity\":7,\"AbsoluteVelocity\":9,\"JogVelocity\":3}";
-            File.WriteAllText(service.GetConfigPath(1), original);
+            File.WriteAllText(service.GetConfigPath("X"), original);
             var loaded = service.Load(new() { AxisNo = 1, AxisName = "X" });
             Assert.Null(loaded.Velocity.Velocity); Assert.Null(loaded.Velocity.StartVelocity);
             Assert.Null(loaded.Velocity.StopVelocity); Assert.Null(loaded.Velocity.Acceleration);
@@ -312,7 +312,63 @@ public sealed class AxisSpeedConfigTests
             Assert.Null(loaded.Velocity.DecelerationJerk);
             Assert.Equal(7m, loaded.Relative.Velocity); Assert.Equal(9m, loaded.Absolute.Velocity);
             Assert.Equal(3m, loaded.JogVelocity);
-            Assert.Equal(original, File.ReadAllText(service.GetConfigPath(1)));
+            Assert.Equal(original, File.ReadAllText(service.GetConfigPath("X")));
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public void NamedFiles_MigrateLegacyOnlyWhenNeededAndPreserveConflictingFiles()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "axis-named-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new AxisSpeedConfigService(directory);
+            Directory.CreateDirectory(service.DirectoryPath);
+            var legacy = Path.Combine(service.DirectoryPath, "Axis7Speed.json");
+            var original = "{\"AxisNo\":7,\"AxisName\":\"Y\",\"RelativeVelocity\":12}";
+            File.WriteAllText(legacy, original);
+            var axis = new AxisConfiguration { AxisNo = 7, AxisName = "Y" };
+            var loaded = service.Load(axis);
+            Assert.Equal(Path.Combine(service.DirectoryPath, "YSpeed.json"), service.GetConfigPath("Y"));
+            Assert.Equal(12m, loaded.Relative.Velocity);
+            Assert.Equal(original, File.ReadAllText(legacy));
+            loaded.Relative.Velocity = 15; service.Save(loaded);
+            Assert.Equal(15m, service.Load(axis).Relative.Velocity);
+            Assert.Equal(original, File.ReadAllText(legacy));
+            loaded.AxisNo = 9;
+            var saved = File.ReadAllText(service.GetConfigPath("Y"));
+            Assert.Throws<IOException>(() => service.Save(loaded));
+            Assert.Equal(saved, File.ReadAllText(service.GetConfigPath("Y")));
+            File.WriteAllText(legacy, "broken");
+            Assert.Equal(15m, service.Load(axis).Relative.Velocity);
+            File.WriteAllText(service.GetConfigPath("Y"), "broken-new");
+            Assert.Throws<IOException>(() => service.Load(axis));
+            Assert.Equal("broken-new", File.ReadAllText(service.GetConfigPath("Y")));
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public void InvalidNamesAndLegacyIdentityAreRejectedWithoutCreatingNamedFile()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "axis-named-invalid-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new AxisSpeedConfigService(directory);
+            foreach (var name in new[] { "", "../X", "X/Y", "X:Y" })
+                Assert.Throws<ArgumentException>(() => service.GetConfigPath(name));
+            Assert.Throws<ArgumentException>(() => service.EnsureCreated([
+                new() { AxisNo = 1, AxisName = "X" }, new() { AxisNo = 2, AxisName = "x" }
+            ]));
+            Assert.False(Directory.Exists(service.DirectoryPath));
+            Directory.CreateDirectory(service.DirectoryPath);
+            var legacy = Path.Combine(service.DirectoryPath, "Axis7Speed.json");
+            var original = "{\"AxisNo\":8,\"AxisName\":\"Y\",\"RelativeVelocity\":12}";
+            File.WriteAllText(legacy, original);
+            Assert.Throws<IOException>(() => service.Load(new() { AxisNo = 7, AxisName = "Y" }));
+            Assert.False(File.Exists(service.GetConfigPath("Y")));
+            Assert.Equal(original, File.ReadAllText(legacy));
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
     }
@@ -329,7 +385,7 @@ public sealed class AxisSpeedConfigTests
         Assert.Equal(axes.Count, Directory.GetFiles(service.DirectoryPath, "*.json").Length);
         foreach (var axis in axes)
         {
-            Assert.True(File.Exists(service.GetConfigPath(axis.AxisNo)));
+            Assert.True(File.Exists(service.GetConfigPath(axis.AxisName)));
             var speed = service.Load(axis);
             Assert.Equal(axis.AxisNo, speed.AxisNo); Assert.Equal(axis.AxisName, speed.AxisName);
         }

@@ -87,9 +87,9 @@ Tool 的 IO配置与轴配置通过“选择文件”打开已有 JSON，选中�
 
 ## 单轴速度配置
 
-按当前 `AxisConfig.json` 的 35 个轴（编号 0–34）生成 `Config/Machine/AxisSpeed/Axis0Speed.json` 至 `Axis34Speed.json`，每个轴一个文件。`AxisSpeedConfiguration` 包含 `AxisNo`、`AxisName`、`Home`（回原参数子项）、`Relative`（相对运动参数子项）、`Absolute`（绝对运动参数子项）、`JogVelocity`（手动运动速度）。
+按当前 `AxisConfig.json` 的 35 个轴（编号 0–34）生成 `Config/Machine/AxisSpeed/<轴名称>Speed.json`，每个轴一个文件。`AxisSpeedConfiguration` 包含 `AxisNo`、`AxisName`、`Home`（回原参数子项）、`Relative`（相对运动参数子项）、`Absolute`（绝对运动参数子项）、`JogVelocity`（手动运动速度）。
 
-初始速度均为 `null`，表示未配置，不猜测现场速度；已配置值须大于零，单位沿用各轴的现场标定（例如 mm/s 或 degree/s），不在此处进行单位转换。`AxisSpeedConfigService` 提供 `GetConfigPath`、`Load`、`Save`、`EnsureCreated`，复用原子 JSON 保存。Main 启动根据实际轴清单只补齐缺失文件，保留已有速度；坏文件和编号不一致明确报错、不覆盖。轴编号是稳定文件标识，轴名称仅作辨识；删轴后不自动删除旧文件。
+初始速度均为 `null`，表示未配置，不猜测现场速度；已配置值须大于零，单位沿用各轴的现场标定（例如 mm/s 或 degree/s），不在此处进行单位转换。`AxisSpeedConfigService` 提供 `GetConfigPath`、`Load`、`Save`、`EnsureCreated`，复用原子 JSON 保存。Main 启动根据实际轴清单只补齐缺失文件，保留已有速度；坏文件和编号不一致明确报错、不覆盖。轴名称用于文件命名，轴编号用于归属校验；删轴后不自动删除旧文件。
 
 本次只增加参数文件及持久化，不更改轴控制页或驱动的运动速度，也不自动下发设备；启用真机前须填写并核对各轴速度。开发环境的 Main Debug 运行目录同步了缺失文件，已有文件保持原值。默认 SDK 项目文件规则不会在构建或发布时复制这些源配置覆盖运行配置。
 
@@ -132,3 +132,11 @@ Tool 的 IO配置与轴配置通过“选择文件”打开已有 JSON，选中�
 增加独立 `Velocity` 子项，包含 `Velocity`（运行速度）、`StartVelocity`（启动速度）、`StopVelocity`（停止速度）、`Acceleration`（加速度）、`Deceleration`（减速度）、`AccelerationJerk`（加速段变加速度）、`DecelerationJerk`（减速段变加速度）。与 Relative、Absolute 复用公共参数定义，各自独立保存，原 JogVelocity 保留，不将 Jog 或其他运动速度当作速度运动的默认值。
 
 七项默认为 `null`（未配置），运行速度、加速度和减速度配置后须大于零，启动/停止速度及两段变加速度不能为负。旧文件缺少该子项时按未配置读取，不重写现场文件；显式空子项或非法值报错，不覆盖原文件。35 个源文件和未被修改的开发运行配置已更新。仅增加持久化参数，不自动下发或切换运动模式。
+
+## 速度文件按轴名称命名
+
+文件名改为 `<AxisName>Speed.json`，例如 `Elevator_ZSpeed.json`、`FrameTransfer_YSpeed.json`、`AngleCorrectionPusherSpeed.json`，目录仍为 `Config/Machine/AxisSpeed`。`GetConfigPath` 参数改为轴名称字符串，加载和保存使用该路径，并校验文件中的轴编号与名称。
+
+新名称文件优先；仅存在 `Axis编号Speed.json` 旧文件时，先读取并校验，再保存到新名称文件，旧文件保留作为备份。新文件损坏不回退使用旧文件。同名目标属于其他轴时拒绝覆盖；轴清单的名称须唯一（忽略大小写），不得包含文件名非法字符，不做字符替换。以后修改轴名称时须同步重命名对应速度文件，服务不扫描或删除其他名称文件。
+
+当前 35 个源配置及 Debug 对应速度文件已原样重命名，参数内容不变。原有字段结构兼容读取规则不变；编号旧文件首次加载会创建新名称文件，读取现有新名称文件不会改写它。此变更不下发设备。

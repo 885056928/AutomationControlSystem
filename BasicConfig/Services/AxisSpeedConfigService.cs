@@ -6,7 +6,7 @@ using Common.Persistence;
 
 namespace BasicConfig.Services;
 
-/// <summary>按轴编号分别加载和原子保存速度文件，不覆盖已有配置或自动删除离线轴文件。</summary>
+/// <summary>按轴名称分别加载和原子保存速度文件，不覆盖已有配置或自动删除离线轴文件。</summary>
 public sealed class AxisSpeedConfigService
 {
     /// <summary>速度文件目录，默认程序目录 Config/Machine/AxisSpeed。</summary>
@@ -18,22 +18,25 @@ public sealed class AxisSpeedConfigService
         DirectoryPath = Path.GetFullPath(Path.Combine(machineDirectory ?? Path.GetDirectoryName(AppPaths.AxisConfigFile)!, "AxisSpeed"));
     }
 
-    /// <summary>按稳定编号定位文件，名称变更不会产生另一个速度文件。</summary>
-    public string GetConfigPath(int axisNo)
+    /// <summary>按轴名称定位文件，非法文件名拒绝使用，不做字符替换以免名称碰撞。</summary>
+    public string GetConfigPath(string axisName)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(axisNo);
-        return Path.Combine(DirectoryPath, "Axis" + axisNo.ToString(CultureInfo.InvariantCulture) + "Speed.json");
+        if (string.IsNullOrWhiteSpace(axisName) || axisName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            throw new ArgumentException("轴名称为空或包含非法文件名字符。", nameof(axisName));
+        return Path.Combine(DirectoryPath, axisName + "Speed.json");
     }
 
-    /// <summary>为清单中缺失的轴创建文件；已有配置只读取校验，损坏或编号不一致时报告错误并保留原文件。</summary>
+    /// <summary>为清单中缺失的轴创建文件；已存在的新名称文件只读取校验；编号旧文件经校验后迁移，损坏或身份不一致时报错并保留原文件。</summary>
     public void EnsureCreated(IEnumerable<AxisConfiguration> axes)
     {
         ArgumentNullException.ThrowIfNull(axes);
         var list = axes.ToList();
         // 先检查整个清单，避免遇到重复或非法轴编号后才发现已生成部分文件。
         if (list.Any(axis => axis is null || axis.AxisNo < 0 || string.IsNullOrWhiteSpace(axis.AxisName)) ||
-            list.Select(axis => axis.AxisNo).Distinct().Count() != list.Count)
-            throw new ArgumentException("轴清单包含空轴、无效编号/名称或重复编号。", nameof(axes));
+            list.Select(axis => axis.AxisNo).Distinct().Count() != list.Count ||
+            list.Select(axis => axis.AxisName).Distinct(StringComparer.OrdinalIgnoreCase).Count() != list.Count)
+            throw new ArgumentException("轴清单包含空轴、无效编号/名称或重复编号/名称。", nameof(axes));
+        foreach (var axis in list) GetConfigPath(axis.AxisName);
         foreach (var axis in list) Load(axis);
     }
 
@@ -41,12 +44,19 @@ public sealed class AxisSpeedConfigService
     public AxisSpeedConfiguration Load(AxisConfiguration axis)
     {
         ArgumentNullException.ThrowIfNull(axis);
-        var store = new JsonFileStore<AxisSpeedConfiguration>(GetConfigPath(axis.AxisNo));
-        if (string.IsNullOrWhiteSpace(axis.AxisName)) throw new ArgumentException("轴名称不能为空。", nameof(axis));
+        ArgumentOutOfRangeException.ThrowIfNegative(axis.AxisNo);
+        var path = GetConfigPath(axis.AxisName);
+        var legacyPath = Path.Combine(DirectoryPath, "Axis" + axis.AxisNo.ToString(CultureInfo.InvariantCulture) + "Speed.json");
+        var migrate = !File.Exists(path) && File.Exists(legacyPath);
+        var store = new JsonFileStore<AxisSpeedConfiguration>(migrate ? legacyPath : path);
         var configuration = store.Load(() => new AxisSpeedConfiguration { AxisNo = axis.AxisNo, AxisName = axis.AxisName });
-        if (configuration.AxisNo != axis.AxisNo) throw new IOException($"速度文件中的轴编号与目标轴不一致：{store.FilePath}");
+        if (configuration.AxisNo != axis.AxisNo || (!migrate && !string.Equals(configuration.AxisName, axis.AxisName, StringComparison.OrdinalIgnoreCase)))
+            throw new IOException($"速度文件中的轴编号或名称与目标轴不一致：{store.FilePath}");
+        // 编号旧文件先校验再迁移，避免将错误参数写入新文件；旧文件保留作为备份。
+        if (migrate) configuration.AxisName = axis.AxisName;
         try { Validate(configuration); }
         catch (ArgumentException error) { throw new IOException($"轴速度配置无效：{store.FilePath}", error); }
+        if (migrate) Save(configuration);
         return configuration;
     }
 
@@ -55,7 +65,14 @@ public sealed class AxisSpeedConfigService
     {
         ArgumentNullException.ThrowIfNull(configuration);
         Validate(configuration);
-        new JsonFileStore<AxisSpeedConfiguration>(GetConfigPath(configuration.AxisNo)).Save(configuration);
+        var store = new JsonFileStore<AxisSpeedConfiguration>(GetConfigPath(configuration.AxisName));
+        if (File.Exists(store.FilePath))
+        {
+            var existing = store.Load();
+            if (existing.AxisNo != configuration.AxisNo || !string.Equals(existing.AxisName, configuration.AxisName, StringComparison.OrdinalIgnoreCase))
+                throw new IOException($"同名速度文件属于其他轴，拒绝覆盖：{store.FilePath}");
+        }
+        store.Save(configuration);
     }
 
     private static void Validate(AxisSpeedConfiguration configuration)
