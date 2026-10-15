@@ -10,7 +10,15 @@
     "Offset": null,
     "ClearPositionAfterHome": null
   },
-  "RelativeVelocity": null,
+  "Relative": {
+    "Velocity": null,
+    "StartVelocity": null,
+    "StopVelocity": null,
+    "Acceleration": null,
+    "Deceleration": null,
+    "AccelerationJerk": null,
+    "DecelerationJerk": null
+  },
   "AbsoluteVelocity": null,
   "JogVelocity": null
 }

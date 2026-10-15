@@ -118,6 +118,70 @@ public sealed class AxisSpeedConfigTests
     }
 
     [Fact]
+    public void RelativeParameters_RoundTripAndRejectInvalidValuesWithoutWriting()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "axis-relative-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new AxisSpeedConfigService(directory);
+            var axis = new AxisConfiguration { AxisNo = 1, AxisName = "X" };
+            var speed = service.Load(axis);
+            speed.Relative = new() { Velocity = 20, StartVelocity = 0, StopVelocity = 0, Acceleration = 100, Deceleration = 80, AccelerationJerk = 500, DecelerationJerk = 0 };
+            service.Save(speed);
+            var saved = File.ReadAllText(service.GetConfigPath(1));
+            using var json = System.Text.Json.JsonDocument.Parse(saved);
+            Assert.Equal(7, json.RootElement.GetProperty("Relative").EnumerateObject().Count());
+            Assert.False(json.RootElement.TryGetProperty("RelativeVelocity", out _));
+            var loaded = service.Load(axis);
+            Assert.Equal(20m, loaded.Relative.Velocity); Assert.Equal(0m, loaded.Relative.StartVelocity);
+            Assert.Equal(0m, loaded.Relative.StopVelocity); Assert.Equal(100m, loaded.Relative.Acceleration);
+            Assert.Equal(80m, loaded.Relative.Deceleration); Assert.Equal(500m, loaded.Relative.AccelerationJerk);
+            Assert.Equal(0m, loaded.Relative.DecelerationJerk);
+            foreach (var change in new Action<AxisRelativeMotionConfiguration>[]
+            {
+                value => value.Velocity = 0, value => value.StartVelocity = -1, value => value.StopVelocity = -1,
+                value => value.Acceleration = 0, value => value.Deceleration = -1,
+                value => value.AccelerationJerk = -1, value => value.DecelerationJerk = -1
+            })
+            {
+                loaded = service.Load(axis); change(loaded.Relative);
+                Assert.Throws<ArgumentException>(() => service.Save(loaded));
+                Assert.Equal(saved, File.ReadAllText(service.GetConfigPath(1)));
+            }
+            loaded.Relative = null!;
+            Assert.Throws<ArgumentException>(() => service.Save(loaded));
+            File.WriteAllText(service.GetConfigPath(1), "{\"AxisNo\":1,\"AxisName\":\"X\",\"Relative\":null}");
+            Assert.Throws<IOException>(() => service.Load(axis));
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
+
+    [Theory]
+    [InlineData("\"RelativeVelocity\":8", 8)]
+    [InlineData("\"RelativeVelocity\":8,\"Relative\":{\"Velocity\":9}", 9)]
+    [InlineData("\"Relative\":{\"Velocity\":9},\"RelativeVelocity\":8", 9)]
+    public void LegacyRelativeVelocity_LoadsWithoutRewritingAndNewValuesWin(string fields, int expected)
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "axis-relative-legacy-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new AxisSpeedConfigService(directory);
+            Directory.CreateDirectory(service.DirectoryPath);
+            var original = "{\"AxisNo\":1,\"AxisName\":\"X\"," + fields + "}";
+            File.WriteAllText(service.GetConfigPath(1), original);
+            var axis = new AxisConfiguration { AxisNo = 1, AxisName = "X" };
+            var loaded = service.Load(axis);
+            Assert.Equal((decimal)expected, loaded.Relative.Velocity);
+            Assert.Null(loaded.Relative.Acceleration);
+            Assert.Equal(original, File.ReadAllText(service.GetConfigPath(1)));
+            service.Save(loaded);
+            Assert.DoesNotContain("RelativeVelocity", File.ReadAllText(service.GetConfigPath(1)));
+            Assert.Equal((decimal)expected, service.Load(axis).Relative.Velocity);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
+
+    [Fact]
     public void SourceFiles_CoverCurrentAxisListExactly()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
