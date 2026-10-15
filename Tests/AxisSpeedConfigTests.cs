@@ -182,6 +182,73 @@ public sealed class AxisSpeedConfigTests
     }
 
     [Fact]
+    public void AbsoluteParameters_RoundTripAndRejectInvalidValuesWithoutWriting()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "axis-absolute-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new AxisSpeedConfigService(directory);
+            var axis = new AxisConfiguration { AxisNo = 1, AxisName = "X" };
+            var speed = service.Load(axis);
+            speed.Relative.Velocity = 7;
+            speed.Absolute = new() { Velocity = 20, StartVelocity = 0, StopVelocity = 0, Acceleration = 100, Deceleration = 80, AccelerationJerk = 500, DecelerationJerk = 0 };
+            service.Save(speed);
+            var saved = File.ReadAllText(service.GetConfigPath(1));
+            using var json = System.Text.Json.JsonDocument.Parse(saved);
+            Assert.Equal(7, json.RootElement.GetProperty("Absolute").EnumerateObject().Count());
+            Assert.False(json.RootElement.TryGetProperty("AbsoluteVelocity", out _));
+            var loaded = service.Load(axis);
+            Assert.Equal(7m, loaded.Relative.Velocity);
+            Assert.NotSame(loaded.Relative, loaded.Absolute);
+            Assert.Equal(20m, loaded.Absolute.Velocity); Assert.Equal(0m, loaded.Absolute.StartVelocity);
+            Assert.Equal(0m, loaded.Absolute.StopVelocity); Assert.Equal(100m, loaded.Absolute.Acceleration);
+            Assert.Equal(80m, loaded.Absolute.Deceleration); Assert.Equal(500m, loaded.Absolute.AccelerationJerk);
+            Assert.Equal(0m, loaded.Absolute.DecelerationJerk);
+            foreach (var change in new Action<AxisMotionConfiguration>[]
+            {
+                value => value.Velocity = 0, value => value.StartVelocity = -1, value => value.StopVelocity = -1,
+                value => value.Acceleration = 0, value => value.Deceleration = -1,
+                value => value.AccelerationJerk = -1, value => value.DecelerationJerk = -1
+            })
+            {
+                loaded = service.Load(axis); change(loaded.Absolute);
+                Assert.Throws<ArgumentException>(() => service.Save(loaded));
+                Assert.Equal(saved, File.ReadAllText(service.GetConfigPath(1)));
+            }
+            loaded.Absolute = null!;
+            Assert.Throws<ArgumentException>(() => service.Save(loaded));
+            File.WriteAllText(service.GetConfigPath(1), "{\"AxisNo\":1,\"AxisName\":\"X\",\"Absolute\":null}");
+            Assert.Throws<IOException>(() => service.Load(axis));
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
+
+    [Theory]
+    [InlineData("\"AbsoluteVelocity\":8", 8)]
+    [InlineData("\"AbsoluteVelocity\":8,\"Absolute\":{\"Velocity\":9}", 9)]
+    [InlineData("\"Absolute\":{\"Velocity\":9},\"AbsoluteVelocity\":8", 9)]
+    public void LegacyAbsoluteVelocity_LoadsWithoutRewritingAndNewValuesWin(string fields, int expected)
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "axis-absolute-legacy-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new AxisSpeedConfigService(directory);
+            Directory.CreateDirectory(service.DirectoryPath);
+            var original = "{\"AxisNo\":1,\"AxisName\":\"X\"," + fields + "}";
+            File.WriteAllText(service.GetConfigPath(1), original);
+            var axis = new AxisConfiguration { AxisNo = 1, AxisName = "X" };
+            var loaded = service.Load(axis);
+            Assert.Equal((decimal)expected, loaded.Absolute.Velocity);
+            Assert.Null(loaded.Absolute.Acceleration);
+            Assert.Equal(original, File.ReadAllText(service.GetConfigPath(1)));
+            service.Save(loaded);
+            Assert.DoesNotContain("AbsoluteVelocity", File.ReadAllText(service.GetConfigPath(1)));
+            Assert.Equal((decimal)expected, service.Load(axis).Absolute.Velocity);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
+
+    [Fact]
     public void SourceFiles_CoverCurrentAxisListExactly()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);

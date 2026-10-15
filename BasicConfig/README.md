@@ -35,7 +35,7 @@
 
 ## 单轴速度配置
 
-按当前 `AxisConfig.json` 的 35 个轴（编号 0–34）生成 `Config/Machine/AxisSpeed/Axis0Speed.json` 至 `Axis34Speed.json`，每个轴一个文件。`AxisSpeedConfiguration` 包含 `AxisNo`、`AxisName`、`Home`（回原参数子项）、`Relative`（相对运动参数子项）、`AbsoluteVelocity`（绝对运动速度）、`JogVelocity`（手动运动速度）。
+按当前 `AxisConfig.json` 的 35 个轴（编号 0–34）生成 `Config/Machine/AxisSpeed/Axis0Speed.json` 至 `Axis34Speed.json`，每个轴一个文件。`AxisSpeedConfiguration` 包含 `AxisNo`、`AxisName`、`Home`（回原参数子项）、`Relative`（相对运动参数子项）、`Absolute`（绝对运动参数子项）、`JogVelocity`（手动运动速度）。
 
 初始速度均为 `null`，表示未配置，不猜测现场速度；已配置值须大于零，单位沿用各轴的现场标定（例如 mm/s 或 degree/s），不在此处进行单位转换。`AxisSpeedConfigService` 提供 `GetConfigPath`、`Load`、`Save`、`EnsureCreated`，复用原子 JSON 保存。Main 启动根据实际轴清单只补齐缺失文件，保留已有速度；坏文件和编号不一致明确报错、不覆盖。轴编号是稳定文件标识，轴名称仅作辨识；删轴后不自动删除旧文件。
 
@@ -55,7 +55,7 @@
 | `Offset` | 回原偏移，可为正、负或零 |
 | `ClearPositionAfterHome` | 回原后是否清除逻辑坐标，不代表驱动器编码器清零 |
 
-新增字段默认 `null`（未配置），包括模式和清除坐标标志；搜索/爬行速度及加速度一旦配置必须大于零。变加速度的零值与符号含义由驱动和速度曲线决定，不擅自填写。绝对和 Jog 速度保持顶层字段；相对运动使用 Relative 子项。
+新增字段默认 `null`（未配置），包括模式和清除坐标标志；搜索/爬行速度及加速度一旦配置必须大于零。变加速度的零值与符号含义由驱动和速度曲线决定，不擅自填写。Jog 速度保持顶层字段；相对运动使用 Relative 子项，绝对运动使用 Absolute 子项。
 
 兼容读取旧 `HomeVelocity` 和 `HomeLowVelocity`，分别作为 `Home.SearchVelocity`、`Home.CrawlVelocity` 的缺省来源，新子项中已有的非空值优先，与 JSON 字段顺序无关。读取不改写现场文件，显式保存后只写新结构。源配置 35 个文件已更新；同名速度 CLR 属性保留作调用兼容。此变更仅影响配置，不下发回原或清零指令。
 
@@ -66,3 +66,11 @@
 七项默认 `null`（未配置）。运行速度、加速度和减速度配置后须大于零；启动速度、停止速度及两段变加速度可为零、不能为负。单位沿用轴现场标定，速度曲线及实际驱动支持范围须在下发前确认，本次不自动下发运动参数。
 
 兼容读取旧顶层 `RelativeVelocity` 作为 `Relative.Velocity` 的缺省来源；新子项非空值优先，读取不重写现场文件，显式保存只写新结构。原 CLR 属性保留作调用兼容。35 个源文件和未被修改的开发运行配置已更新，轴名称、回原子项、绝对速度和 Jog 速度保持原值。
+
+## 绝对运动参数子项
+
+绝对运动参数放入 `Absolute` 子项，包含 `Velocity`（运行速度）、`StartVelocity`（启动速度）、`StopVelocity`（停止速度）、`Acceleration`（加速度）、`Deceleration`（减速度）、`AccelerationJerk`（加速段变加速度）、`DecelerationJerk`（减速段变加速度）。
+
+字段复用 `AxisMotionConfiguration` 公共定义，Relative 与 Absolute 各自持有独立实例，修改绝对运动参数不改变相对运动参数；原 `AxisRelativeMotionConfiguration` 类型保留兼容已有调用。新增值默认 `null`。运行速度、加速度和减速度配置后须大于零；启动/停止速度和两段变加速度可为零、不能为负。
+
+兼容读取旧顶层 `AbsoluteVelocity` 作为 `Absolute.Velocity` 的缺省来源，新子项非空值优先且不受字段顺序影响。读取不重写文件，显式保存只写新结构；原 CLR 速度属性保留兼容。35 个源文件与未被修改的开发运行配置已更新，其他参数保持原值，不自动下发设备。

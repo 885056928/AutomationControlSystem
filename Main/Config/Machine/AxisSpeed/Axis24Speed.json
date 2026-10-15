@@ -19,6 +19,14 @@
     "AccelerationJerk": null,
     "DecelerationJerk": null
   },
-  "AbsoluteVelocity": null,
+  "Absolute": {
+    "Velocity": null,
+    "StartVelocity": null,
+    "StopVelocity": null,
+    "Acceleration": null,
+    "Deceleration": null,
+    "AccelerationJerk": null,
+    "DecelerationJerk": null
+  },
   "JogVelocity": null
 }

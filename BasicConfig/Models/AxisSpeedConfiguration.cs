@@ -50,6 +50,7 @@ public sealed class AxisSpeedConfiguration : IJsonOnDeserialized
             Home.CrawlVelocity ??= _legacyHomeLowVelocity;
         }
         if (Relative is not null) Relative.Velocity ??= _legacyRelativeVelocity;
+        if (Absolute is not null) Absolute.Velocity ??= _legacyAbsoluteVelocity;
     }
 
     /// <summary>相对运动速度曲线的七项参数。</summary>
@@ -66,9 +67,19 @@ public sealed class AxisSpeedConfiguration : IJsonOnDeserialized
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     internal decimal? LegacyRelativeVelocity { get => null; set => _legacyRelativeVelocity = value; }
 
-    /// <summary>绝对运动速度；未配置为 null，配置后必须大于零。</summary>
+    /// <summary>绝对运动速度曲线的七项参数，与 Relative 使用独立实例。</summary>
+    [JsonPropertyName("Absolute")]
+    public AxisMotionConfiguration Absolute { get; set; } = new();
+
+    /// <summary>兼容原有调用方的绝对速度属性，保存时仅写入 Absolute 子项。</summary>
+    [JsonIgnore]
+    public decimal? AbsoluteVelocity { get => Absolute.Velocity; set => Absolute.Velocity = value; }
+
+    private decimal? _legacyAbsoluteVelocity;
+    [JsonInclude]
     [JsonPropertyName("AbsoluteVelocity")]
-    public decimal? AbsoluteVelocity { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    internal decimal? LegacyAbsoluteVelocity { get => null; set => _legacyAbsoluteVelocity = value; }
 
     /// <summary>手动 Jog 运动速度；未配置为 null，配置后必须大于零。</summary>
     [JsonPropertyName("JogVelocity")]
