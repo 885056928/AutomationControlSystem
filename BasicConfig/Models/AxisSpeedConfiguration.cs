@@ -81,6 +81,10 @@ public sealed class AxisSpeedConfiguration : IJsonOnDeserialized
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     internal decimal? LegacyAbsoluteVelocity { get => null; set => _legacyAbsoluteVelocity = value; }
 
+    /// <summary>速度运动曲线的七项参数，与相对、绝对运动及 Jog 参数独立。</summary>
+    [JsonPropertyName("Velocity")]
+    public AxisMotionConfiguration Velocity { get; set; } = new();
+
     /// <summary>手动 Jog 运动速度；未配置为 null，配置后必须大于零。</summary>
     [JsonPropertyName("JogVelocity")]
     public decimal? JogVelocity { get; set; }

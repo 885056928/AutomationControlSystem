@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace BasicConfig.Models;
 
-/// <summary>单轴运动曲线公共参数，供相对运动和绝对运动独立保存；null 表示未配置，单位沿用轴现场标定，不自动下发设备。</summary>
+/// <summary>单轴运动曲线公共参数，供相对、绝对和速度运动独立保存；null 表示未配置，单位沿用轴现场标定，不自动下发设备。</summary>
 public class AxisMotionConfiguration
 {
     /// <summary>运行速度，配置后必须大于零；null 表示未配置。</summary>

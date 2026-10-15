@@ -66,6 +66,7 @@ public sealed class AxisSpeedConfigService
         if (configuration.Home.Acceleration is <= 0) throw new ArgumentException("已配置的回原加速度必须大于零。");
         ValidateMotion(configuration.Relative, "相对运动");
         ValidateMotion(configuration.Absolute, "绝对运动");
+        ValidateMotion(configuration.Velocity, "速度运动");
         var velocities = new[] { configuration.Home.SearchVelocity, configuration.Home.CrawlVelocity, configuration.JogVelocity };
         if (velocities.Any(value => value.HasValue && value.Value <= 0))
             throw new ArgumentException("已配置的轴速度必须大于零；尚未配置请使用 null。");

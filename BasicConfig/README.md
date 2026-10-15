@@ -74,3 +74,9 @@
 字段复用 `AxisMotionConfiguration` 公共定义，Relative 与 Absolute 各自持有独立实例，修改绝对运动参数不改变相对运动参数；原 `AxisRelativeMotionConfiguration` 类型保留兼容已有调用。新增值默认 `null`。运行速度、加速度和减速度配置后须大于零；启动/停止速度和两段变加速度可为零、不能为负。
 
 兼容读取旧顶层 `AbsoluteVelocity` 作为 `Absolute.Velocity` 的缺省来源，新子项非空值优先且不受字段顺序影响。读取不重写文件，显式保存只写新结构；原 CLR 速度属性保留兼容。35 个源文件与未被修改的开发运行配置已更新，其他参数保持原值，不自动下发设备。
+
+## 速度运动参数子项
+
+增加独立 `Velocity` 子项，包含 `Velocity`（运行速度）、`StartVelocity`（启动速度）、`StopVelocity`（停止速度）、`Acceleration`（加速度）、`Deceleration`（减速度）、`AccelerationJerk`（加速段变加速度）、`DecelerationJerk`（减速段变加速度）。与 Relative、Absolute 复用公共参数定义，各自独立保存，原 JogVelocity 保留，不将 Jog 或其他运动速度当作速度运动的默认值。
+
+七项默认为 `null`（未配置），运行速度、加速度和减速度配置后须大于零，启动/停止速度及两段变加速度不能为负。旧文件缺少该子项时按未配置读取，不重写现场文件；显式空子项或非法值报错，不覆盖原文件。35 个源文件和未被修改的开发运行配置已更新。仅增加持久化参数，不自动下发或切换运动模式。
