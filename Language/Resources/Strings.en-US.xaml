@@ -316,4 +316,12 @@
     <sys:String x:Key="Motion_AxisType">Axis type</sys:String>
     <sys:String x:Key="Motion_AxisParametersEmpty">No axis parameters. Configure axes in Tool.</sys:String>
     <sys:String x:Key="Motion_AxisParametersFailed">Failed to load axis parameters: </sys:String>
+    <sys:String x:Key="Motion_IoGroupSelection">Group</sys:String>
+    <sys:String x:Key="Motion_IoAllGroups">All groups</sys:String>
+    <sys:String x:Key="Motion_IoUngrouped">Ungrouped</sys:String>
+    <sys:String x:Key="Motion_IoSearch">Search</sys:String>
+    <sys:String x:Key="Motion_IoSearchHint">Search all groups by ID, name, description, group or wire label</sys:String>
+    <sys:String x:Key="Motion_IoClearSearch">Clear</sys:String>
+    <sys:String x:Key="Motion_IoNoMatches">No matching IO points. Change the group or search.</sys:String>
+    <sys:String x:Key="Motion_IoFilterSummary">Inputs {0}/{1} · Outputs {2}/{3}</sys:String>
 </ResourceDictionary>

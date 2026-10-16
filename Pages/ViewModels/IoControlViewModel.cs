@@ -7,6 +7,7 @@ using Pages.Models;
 using System.IO;
 using Motion.Models;
 using RunTimeData.Models;
+using Language.Services;
 
 namespace Pages.ViewModels;
 
@@ -19,6 +20,29 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
     private List<IoPointConfiguration> _outputConfiguration = [];
     private string _configurationMessage = string.Empty;
     private ConfiguredIoPoint? _selectedOutput;
+    private readonly List<ConfiguredIoPoint> _allInputs = [], _allOutputs = [];
+    private string _searchText = string.Empty;
+    private IoGroupOption _selectedGroup = new(null, string.Empty);
+    public ObservableCollection<IoGroupOption> Groups { get; } = [];
+    public IoGroupOption SelectedGroup
+    {
+        get => _selectedGroup;
+        set { if (value is not null && Groups.Contains(value) && SetProperty(ref _selectedGroup, value)) ApplyFilters(); }
+    }
+    public string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            if (SetProperty(ref _searchText, value))
+            {
+                ApplyFilters(); ClearSearchCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+    public string FilterSummary => string.Format(LanguageManager.GetString("Motion_IoFilterSummary"), Inputs.Count, _allInputs.Count, Outputs.Count, _allOutputs.Count);
+    public string InputEmptyMessage => LanguageManager.GetString(_allInputs.Count == 0 ? "Motion_NoInputs" : "Motion_IoNoMatches");
+    public string OutputEmptyMessage => LanguageManager.GetString(_allOutputs.Count == 0 ? "Motion_NoOutputs" : "Motion_IoNoMatches");
     public string ConfigurationMessage { get => _configurationMessage; private set => SetProperty(ref _configurationMessage, value); }
     public MotionControlSessionViewModel Session { get; }
     public ObservableCollection<ConfiguredIoPoint> Inputs { get; } = [];
@@ -36,6 +60,7 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
     #endregion
 
     #region 命令
+    public RelayCommand ClearSearchCommand { get; }
     public AsyncRelayCommand ConnectCommand { get; }
     public AsyncRelayCommand DisconnectCommand { get; }
     public AsyncRelayCommand RefreshCommand { get; }
@@ -50,6 +75,7 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
     {
         Session = session;
         _configuration = configuration ?? new IoConfigService();
+        ClearSearchCommand = new RelayCommand(_ => SearchText = string.Empty, _ => !string.IsNullOrEmpty(SearchText));
         ConnectCommand = Session.CreateCommand(Permission, token => Session.Manager.ConnectAsync(token), () => !Session.IsConnected);
         DisconnectCommand = Session.CreateCommand(Permission, token => Session.Manager.DisconnectAsync(token), () => Session.IsConnected);
         RefreshCommand = Session.CreateCommand(Permission, async token =>
@@ -65,6 +91,7 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
             _ => Session.SetStatus("Motion_Failed"));
         EmergencyStopCommand = Session.CreateCommand(Permission, token => Session.Manager.EmergencyStopAsync(token), () => Session.IsConnected, true);
         Session.PropertyChanged += OnSessionChanged;
+        LanguageManager.LanguageChanged += OnLanguageChanged;
         LoadConfiguration();
     }
     private void OnSessionChanged(object? sender, PropertyChangedEventArgs args)
@@ -74,15 +101,45 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
     }
     private void ReloadIo()
     {
+        _allInputs.Clear(); _allOutputs.Clear();
+        AddConfiguredPoints(_inputConfiguration, DigitalIoDirection.Input, _allInputs);
+        AddConfiguredPoints(_outputConfiguration, DigitalIoDirection.Output, _allOutputs);
+        ApplyFilters();
+        OnPropertyChanged(nameof(IsIoSupported));
+    }
+    private void RebuildGroups()
+    {
+        var selected = SelectedGroup.Value;
+        Groups.Clear(); Groups.Add(new(null, LanguageManager.GetString("Motion_IoAllGroups")));
+        foreach (var group in _inputConfiguration.Concat(_outputConfiguration).Select(point => NormalizeGroup(point.Group))
+                     .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(group => group, StringComparer.OrdinalIgnoreCase))
+            Groups.Add(new(group, group.Length == 0 ? LanguageManager.GetString("Motion_IoUngrouped") : group));
+        _selectedGroup = Groups.FirstOrDefault(group => string.Equals(group.Value, selected, StringComparison.OrdinalIgnoreCase)) ?? Groups[0];
+        OnPropertyChanged(nameof(SelectedGroup));
+    }
+    private static string NormalizeGroup(string? group) => string.IsNullOrWhiteSpace(group) ? string.Empty : group;
+    private bool MatchesFilter(ConfiguredIoPoint point)
+    {
+        var query = SearchText.Trim();
+        // 搜索直接匹配完整点位集合，不能先套用群组筛选，否则跨群组点位会丢失。
+        if (query.Length > 0)
+            return new[] { point.PointId, point.Configuration.Name, point.Configuration.Description, point.Configuration.Group, point.Configuration.Tube }
+                .Any(value => value?.Contains(query, StringComparison.OrdinalIgnoreCase) == true);
+        return SelectedGroup.Value is null || string.Equals(NormalizeGroup(point.Configuration.Group), SelectedGroup.Value, StringComparison.OrdinalIgnoreCase);
+    }
+    private void ApplyFilters()
+    {
         var id = SelectedOutput?.PointId;
         Inputs.Clear(); Outputs.Clear();
-        AddConfiguredPoints(_inputConfiguration, DigitalIoDirection.Input, Inputs);
-        AddConfiguredPoints(_outputConfiguration, DigitalIoDirection.Output, Outputs);
+        foreach (var point in _allInputs.Where(MatchesFilter)) Inputs.Add(point);
+        foreach (var point in _allOutputs.Where(MatchesFilter)) Outputs.Add(point);
+        // 不保留已被隐藏的操作目标；显示筛选不改变完整配置和控制卡状态。
         SelectedOutput = Outputs.FirstOrDefault(point => point.PointId == id) ?? Outputs.FirstOrDefault();
-        OnPropertyChanged(nameof(IsIoSupported));
-        OnPropertyChanged(nameof(HasInputs));
-        OnPropertyChanged(nameof(HasOutputs));
+        OnPropertyChanged(nameof(HasInputs)); OnPropertyChanged(nameof(HasOutputs));
+        OnPropertyChanged(nameof(FilterSummary)); OnPropertyChanged(nameof(InputEmptyMessage)); OnPropertyChanged(nameof(OutputEmptyMessage));
+        RefreshAccess();
     }
+    private void OnLanguageChanged(object? sender, EventArgs args) { RebuildGroups(); ApplyFilters(); }
     private bool CanWritePoint(ConfiguredIoPoint? point) => Session.IsConnected && Session.IsStateConfirmed && IsIoSupported &&
         point is { Direction: DigitalIoDirection.Output, IsMapped: true, Configuration.IsEnabled: true, Value: not null } &&
         Outputs.Contains(point) && !Session.Snapshot.EmergencyStopActive;
@@ -108,14 +165,14 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
             ValidateConfiguration(inputs); ValidateConfiguration(outputs);
             _inputConfiguration = inputs; _outputConfiguration = outputs;
             ConfigurationMessage = string.Empty;
-            ReloadIo();
+            RebuildGroups(); ReloadIo();
             return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             _inputConfiguration = []; _outputConfiguration = [];
             ConfigurationMessage = "IO 配置加载失败：" + exception.Message;
-            ReloadIo();
+            RebuildGroups(); ReloadIo();
             return false;
         }
     }
@@ -126,7 +183,7 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
             throw new IOException("IO 配置包含空点位、空编号或重复编号。");
     }
     private void AddConfiguredPoints(IEnumerable<IoPointConfiguration> configurations, DigitalIoDirection direction,
-        ObservableCollection<ConfiguredIoPoint> target)
+        ICollection<ConfiguredIoPoint> target)
     {
         foreach (var configuration in configurations)
         {
@@ -145,6 +202,10 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
         }
     }
     public void RefreshAccess() { foreach (var command in Commands) command.RaiseCanExecuteChanged(); }
-    public void Dispose() => Session.PropertyChanged -= OnSessionChanged;
+    public void Dispose()
+    {
+        Session.PropertyChanged -= OnSessionChanged;
+        LanguageManager.LanguageChanged -= OnLanguageChanged;
+    }
     #endregion
 }

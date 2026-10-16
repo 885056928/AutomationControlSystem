@@ -318,4 +318,12 @@
     <sys:String x:Key="Motion_AxisType">轴类型</sys:String>
     <sys:String x:Key="Motion_AxisParametersEmpty">暂无轴参数，请通过 Tool 轴配置页面维护。</sys:String>
     <sys:String x:Key="Motion_AxisParametersFailed">轴参数加载失败：</sys:String>
+    <sys:String x:Key="Motion_IoGroupSelection">群组选择</sys:String>
+    <sys:String x:Key="Motion_IoAllGroups">全部群组</sys:String>
+    <sys:String x:Key="Motion_IoUngrouped">未分组</sys:String>
+    <sys:String x:Key="Motion_IoSearch">搜索</sys:String>
+    <sys:String x:Key="Motion_IoSearchHint">搜索全部群组：编号、名称、描述、分组或线标</sys:String>
+    <sys:String x:Key="Motion_IoClearSearch">清空</sys:String>
+    <sys:String x:Key="Motion_IoNoMatches">没有匹配的 IO 点位，请调整群组或搜索条件。</sys:String>
+    <sys:String x:Key="Motion_IoFilterSummary">输入 {0}/{1} · 输出 {2}/{3}</sys:String>
 </ResourceDictionary>

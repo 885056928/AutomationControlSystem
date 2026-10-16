@@ -22,9 +22,9 @@ public sealed class MotionControlPageTests
                 view.UpdateLayout();
                 Assert.Equal(720, view.ActualWidth);
                 var layout = Assert.IsType<System.Windows.Controls.Grid>(view.Content);
-                Assert.Equal(2, layout.RowDefinitions.Count);
+                Assert.Equal(view is IoControlView ? 3 : 2, layout.RowDefinitions.Count);
                 var controls = Assert.Single(layout.Children.OfType<System.Windows.Controls.Grid>());
-                Assert.Equal(0, System.Windows.Controls.Grid.GetRow(controls));
+                Assert.Equal(view is IoControlView ? 1 : 0, System.Windows.Controls.Grid.GetRow(controls));
                 Assert.Empty(layout.Children.OfType<System.Windows.Controls.ContentControl>());
             }
         });

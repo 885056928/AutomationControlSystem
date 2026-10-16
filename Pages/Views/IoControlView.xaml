@@ -79,10 +79,26 @@
     </UserControl.Resources>
     <Grid Margin="12">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <Grid>
+        <Border Style="{StaticResource MotionPanel}" Margin="0,0,0,12">
+            <StackPanel>
+                <WrapPanel VerticalAlignment="Center">
+                    <Label Content="{DynamicResource Motion_IoGroupSelection}" Target="{Binding ElementName=IoGroupSelector}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Padding="0,0,8,0" />
+                    <ComboBox x:Name="IoGroupSelector" Width="160" Height="34" Margin="0,0,16,8" Style="{DynamicResource IndustrialComboBoxStyle}" ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}" AutomationProperties.Name="{DynamicResource Motion_IoGroupSelection}">
+                        <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Label Content="{DynamicResource Motion_IoSearch}" Target="{Binding ElementName=IoSearchBox}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Padding="0,0,8,0" />
+                    <TextBox x:Name="IoSearchBox" Width="240" Height="34" Margin="0,0,8,8" Style="{StaticResource ParameterEditorStyle}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{DynamicResource Motion_IoSearchHint}" ToolTip="{DynamicResource Motion_IoSearchHint}" />
+                    <Button Content="{DynamicResource Motion_IoClearSearch}" Command="{Binding ClearSearchCommand}" Margin="0,0,0,8" />
+                </WrapPanel>
+                <TextBlock Text="{Binding FilterSummary}" Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Text="{DynamicResource Motion_IoSearchHint}" FontSize="11" Margin="0,4,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+            </StackPanel>
+        </Border>
+        <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="12" />
@@ -95,7 +111,7 @@
                         DockPanel.Dock="Top"
                         FontWeight="SemiBold"
                         Text="{DynamicResource Motion_Inputs}" />
-                    <TextBlock DockPanel.Dock="Bottom" Text="{DynamicResource Motion_NoInputs}">
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding InputEmptyMessage}">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -164,7 +180,7 @@
                         <Button Command="{Binding SetOutputOnCommand}" Content="{DynamicResource Motion_OutputOn}" />
                         <Button Command="{Binding SetOutputOffCommand}" Content="{DynamicResource Motion_OutputOff}" />
                     </WrapPanel>
-                    <TextBlock DockPanel.Dock="Bottom" Text="{DynamicResource Motion_NoOutputs}">
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding OutputEmptyMessage}">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -228,7 +244,7 @@
                 </DockPanel>
             </Border>
         </Grid>
-        <StackPanel Grid.Row="1" Margin="0,12,0,0">
+        <StackPanel Grid.Row="2" Margin="0,12,0,0">
             <TextBlock
                 AutomationProperties.LiveSetting="Polite"
                 Foreground="{DynamicResource DangerBrush}"
