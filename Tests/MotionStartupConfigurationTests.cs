@@ -9,6 +9,52 @@ namespace Tests;
 public sealed class MotionStartupConfigurationTests
 {
     [Fact]
+    public void RepositoryMachineConfiguration_PassesStartupValidationWithoutRewriting()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "Main", "Config", "Machine"))) root = root.Parent;
+        Assert.NotNull(root);
+        var directory = Path.Combine(root.FullName, "Main", "Config", "Machine");
+        var io = new IoConfigService(directory); var axes = new AxisConfigService(directory);
+        var originals = new[] { axes.ConfigPath, io.InputConfigPath, io.OutputConfigPath }.ToDictionary(path => path, File.ReadAllBytes);
+        var groups = new MotionStartupConfiguration(axes, io).Load();
+        Assert.Contains(groups.SelectMany(group => group.Outputs), point => point.Id == "Q0002.16");
+        foreach (var file in originals) Assert.Equal(file.Value, File.ReadAllBytes(file.Key));
+    }
+
+    [Fact]
+    public void ImportedIoWithoutDisplayName_LoadsWithoutChangingItsAddressOrFile()
+    {
+        using var files = new AxisControlConfigFixture();
+        files.Service.Save([]);
+        var io = new IoConfigService(files.Directory);
+        io.SaveInputs([new() { Id = "I0000.00", Name = "", ControllerId = "YK_Ethercat" }]);
+        io.SaveOutputs([new() { Id = "Q0002.16", Name = "", Description = "编带清洁载带抽尘电磁阀", ControllerId = "YK_Ethercat" }]);
+        var original = File.ReadAllBytes(io.OutputConfigPath);
+        var group = Assert.Single(new MotionStartupConfiguration(files.Service, io).Load());
+        Assert.Equal("I0000.00", Assert.Single(group.Inputs).Id);
+        var output = Assert.Single(group.Outputs);
+        Assert.Equal("Q0002.16", output.Id); Assert.Equal(string.Empty, output.Name);
+        Assert.Equal(original, File.ReadAllBytes(io.OutputConfigPath));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void InvalidIoAddressDiagnostics_IdentifyFileAndEntry(bool duplicate)
+    {
+        using var files = new AxisControlConfigFixture(); files.Service.Save([]);
+        var io = new IoConfigService(files.Directory); io.SaveInputs([]);
+        io.SaveOutputs([new() { Id = "Q0002.16", ControllerId = "YK_Ethercat" },
+            new() { Id = duplicate ? "q0002.16" : "", ControllerId = "YK_Ethercat" }]);
+        var error = Assert.Throws<IOException>(() => new MotionStartupConfiguration(files.Service, io).Load());
+        Assert.Contains(io.OutputConfigPath, error.Message);
+        Assert.Contains("第 2 项", error.Message);
+        Assert.Contains(duplicate ? "重复编号" : "编号为空", error.Message);
+        if (duplicate) Assert.Contains("q0002.16", error.Message);
+    }
+
+    [Fact]
     public async Task BuiltInControllers_AreSelectedFromConfigurationWithoutConnectingDuringConstruction()
     {
         using var files = new AxisControlConfigFixture();

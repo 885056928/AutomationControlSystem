@@ -146,8 +146,9 @@ public sealed class IoConfigViewModel : ObservableObject
         var path = input ? service.InputConfigPath : service.OutputConfigPath;
         var before = File.Exists(path) ? File.ReadAllText(path) : null;
         var points = input ? service.LoadInputs() : service.LoadOutputs();
-        if (points.Any(p => p is null || string.IsNullOrWhiteSpace(p.Id) || string.IsNullOrWhiteSpace(p.Name)))
-            throw new IOException("所选文件不是有效的 IO 配置，点位编号和名称不能为空。");
+        // 兼容原始导入数据的空名称，允许加载后人工补充；新增/编辑保存仍沿用名称必填校验。
+        if (points.Any(p => p is null || string.IsNullOrWhiteSpace(p.Id)))
+            throw new IOException("所选文件不是有效的 IO 配置，点位编号不能为空。");
         var after = File.ReadAllText(path);
         if (before is not null && before != after) throw new IOException("读取期间文件发生变化，请重新加载。");
         _service = service; _loadedInput = input; _savedText = after;

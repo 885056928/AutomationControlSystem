@@ -25,7 +25,7 @@ public sealed class MotionStartupConfiguration(AxisConfigService? axes = null, I
             || axes.Select(axis => axis.AxisNo).Distinct().Count() != axes.Count
             || axes.Select(axis => axis.AxisName).Distinct(StringComparer.OrdinalIgnoreCase).Count() != axes.Count)
             throw new IOException("轴配置包含无效字段、重复编号或名称。");
-        ValidateIo(inputs, "输入"); ValidateIo(outputs, "输出");
+        ValidateIo(inputs, "输入", _io.InputConfigPath); ValidateIo(outputs, "输出", _io.OutputConfigPath);
         var required = axes.Select(axis => (Id: axis.ControllerId, Item: axis.AxisName))
             .Concat(inputs.Concat(outputs).Where(point => point.IsEnabled).Select(point => (Id: point.ControllerId, Item: point.Id))).ToArray();
         var missing = required.FirstOrDefault(item => string.IsNullOrWhiteSpace(item.Id));
@@ -36,11 +36,18 @@ public sealed class MotionStartupConfiguration(AxisConfigService? axes = null, I
             inputs.Where(point => point.IsEnabled && string.Equals(point.ControllerId?.Trim(), id, StringComparison.OrdinalIgnoreCase)).ToArray(),
             outputs.Where(point => point.IsEnabled && string.Equals(point.ControllerId?.Trim(), id, StringComparison.OrdinalIgnoreCase)).ToArray())).ToArray();
     }
-    private static void ValidateIo(List<IoPointConfiguration> points, string direction)
+    private static void ValidateIo(List<IoPointConfiguration> points, string direction, string path)
     {
-        if (points.Any(point => point is null || string.IsNullOrWhiteSpace(point.Id) || string.IsNullOrWhiteSpace(point.Name))
-            || points.Select(point => point.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count() != points.Count)
-            throw new IOException($"{direction} IO 配置包含无效字段或重复编号。");
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (var index = 0; index < points.Count; index++)
+        {
+            var point = points[index];
+            var location = $"{direction} IO 配置 {path} 第 {index + 1} 项";
+            if (point is null) throw new IOException($"{location}为空点位。");
+            if (string.IsNullOrWhiteSpace(point.Id)) throw new IOException($"{location}编号为空。");
+            if (!ids.Add(point.Id)) throw new IOException($"{location}重复编号：{point.Id}。");
+            // 原始现场 XML 允许名称为空，控制器按 ID 寻址，不能让显示字段阻断有效点位初始化。
+        }
     }
     /// <summary>仅显式配置 Simulation 时使用仿真；优易控地址在连接前完成格式校验。</summary>
     public IReadOnlyList<MotionControllerRegistration> CreateDefaultRegistrations() => CreateRegistrations(

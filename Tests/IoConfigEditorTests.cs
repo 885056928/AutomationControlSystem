@@ -5,6 +5,25 @@ namespace Tests;
 public sealed class IoConfigEditorTests
 {
     [Fact]
+    public void Editor_LoadsLegacyUnnamedOutputAndAllowsExplicitNameRepairWithoutAutomaticWrites()
+    {
+        using var files = new AxisControlConfigFixture();
+        var io = new BasicConfig.Services.IoConfigService(files.Directory);
+        io.SaveOutputs([new() { Id = "Q0002.16", Name = "", Description = "编带清洁载带抽尘电磁阀", ControllerId = "YK_Ethercat" }]);
+        var before = System.IO.File.ReadAllBytes(io.OutputConfigPath);
+        var vm = new Tool.ViewModels.IoConfigViewModel(files.Directory) { SelectedDirection = "输出IO" };
+        vm.LoadCommand.Execute(null);
+        Assert.Equal("Q0002.16", Assert.Single(vm.Points).Id);
+        Assert.Equal(before, System.IO.File.ReadAllBytes(io.OutputConfigPath));
+        vm.SelectedPoint = vm.Points[0]; vm.EditCommand.Execute(null);
+        Assert.NotNull(vm.Draft); vm.CancelCommand.Execute(null);
+        Assert.Equal(before, System.IO.File.ReadAllBytes(io.OutputConfigPath));
+        vm.EditCommand.Execute(null); vm.Draft!.Name = "DO_CleanVacuum"; vm.SaveCommand.Execute(null);
+        Assert.False(vm.IsEditing);
+        Assert.Equal("DO_CleanVacuum", Assert.Single(io.LoadOutputs()).Name);
+    }
+
+    [Fact]
     public void ToolDefaults_IncludeIoConfigurationRoute()
     {
         Assert.Contains(AppMenuDefaults.CreateTool().Menus, menu => menu.Name == "IoConfig" && menu.Title == "IO配置");
