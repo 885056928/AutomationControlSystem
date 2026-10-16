@@ -17,6 +17,7 @@
                 <ResourceDictionary Source="/WpfControlLibrary;component/Themes/AppMenu.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <DataTemplate x:Key="MainMenuConfigPage"><views:MainMenuConfigView DataContext="{Binding MainMenuConfig}" /></DataTemplate>
+            <DataTemplate x:Key="SpeedConfigPage"><views:SpeedConfigView DataContext="{Binding SpeedConfig}" /></DataTemplate>
             <DataTemplate x:Key="AxisConfigPage"><views:AxisConfigView DataContext="{Binding AxisConfig}" /></DataTemplate>
             <DataTemplate x:Key="IoConfigPage"><views:IoConfigView DataContext="{Binding IoConfig}" /></DataTemplate>
             <DataTemplate x:Key="DatabasePage">
@@ -56,6 +57,10 @@
                         <Style TargetType="ContentControl">
                             <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedPageName}" Value="SpeedConfig">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                    <Setter Property="ContentTemplate" Value="{StaticResource SpeedConfigPage}" />
+                                </DataTrigger>
                                 <DataTrigger Binding="{Binding SelectedPageName}" Value="AxisConfig">
                                     <Setter Property="Visibility" Value="Visible" />
                                     <Setter Property="ContentTemplate" Value="{StaticResource AxisConfigPage}" />

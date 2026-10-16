@@ -13,6 +13,7 @@ public sealed class ToolMainViewModel : ObservableObject, IDisposable
     private readonly DispatcherTimer _clockTimer;
     private AppMenuItem? _selectedMenu;
     public IReadOnlyList<AppMenuItem> MenuItems { get; }
+    public SpeedConfigViewModel SpeedConfig { get; } = new();
     public AxisConfigViewModel AxisConfig { get; } = new();
     public IoConfigViewModel IoConfig { get; } = new();
     public DatabaseViewModel Database { get; } = new();
@@ -25,6 +26,7 @@ public sealed class ToolMainViewModel : ObservableObject, IDisposable
             if (value is not null && !MenuItems.Contains(value)) return;
             if (SetProperty(ref _selectedMenu, value))
             {
+                if (value?.Name == "SpeedConfig") SpeedConfig.LoadExisting();
                 if (value?.Name == "AxisConfig") AxisConfig.LoadExisting();
                 if(value?.Name=="IoConfig") IoConfig.LoadExisting();
                 if(value?.Name=="MainMenuConfig") MainMenuConfig.LoadExisting();
@@ -33,7 +35,7 @@ public sealed class ToolMainViewModel : ObservableObject, IDisposable
         }
     }
     public string? SelectedPageName => SelectedMenu?.Name;
-    public string StatusMessage => SelectedPageName == "AxisConfig" ? AxisConfig.StatusMessage : SelectedPageName == "IoConfig" ? IoConfig.StatusMessage : SelectedPageName=="MainMenuConfig" ? MainMenuConfig.StatusMessage : Database.StatusMessage;
+    public string StatusMessage => SelectedPageName == "SpeedConfig" ? SpeedConfig.StatusMessage : SelectedPageName == "AxisConfig" ? AxisConfig.StatusMessage : SelectedPageName == "IoConfig" ? IoConfig.StatusMessage : SelectedPageName=="MainMenuConfig" ? MainMenuConfig.StatusMessage : Database.StatusMessage;
     public string CurrentTime => DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
     public string ToolVersion => Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
     #endregion
@@ -47,6 +49,7 @@ public sealed class ToolMainViewModel : ObservableObject, IDisposable
         MainMenuConfig = new MainMenuConfigViewModel(toolConfigPath:service.ConfigPath);
         MenuItems = config.Menus.Where(menu => menu.IsVisible).ToList();
         SelectedMenu = MenuItems.FirstOrDefault();
+        SpeedConfig.PropertyChanged += OnDatabaseChanged;
         AxisConfig.PropertyChanged += OnDatabaseChanged;
         IoConfig.PropertyChanged += OnDatabaseChanged;
         Database.PropertyChanged += OnDatabaseChanged;
@@ -63,6 +66,7 @@ public sealed class ToolMainViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _clockTimer.Stop();_clockTimer.Tick -= OnClockTick;
+        SpeedConfig.PropertyChanged -= OnDatabaseChanged;
         AxisConfig.PropertyChanged -= OnDatabaseChanged;
         IoConfig.PropertyChanged -= OnDatabaseChanged;
         Database.PropertyChanged -= OnDatabaseChanged;

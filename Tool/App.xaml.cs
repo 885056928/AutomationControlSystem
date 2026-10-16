@@ -17,7 +17,7 @@ public partial class App : Application
             var config = menus.Load();
             // 功能升级只补齐缺失入口，不能覆盖已有菜单的顺序、标题或隐藏设置。
             var changed = false;
-            foreach (var entry in Common.Models.AppMenuDefaults.CreateTool().Menus.Where(menu => menu.Name is "IoConfig" or "AxisConfig"))
+            foreach (var entry in Common.Models.AppMenuDefaults.CreateTool().Menus.Where(menu => menu.Name is "IoConfig" or "AxisConfig" or "SpeedConfig"))
             {
                 if (config.Menus.Any(menu => menu.Name == entry.Name)) continue;
                 config.Menus.Add(entry);

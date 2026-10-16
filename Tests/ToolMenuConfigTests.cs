@@ -17,7 +17,7 @@ public sealed class ToolMenuConfigTests
             var service = new AppMenuConfigService(path);
             var config = service.Load();
             Assert.True(File.Exists(path));
-            Assert.Equal(new[] { "Database", "MainMenuConfig", "IoConfig", "AxisConfig" }, config.Menus.Select(menu => menu.Name));
+            Assert.Equal(new[] { "Database", "MainMenuConfig", "IoConfig", "AxisConfig", "SpeedConfig" }, config.Menus.Select(menu => menu.Name));
             Assert.All(config.Menus, menu => Assert.True(menu.IsVisible));
             Assert.Equal(config.Menus[0].Title, service.Load().Menus[0].Title);
         }

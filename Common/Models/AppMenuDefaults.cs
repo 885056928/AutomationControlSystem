@@ -10,7 +10,8 @@ public static class AppMenuDefaults
             new AppMenuItem { Title = "数据库", Name = "Database", Remark = "SQLite 数据查看与维护" },
             new AppMenuItem { Title = "菜单配置", Name = "MainMenuConfig", Remark = "Main / Tool 菜单维护" },
             new AppMenuItem { Title = "IO配置", Name = "IoConfig", Remark = "输入与输出 IO 配置维护" },
-            new AppMenuItem { Title = "轴配置", Name = "AxisConfig", Remark = "轴参数配置维护" }
+            new AppMenuItem { Title = "轴配置", Name = "AxisConfig", Remark = "轴参数配置维护" },
+            new AppMenuItem { Title = "速度配置", Name = "SpeedConfig", Remark = "按轴名称维护运动速度参数" }
         ]
     };
 
