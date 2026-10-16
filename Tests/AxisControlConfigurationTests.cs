@@ -71,7 +71,7 @@ public sealed class AxisControlConfigurationTests
         finally { await session.ShutdownAsync(); if (Directory.Exists(directory)) Directory.Delete(directory, true); }
     }
     [Fact]
-    public async Task Page_RendersReadOnlyParametersAtNarrowAndWideWidths()
+    public async Task Page_RendersAxisCardsAtNarrowAndWideWidths()
     {
         await StaTestRunner.RunAsync(() =>
         {
@@ -91,26 +91,31 @@ public sealed class AxisControlConfigurationTests
                 {
                     try
                     {
-                        var grid = (System.Windows.Controls.DataGrid)view.FindName("AxisParametersGrid");
+                        var grid = (System.Windows.Controls.ListBox)view.FindName("AxisCards");
                         foreach (var width in new[] { 720, 1120 })
                         {
                             window.Width = width; window.UpdateLayout();
-                            Assert.True(grid.IsReadOnly);
-                            Assert.False(grid.CanUserAddRows);
-                            Assert.Equal(10, grid.Columns.Count);
+                            Assert.Equal(System.Windows.Controls.SelectionMode.Single, grid.SelectionMode);
                             Assert.Single(grid.Items.Cast<object>());
                             Assert.True(grid.ActualWidth > 0);
-                            var row = (System.Windows.Controls.DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(0);
-                            Assert.Equal("34", ((System.Windows.Controls.TextBlock)grid.Columns[0].GetCellContent(row)).Text);
-                            Assert.Equal("AngleCorrectionPusher", ((System.Windows.Controls.TextBlock)grid.Columns[1].GetCellContent(row)).Text);
-                            Assert.Equal("轴编号", ((System.Windows.Controls.TextBlock)grid.Columns[0].Header).Text);
+                            var row = (System.Windows.Controls.ListBoxItem)grid.ItemContainerGenerator.ContainerFromIndex(0);
+                            Assert.Equal("#FFE2E5E8", ((System.Windows.Media.SolidColorBrush)row.Background).Color.ToString());
+                            row.ApplyTemplate();
+                            var border = (System.Windows.Controls.Border)row.Template.FindName("AxisCardBorder", row);
+                            Assert.Equal(new System.Windows.CornerRadius(8), border.CornerRadius);
+                            Assert.True(row.ActualWidth <= grid.ActualWidth);
+                            var content = (System.Windows.Controls.ContentPresenter)row.Template.FindName("CardContent", row);
+                            var number = (System.Windows.Controls.TextBlock)content.ContentTemplate.FindName("AxisNumberText", content);
+                            var name = (System.Windows.Controls.TextBlock)content.ContentTemplate.FindName("AxisNameText", content);
+                            Assert.Equal("34", number.Text);
+                            Assert.Equal("AngleCorrectionPusher", name.Text);
                         }
                         grid.SelectedIndex = 0;
                         Assert.Null(vm.SelectedAxis);
                         Assert.Equal("AngleCorrectionPusher", vm.SelectedConfiguredAxis!.AxisName);
                         grid.UpdateLayout();
-                        var selectedRow = (System.Windows.Controls.DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(0);
-                        Assert.Equal("#FFD7A33D", ((System.Windows.Media.SolidColorBrush)selectedRow.BorderBrush).Color.ToString());
+                        var selectedRow = (System.Windows.Controls.ListBoxItem)grid.ItemContainerGenerator.ContainerFromIndex(0);
+                        Assert.Equal("#FFD32F2F", ((System.Windows.Media.SolidColorBrush)selectedRow.BorderBrush).Color.ToString());
                     }
                     catch (Exception exception) { error = exception; }
                     finally { window.Close(); }

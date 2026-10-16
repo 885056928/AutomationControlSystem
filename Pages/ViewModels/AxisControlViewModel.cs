@@ -55,7 +55,10 @@ public sealed class AxisControlViewModel : ObservableObject, IDisposable
         {
             if (_updatingRows || (value is not null && !ConfiguredAxes.Contains(value))) return;
             var previous = _selectedConfiguredAxis?.AxisName;
-            if (!SetProperty(ref _selectedConfiguredAxis, value)) return;
+            // 快照重建会产生值相等的新行；选择器必须持有当前集合中的实例，才能持续显示选中边框。
+            if (ReferenceEquals(_selectedConfiguredAxis, value)) return;
+            _selectedConfiguredAxis = value;
+            OnPropertyChanged(nameof(SelectedConfiguredAxis));
             SetProperty(ref _selectedAxis, value?.Runtime, nameof(SelectedAxis));
             if (previous != value?.AxisName) LoadSpeedParameters();
             OnPropertyChanged(nameof(HasSelectedAxis)); RefreshAccess();
