@@ -89,6 +89,7 @@ public sealed class SimulationMotionController : MotionControllerBase
         return UpdateAxisAsync(axisId, axis => axis with
         {
             IsHomed = true,
+            OriginSignal = true,
             Position = 0,
             Velocity = 0,
             IsMoving = false,
@@ -101,6 +102,7 @@ public sealed class SimulationMotionController : MotionControllerBase
         return UpdateAxisAsync(axisId, axis => axis with
         {
             Position = position,
+            OriginSignal = axis.OriginSignal.HasValue ? position == 0 : null,
             Velocity = velocity,
             IsMoving = false,
             UpdatedAt = DateTimeOffset.UtcNow
@@ -112,10 +114,20 @@ public sealed class SimulationMotionController : MotionControllerBase
         return UpdateAxisAsync(axisId, axis => axis with
         {
             Position = axis.Position + distance,
+            OriginSignal = axis.OriginSignal.HasValue ? axis.Position + distance == 0 : null,
             Velocity = velocity,
             IsMoving = false,
             UpdatedAt = DateTimeOffset.UtcNow
         }, "相对运动完成", cancellationToken);
+    }
+
+    protected override Task<MotionOperationResult> MoveVelocityCoreAsync(string axisId, decimal velocity, CancellationToken cancellationToken = default)
+    {
+        // 仿真只返回持续运动状态，不用定时器虚构实时位置；停止由现有停止/急停操作确认。
+        return UpdateAxisAsync(axisId, axis => axis with
+        {
+            Velocity = velocity, IsMoving = true, UpdatedAt = DateTimeOffset.UtcNow
+        }, "速度运动已启动", cancellationToken);
     }
 
     protected override Task<MotionOperationResult> StopCoreAsync(string axisId, CancellationToken cancellationToken = default)
@@ -257,9 +269,9 @@ public sealed class SimulationMotionController : MotionControllerBase
     {
         return
         [
-            new AxisRuntimeState { AxisId = "X", DisplayName = "X轴" },
-            new AxisRuntimeState { AxisId = "Y", DisplayName = "Y轴" },
-            new AxisRuntimeState { AxisId = "Z", DisplayName = "Z轴" }
+            new AxisRuntimeState { AxisId = "X", DisplayName = "X轴", PositiveLimit = false, NegativeLimit = false, OriginSignal = false },
+            new AxisRuntimeState { AxisId = "Y", DisplayName = "Y轴", PositiveLimit = false, NegativeLimit = false, OriginSignal = false },
+            new AxisRuntimeState { AxisId = "Z", DisplayName = "Z轴", PositiveLimit = false, NegativeLimit = false, OriginSignal = false }
         ];
     }
 }

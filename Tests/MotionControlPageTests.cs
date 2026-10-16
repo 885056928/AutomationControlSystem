@@ -22,9 +22,17 @@ public sealed class MotionControlPageTests
                 view.UpdateLayout();
                 Assert.Equal(720, view.ActualWidth);
                 var layout = Assert.IsType<System.Windows.Controls.Grid>(view.Content);
-                Assert.Equal(3, layout.RowDefinitions.Count);
-                var controls = Assert.Single(layout.Children.OfType<System.Windows.Controls.Grid>());
-                Assert.Equal(1, System.Windows.Controls.Grid.GetRow(controls));
+                Assert.Equal(view is AxisControlView ? 2 : 3, layout.RowDefinitions.Count);
+                if (view is AxisControlView)
+                {
+                    Assert.Equal(3, layout.ColumnDefinitions.Count);
+                    Assert.NotNull(view.FindName("AxisWorkspace"));
+                }
+                else
+                {
+                    var controls = Assert.Single(layout.Children.OfType<System.Windows.Controls.Grid>());
+                    Assert.Equal(1, System.Windows.Controls.Grid.GetRow(controls));
+                }
                 Assert.Empty(layout.Children.OfType<System.Windows.Controls.ContentControl>());
             }
         });

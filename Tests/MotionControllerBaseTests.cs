@@ -53,7 +53,10 @@ public sealed class MotionControllerBaseTests
     {
         var controller = new TestController { BlockMovement = true };
         var session = new MotionControlSessionViewModel(new MotionControlManager(controller, new RuntimeDataStore()), new FakeUserService(), null);
-        using var axis = new AxisControlViewModel(session);
+        using var files = new AxisControlConfigFixture();
+        files.Service.Save([new() { AxisNo = 42, AxisName = "42", Type = "Test" }]);
+        using var axis = new AxisControlViewModel(session, files.Service);
+        axis.SelectedConfiguredAxis = axis.ConfiguredAxes[0];
         await axis.ConnectCommand.ExecuteAsync(null);
         await axis.EnableCommand.ExecuteAsync(null);
         var move = axis.MoveAbsoluteCommand.ExecuteAsync(null);
@@ -65,6 +68,7 @@ public sealed class MotionControllerBaseTests
         Assert.True(axis.StopCommand.CanExecute(null));
         await session.ShutdownAsync().WaitAsync(TimeSpan.FromSeconds(3));
         await move;
+        Assert.Contains(axis.OperationLogs, line => line.Contains("Motion_LogCancelled", StringComparison.Ordinal) || line.Contains("取消", StringComparison.Ordinal));
         Assert.Equal(1, controller.DisposeCount);
     }
 

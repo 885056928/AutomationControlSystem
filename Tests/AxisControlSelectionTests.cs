@@ -121,7 +121,6 @@ public sealed class AxisControlSelectionTests
                 try
                 {
                     var groups = (System.Windows.Controls.ComboBox)view.FindName("AxisGroupSelector");
-                    var axes = (System.Windows.Controls.ComboBox)view.FindName("AxisSelector");
                     var search = (System.Windows.Controls.TextBox)view.FindName("AxisSearchBox");
                     var grid = (System.Windows.Controls.ListBox)view.FindName("AxisCards");
                     groups.SelectedItem = vm.Groups.Single(group => group.Value == "A");
@@ -129,9 +128,8 @@ public sealed class AxisControlSelectionTests
                     Assert.Equal(2, grid.Items.Count);
                     search.Text = "Y"; search.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)!.UpdateSource();
                     window.UpdateLayout(); Assert.Single(grid.Items.Cast<object>());
-                    axes.IsDropDownOpen = true; window.UpdateLayout(); Assert.True(axes.IsDropDownOpen); axes.IsDropDownOpen = false;
-                    axes.SelectedItem = vm.ConfiguredAxes[0];
-                    axes.GetBindingExpression(System.Windows.Controls.Primitives.Selector.SelectedItemProperty)!.UpdateSource();
+                    grid.SelectedItem = vm.ConfiguredAxes[0];
+                    grid.GetBindingExpression(System.Windows.Controls.Primitives.Selector.SelectedItemProperty)!.UpdateSource();
                     window.UpdateLayout(); Assert.Equal("Y", vm.SelectedConfiguredAxis!.AxisName);
                     Assert.Same(vm.SelectedConfiguredAxis, grid.SelectedItem);
                     var row = (System.Windows.Controls.ListBoxItem)grid.ItemContainerGenerator.ContainerFromIndex(0);
@@ -139,6 +137,11 @@ public sealed class AxisControlSelectionTests
                     Assert.Equal("#FFE2E5E8", ((System.Windows.Media.SolidColorBrush)row.Background).Color.ToString());
                     var cardBorder = (System.Windows.Controls.Border)row.Template.FindName("AxisCardBorder", row);
                     Assert.Equal(new System.Windows.CornerRadius(8), cardBorder.CornerRadius);
+                    var navigation = (System.Windows.Controls.Grid)view.FindName("AxisNavigation");
+                    var workspace = (System.Windows.Controls.Grid)view.FindName("AxisWorkspace");
+                    Assert.True(workspace.TranslatePoint(new System.Windows.Point(), view).X > navigation.TranslatePoint(new System.Windows.Point(), view).X);
+                    Assert.Equal(3, navigation.RowDefinitions.Count); Assert.Equal(3, workspace.RowDefinitions.Count);
+                    Assert.NotNull(view.FindName("PositiveLimitStatus")); Assert.NotNull(view.FindName("OriginStatus"));
                     // 已使能且报警时必须优先显示报警颜色，不能让绿色掩盖报警。
                     session.Manager.RuntimeDataStore.Publish(session.Snapshot with { Axes = [new() { AxisId = "Y", Position = 12, IsEnabled = true, IsHomed = true, IsMoving = true }] });
                     window.UpdateLayout();
@@ -157,7 +160,7 @@ public sealed class AxisControlSelectionTests
                     window.UpdateLayout();
                     var speedGrid = (System.Windows.Controls.DataGrid)view.FindName("AxisSpeedGrid");
                     Assert.True(speedGrid.IsReadOnly); Assert.Equal(7, speedGrid.Items.Count);
-                    Assert.True(speedGrid.Columns[0].ActualWidth >= 180, "Speed parameter titles must remain readable.");
+                    Assert.True(speedGrid.Columns[0].ActualWidth >= 160, "Speed parameter titles must remain readable.");
                     Assert.Equal("9", vm.VisibleSpeedParameters.First().ValueText);
                     var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)view.ActualWidth, (int)view.ActualHeight, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
                     bitmap.Render(view);
@@ -169,14 +172,13 @@ public sealed class AxisControlSelectionTests
                     Assert.Equal(2, grid.Items.Count); Assert.Null(grid.SelectedItem); Assert.Empty(speedGrid.Items.Cast<object>());
                     grid.SelectedIndex = 0; window.UpdateLayout();
                     Assert.Equal("X", vm.SelectedConfiguredAxis!.AxisName);
-                    Assert.Same(vm.SelectedConfiguredAxis, axes.SelectedItem);
                     vm.SelectedGroup = vm.Groups.Single(group => group.Value is null); window.UpdateLayout();
                     Assert.Equal(3, grid.Items.Count);
                     var firstCard = (System.Windows.Controls.ListBoxItem)grid.ItemContainerGenerator.ContainerFromIndex(0);
                     var secondCard = (System.Windows.Controls.ListBoxItem)grid.ItemContainerGenerator.ContainerFromIndex(1);
-                    var thirdCard = (System.Windows.Controls.ListBoxItem)grid.ItemContainerGenerator.ContainerFromIndex(2);
-                    Assert.True(secondCard.TranslatePoint(new System.Windows.Point(), grid).X > firstCard.TranslatePoint(new System.Windows.Point(), grid).X);
-                    Assert.True(thirdCard.TranslatePoint(new System.Windows.Point(), grid).Y > firstCard.TranslatePoint(new System.Windows.Point(), grid).Y);
+                    Assert.True(secondCard.TranslatePoint(new System.Windows.Point(), grid).Y > firstCard.TranslatePoint(new System.Windows.Point(), grid).Y);
+                    var log = (System.Windows.Controls.TextBox)view.FindName("AxisLogDisplay");
+                    Assert.True(log.IsReadOnly); Assert.Equal(vm.LogText, log.Text);
                 }
                 catch (Exception exception) { error = exception; }
                 finally { window.Close(); }

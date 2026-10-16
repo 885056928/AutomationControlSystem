@@ -40,6 +40,10 @@ public interface IMotionController : IAsyncDisposable
         decimal velocity,
         CancellationToken cancellationToken = default);
 
+    /// <summary>按带符号速度持续运动，正负号代表方向；既有驱动默认明确返回不支持。</summary>
+    Task<MotionOperationResult> MoveVelocityAsync(string axisId, decimal velocity, CancellationToken cancellationToken = default)
+        => Task.FromResult(MotionOperationResult.Failed("控制器不支持速度运动", axisId));
+
     Task<MotionOperationResult> StopAsync(
         string axisId,
         CancellationToken cancellationToken = default);

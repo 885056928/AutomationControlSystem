@@ -31,3 +31,7 @@ BasicConfigService / RecipeConfigService 成功加载或完成本地保存后发
 路径管理保存 `softwareConfigPath`、`machineConfigPath`、`recipeConfigPath` 和 `logDirectory`
 到实际软件参数 JSON。设备/配方服务使用同一 AppConfigService 动态解析路径，迁移不改变运行参数值。
 软件参数迁移后默认 `Config/App/SystemConfig.json` 作为启动定位文件保留；不要删除该定位文件。
+
+## 轴限位与原点信号
+
+AxisRuntimeState 增加 PositiveLimit、NegativeLimit 和 OriginSignal 三个可空布尔字段；null 代表驱动未提供信号，不能当作 OFF。OriginSignal 为原点传感器状态，IsHomed 仍表示回零完成；界面在未连接或状态未确认时不展示过期信号。

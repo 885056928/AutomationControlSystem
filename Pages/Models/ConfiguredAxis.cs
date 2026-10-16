@@ -20,6 +20,11 @@ public sealed record ConfiguredAxis
     private bool HasState => IsMapped && IsStateConfirmed;
     public decimal? Position => HasState ? Runtime!.Position : null;
     public bool? IsEnabled => HasState ? Runtime!.IsEnabled : null;
+    public bool? IsHomed => HasState ? Runtime!.IsHomed : null;
+    public bool? IsMoving => HasState ? Runtime!.IsMoving : null;
+    public bool? PositiveLimit => HasState ? Runtime!.PositiveLimit : null;
+    public bool? NegativeLimit => HasState ? Runtime!.NegativeLimit : null;
+    public bool? OriginSignal => HasState ? Runtime!.OriginSignal : null;
     public int? AlarmCode => HasState ? Runtime!.AlarmCode : null;
     public bool HasAlarm => HasState && (Runtime!.AlarmCode != 0 || !string.IsNullOrWhiteSpace(Runtime.AlarmMessage));
     private string UnknownText => LanguageManager.GetString(IsMapped ? "Motion_IoUnknown" : "Motion_IoUnmapped");

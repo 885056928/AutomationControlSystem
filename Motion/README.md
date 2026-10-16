@@ -24,3 +24,9 @@ Main 的“轴控制”和“IO 控制”页面共用一个 MotionControlManager
 窗口退出和重新登录等待 ShutdownMotionAsync 完成，然后同步 Dispose 解除界面订阅。独立使用会话时同样必须 await ShutdownAsync，不能只解除通知或页面 Dispose。
 
 当前只提供仿真子类，不包含未经验证的厂商 SDK，也未执行真实硬件验证。
+
+## 速度运动与轴信号
+
+MoveVelocityAsync 接受非零带符号速度，正负号表示方向；Manager 成功后回读，基类沿用连接、急停、取消和释放约束。子类可重写 MoveVelocityCoreAsync，未实现时返回不支持，既有控制器可继续使用。仿真速度运动只设置 IsMoving 与 Velocity，位置不按时间虚构；停止/急停回读后恢复静止。
+
+轴快照的 PositiveLimit、NegativeLimit、OriginSignal 为可空信号，驱动应按实际回读映射，不提供时保留 null；OriginSignal 与 IsHomed 独立。未接入厂商 Motion 子类，不执行真实硬件验证。

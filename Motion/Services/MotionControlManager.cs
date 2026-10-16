@@ -79,6 +79,10 @@ public sealed class MotionControlManager : IAsyncDisposable
             cancellationToken);
     }
 
+    /// <summary>下发持续速度运动后回读，状态只采用驱动确认的结果。</summary>
+    public Task<MotionOperationResult> MoveVelocityAsync(string axisId, decimal velocity, CancellationToken cancellationToken = default)
+        => ExecuteAndRefreshAsync(() => _controller.MoveVelocityAsync(axisId, velocity, cancellationToken), cancellationToken);
+
     public Task<MotionOperationResult> StopAsync(
         string axisId,
         CancellationToken cancellationToken = default)

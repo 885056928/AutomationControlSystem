@@ -332,7 +332,7 @@
     <sys:String x:Key="Motion_AxisSelectHint">Selected axis:</sys:String>
     <sys:String x:Key="Motion_AxisNoAlarm">No alarm</sys:String>
     <sys:String x:Key="Motion_AxisSpeedParameters">Axis speed parameters</sys:String>
-    <sys:String x:Key="Motion_AxisSpeedReadOnlyHint">Parameters are read-only. Homing uses controller settings; moves use the speed entered here.</sys:String>
+    <sys:String x:Key="Motion_AxisSpeedReadOnlyHint">The speed parameters on the left are read-only. Homing uses controller settings; moves use the speed entered above.</sys:String>
     <sys:String x:Key="Motion_SpeedParameter">Parameter</sys:String>
     <sys:String x:Key="Motion_SpeedValue">Value</sys:String>
     <sys:String x:Key="Motion_SpeedGroup_Home">Homing</sys:String>
@@ -360,4 +360,21 @@
     <sys:String x:Key="Motion_SpeedMissingReadOnly">Speed file is missing. Showing defaults without creating a file.</sys:String>
     <sys:String x:Key="Motion_SpeedLegacyReadOnly">Read the legacy numbered speed file without migrating or rewriting it.</sys:String>
     <sys:String x:Key="Motion_SpeedLoadFailed">Failed to load axis speed parameters: </sys:String>
+    <sys:String x:Key="Motion_PositiveLimit">Positive limit</sys:String>
+    <sys:String x:Key="Motion_NegativeLimit">Negative limit</sys:String>
+    <sys:String x:Key="Motion_OriginSignal">Origin sensor</sys:String>
+    <sys:String x:Key="Motion_AxisOperations">Axis operations</sys:String>
+    <sys:String x:Key="Motion_VelocityPositive">Positive velocity</sys:String>
+    <sys:String x:Key="Motion_VelocityNegative">Negative velocity</sys:String>
+    <sys:String x:Key="Motion_WindowLog">Current window log</sys:String>
+    <sys:String x:Key="Motion_LogClear">Clear log</sys:String>
+    <sys:String x:Key="Motion_LogExport">Export log</sys:String>
+    <sys:String x:Key="Motion_LogRequest">Request</sys:String>
+    <sys:String x:Key="Motion_LogSuccess">Succeeded</sys:String>
+    <sys:String x:Key="Motion_LogRejected">Rejected</sys:String>
+    <sys:String x:Key="Motion_LogException">Error</sys:String>
+    <sys:String x:Key="Motion_LogCancelled">Cancelled</sys:String>
+    <sys:String x:Key="Motion_LogExportFailed">Log export failed: </sys:String>
+    <sys:String x:Key="Motion_LogExported">Current window log exported: </sys:String>
+    <sys:String x:Key="Motion_LogScopeHint">Exports only the log entries currently shown in this window, excluding system history.</sys:String>
 </ResourceDictionary>

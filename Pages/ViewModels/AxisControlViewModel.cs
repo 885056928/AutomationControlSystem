@@ -5,6 +5,7 @@ using Common.Mvvm;
 using BasicConfig.Models;
 using BasicConfig.Services;
 using System.IO;
+using System.Text;
 using Language.Services;
 using Motion.Models;
 using RunTimeData.Models;
@@ -15,6 +16,12 @@ namespace Pages.ViewModels;
 public sealed class AxisControlViewModel : ObservableObject, IDisposable
 {
     #region 属性
+    private readonly ObservableCollection<string> _operationLogs = [];
+    private long _operationSequence;
+    private string _logFeedback = string.Empty;
+    public ReadOnlyObservableCollection<string> OperationLogs { get; }
+    public string LogText => string.Join(Environment.NewLine, _operationLogs);
+    public string LogFeedback { get => _logFeedback; private set => SetProperty(ref _logFeedback, value); }
     private const string Permission = "AxisControl";
     private readonly AxisConfigService _configuration;
     private readonly AxisSpeedConfigService _speeds;
@@ -104,6 +111,10 @@ public sealed class AxisControlViewModel : ObservableObject, IDisposable
     public AsyncRelayCommand HomeCommand { get; }
     public AsyncRelayCommand MoveAbsoluteCommand { get; }
     public AsyncRelayCommand MoveRelativeCommand { get; }
+    public AsyncRelayCommand MoveVelocityPositiveCommand { get; }
+    public AsyncRelayCommand MoveVelocityNegativeCommand { get; }
+    public RelayCommand ClearLogsCommand { get; }
+    public AsyncRelayCommand ExportLogsCommand { get; }
     public AsyncRelayCommand StopCommand { get; }
     public AsyncRelayCommand EmergencyStopCommand { get; }
     #endregion
@@ -112,21 +123,37 @@ public sealed class AxisControlViewModel : ObservableObject, IDisposable
     public AxisControlViewModel(MotionControlSessionViewModel session, AxisConfigService? configuration = null)
     {
         Session = session;
+        OperationLogs = new(_operationLogs);
+        ClearLogsCommand = new RelayCommand(_ =>
+        {
+            _operationLogs.Clear(); LogFeedback = string.Empty; NotifyLogsChanged();
+        }, _ => Session.HasAccess(Permission) && _operationLogs.Count > 0);
+        ExportLogsCommand = new AsyncRelayCommand(ExportLogsAsync,
+            _ => Session.HasAccess(Permission) && _operationLogs.Count > 0,
+            error => LogFeedback = LanguageManager.GetString("Motion_LogExportFailed") + error.Message);
         _configuration = configuration ?? new AxisConfigService();
         _speeds = new AxisSpeedConfigService(Path.GetDirectoryName(_configuration.ConfigPath));
         ClearSearchCommand = new RelayCommand(_ => SearchText = string.Empty, _ => !string.IsNullOrEmpty(SearchText));
         RebuildSpeedGroups();
-        ConnectCommand = Add(token => Session.Manager.ConnectAsync(token), () => !Session.IsConnected);
-        DisconnectCommand = Add(token => Session.Manager.DisconnectAsync(token), () => Session.IsConnected);
-        RefreshCommand = new AsyncRelayCommand(_ => { LoadConfiguration(); LoadSpeedParameters(); return Session.RefreshAsync(Permission); }, _ => Session.NormalAvailable(Permission), ex => Session.SetStatus("Motion_Failed"));
-        _commands.Add(RefreshCommand);
-        EnableCommand = Add(token => Session.Manager.EnableAxisAsync(SelectedAxis!.AxisId, true, token), () => CanAxis && !Session.Snapshot.EmergencyStopActive);
-        DisableCommand = Add(token => Session.Manager.EnableAxisAsync(SelectedAxis!.AxisId, false, token), () => CanAxis);
-        HomeCommand = Add(token => Session.Manager.HomeAsync(SelectedAxis!.AxisId, token), () => CanMove);
-        MoveAbsoluteCommand = Add(token => MoveAsync(false, token), () => CanMove);
-        MoveRelativeCommand = Add(token => MoveAsync(true, token), () => CanMove);
-        StopCommand = Add(token => Session.Manager.StopAsync(SelectedAxis!.AxisId, token), () => Session.IsConnected && SelectedConfiguredAxis is { IsMapped: true } && SelectedAxis is not null, true);
-        EmergencyStopCommand = Add(token => Session.Manager.EmergencyStopAsync(token), () => Session.IsConnected, true);
+        ConnectCommand = Add("Motion_Connect", token => Session.Manager.ConnectAsync(token), () => !Session.IsConnected, axisOperation: false);
+        DisconnectCommand = Add("Motion_Disconnect", token => Session.Manager.DisconnectAsync(token), () => Session.IsConnected, axisOperation: false);
+        RefreshCommand = Add("Motion_Refresh", async token =>
+        {
+            LoadConfiguration(); LoadSpeedParameters();
+            await Session.Manager.RefreshRuntimeDataAsync(token);
+            return MotionOperationResult.Ok("Refreshed");
+        }, () => Session.NormalAvailable(Permission), axisOperation: false);
+        EnableCommand = Add("Motion_Enable", token => Session.Manager.EnableAxisAsync(SelectedAxis!.AxisId, true, token), () => CanAxis && !Session.Snapshot.EmergencyStopActive);
+        DisableCommand = Add("Motion_Disable", token => Session.Manager.EnableAxisAsync(SelectedAxis!.AxisId, false, token), () => CanAxis);
+        HomeCommand = Add("Motion_Home", token => Session.Manager.HomeAsync(SelectedAxis!.AxisId, token), () => CanMove);
+        MoveAbsoluteCommand = Add("Motion_Absolute", token => MoveAsync(false, token), () => CanMove,
+            () => $"{LanguageManager.GetString("Motion_Target")}={TargetPosition}; {LanguageManager.GetString("Motion_Velocity")}={Velocity}");
+        MoveRelativeCommand = Add("Motion_Relative", token => MoveAsync(true, token), () => CanMove,
+            () => $"{LanguageManager.GetString("Motion_Distance")}={RelativeDistance}; {LanguageManager.GetString("Motion_Velocity")}={Velocity}");
+        MoveVelocityPositiveCommand = Add("Motion_VelocityPositive", token => MoveVelocityAsync(false, token), () => CanMove, () => Velocity);
+        MoveVelocityNegativeCommand = Add("Motion_VelocityNegative", token => MoveVelocityAsync(true, token), () => CanMove, () => Velocity);
+        StopCommand = Add("Motion_Stop", token => Session.Manager.StopAsync(SelectedAxis!.AxisId, token), () => Session.IsConnected && SelectedConfiguredAxis is { IsMapped: true } && SelectedAxis is not null, interrupt: true);
+        EmergencyStopCommand = Add("Motion_Emergency", token => Session.Manager.EmergencyStopAsync(token), () => Session.IsConnected, interrupt: true, axisOperation: false);
         Session.PropertyChanged += OnSessionChanged;
         LanguageManager.LanguageChanged += OnLanguageChanged;
         LoadConfiguration();
@@ -153,11 +180,75 @@ public sealed class AxisControlViewModel : ObservableObject, IDisposable
         }
         RebuildGroups(); RebuildConfiguredAxes();
     }
-    private AsyncRelayCommand Add(Func<CancellationToken, Task<MotionOperationResult>> execute, Func<bool> available, bool interrupt = false)
+    private AsyncRelayCommand Add(string operationKey, Func<CancellationToken, Task<MotionOperationResult>> execute,
+        Func<bool> available, Func<string>? inputs = null, bool interrupt = false, bool axisOperation = true)
     {
-        var command = Session.CreateCommand(Permission, execute, available, interrupt);
+        var command = Session.CreateCommand(Permission, token => RecordOperationAsync(operationKey, execute, inputs, axisOperation, token), available, interrupt);
         _commands.Add(command);
         return command;
+    }
+    private async Task<MotionOperationResult> RecordOperationAsync(string key, Func<CancellationToken, Task<MotionOperationResult>> execute,
+        Func<string>? inputs, bool axisOperation, CancellationToken token)
+    {
+        // 保存请求时的轴与编号，切换选择或停止指令插入后，返回日志仍归属原操作。
+        var number = ++_operationSequence;
+        var axis = axisOperation ? SelectedAxis!.AxisId : "-";
+        var operation = LanguageManager.GetString(key);
+        AppendLog(number, axis, operation, "Motion_LogRequest", inputs?.Invoke() ?? string.Empty);
+        try
+        {
+            var result = await execute(token);
+            AppendLog(number, axis, operation, result.Success ? "Motion_LogSuccess" : "Motion_LogRejected", result.Message);
+            return result;
+        }
+        catch (OperationCanceledException)
+        {
+            AppendLog(number, axis, operation, "Motion_LogCancelled", LanguageManager.GetString("Motion_Cancelled"));
+            throw;
+        }
+        catch (Exception error)
+        {
+            // 当前窗口保留原始失败原因，再交回会话统一处理状态失效与系统日志。
+            AppendLog(number, axis, operation, "Motion_LogException", error.Message);
+            throw;
+        }
+    }
+    private void AppendLog(long number, string axis, string operation, string stage, string message)
+    {
+        _operationLogs.Add($"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [#{number}] [{axis}] {operation} · {LanguageManager.GetString(stage)} {message}");
+        NotifyLogsChanged();
+    }
+    private void NotifyLogsChanged()
+    {
+        OnPropertyChanged(nameof(LogText));
+        ClearLogsCommand.RaiseCanExecuteChanged(); ExportLogsCommand.RaiseCanExecuteChanged();
+    }
+    private async Task ExportLogsAsync(object? parameter)
+    {
+        var path = parameter as string;
+        if (path is null)
+        {
+            var dialog = new Microsoft.Win32.SaveFileDialog
+            {
+                Title = LanguageManager.GetString("Motion_LogExport"), Filter = "Text (*.txt)|*.txt",
+                FileName = $"AxisLog_{DateTime.Now:yyyyMMdd_HHmmss}.txt", DefaultExt = ".txt", AddExtension = true
+            };
+            if (dialog.ShowDialog() != true) return;
+            path = dialog.FileName;
+        }
+        // 仅导出选择路径后此刻窗口中的快照；不读取系统历史日志，也不混入随后返回的记录。
+        var visible = _operationLogs.ToArray();
+        await File.WriteAllLinesAsync(path, visible, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        LogFeedback = LanguageManager.GetString("Motion_LogExported") + path;
+    }
+    private Task<MotionOperationResult> MoveVelocityAsync(bool negative, CancellationToken token)
+    {
+        if (!decimal.TryParse(Velocity, NumberStyles.Number, CultureInfo.CurrentCulture, out var velocity) || velocity <= 0)
+        {
+            Session.SetStatus("Motion_InvalidNumbers");
+            return Task.FromResult(MotionOperationResult.Failed("Invalid numbers"));
+        }
+        return Session.Manager.MoveVelocityAsync(SelectedAxis!.AxisId, negative ? -velocity : velocity, token);
     }
     private Task<MotionOperationResult> MoveAsync(bool relative, CancellationToken token)
     {
@@ -294,7 +385,11 @@ public sealed class AxisControlViewModel : ObservableObject, IDisposable
     {
         RebuildGroups(); RebuildSpeedGroups(); RebuildConfiguredAxes(); LoadSpeedParameters();
     }
-    public void RefreshAccess() { foreach (var command in _commands) command.RaiseCanExecuteChanged(); }
+    public void RefreshAccess()
+    {
+        foreach (var command in _commands) command.RaiseCanExecuteChanged();
+        ClearLogsCommand.RaiseCanExecuteChanged(); ExportLogsCommand.RaiseCanExecuteChanged();
+    }
     public void Dispose()
     {
         Session.PropertyChanged -= OnSessionChanged;

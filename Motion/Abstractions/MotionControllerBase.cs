@@ -64,6 +64,15 @@ public abstract class MotionControllerBase : IMotionController
     }
     protected abstract Task<MotionOperationResult> MoveRelativeCoreAsync(string axisId, decimal distance, decimal velocity, CancellationToken cancellationToken);
 
+    /// <summary>速度运动沿用连接、急停、取消和资源生命周期检查；速度符号表示方向。</summary>
+    public Task<MotionOperationResult> MoveVelocityAsync(string axisId, decimal velocity, CancellationToken cancellationToken = default)
+        => AxisOperation(axisId, () => velocity == 0
+            ? Task.FromResult(MotionOperationResult.Failed("速度运动速度不能为零", axisId))
+            : MoveVelocityCoreAsync(axisId, velocity, cancellationToken), cancellationToken, true);
+
+    protected virtual Task<MotionOperationResult> MoveVelocityCoreAsync(string axisId, decimal velocity, CancellationToken cancellationToken)
+        => Task.FromResult(MotionOperationResult.Failed("控制器不支持速度运动", axisId));
+
     public Task<MotionOperationResult> StopAsync(string axisId, CancellationToken cancellationToken = default)
     {
         return AxisOperation(axisId, () => StopCoreAsync(axisId, cancellationToken), cancellationToken, false);

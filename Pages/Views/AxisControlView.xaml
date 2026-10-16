@@ -8,8 +8,8 @@
             <SolidColorBrush x:Key="AxisCardTextBrush" Color="#25313A" />
             <SolidColorBrush x:Key="AxisCardSelectedBrush" Color="#D32F2F" />
             <Style x:Key="AxisCardItem" TargetType="ListBoxItem">
-                <Setter Property="Width" Value="260" /><Setter Property="Height" Value="190" />
-                <Setter Property="Margin" Value="0,0,10,10" /><Setter Property="Padding" Value="12" />
+                <Setter Property="Height" Value="82" />
+                <Setter Property="Margin" Value="0,0,0,8" /><Setter Property="Padding" Value="12" />
                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                 <Setter Property="Background" Value="{StaticResource AxisCardDisabledBrush}" />
                 <Setter Property="Foreground" Value="{StaticResource AxisCardTextBrush}" />
@@ -34,97 +34,104 @@
                 <Setter Property="ToolTip" Value="{Binding AlarmText}" />
                 <Style.Triggers><DataTrigger Binding="{Binding HasAlarm}" Value="True"><Setter Property="Foreground" Value="{DynamicResource DangerBrush}" /></DataTrigger></Style.Triggers>
             </Style>
+            <DataTemplate x:Key="AxisSignalTemplate">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="10" Height="10" Margin="0,0,6,0" Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1">
+                        <Ellipse.Style><Style TargetType="Ellipse"><Setter Property="Fill" Value="Transparent" /><Style.Triggers><DataTrigger Binding="{Binding}" Value="True"><Setter Property="Fill" Value="{DynamicResource SuccessBrush}" /></DataTrigger><DataTrigger Binding="{Binding}" Value="False"><Setter Property="Fill" Value="{DynamicResource BorderBrush}" /></DataTrigger></Style.Triggers></Style></Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="{DynamicResource Motion_IoUnknown}" /><Style.Triggers><DataTrigger Binding="{Binding}" Value="True"><Setter Property="Text" Value="{DynamicResource Motion_On}" /></DataTrigger><DataTrigger Binding="{Binding}" Value="False"><Setter Property="Text" Value="{DynamicResource Motion_Off}" /></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                </StackPanel>
+            </DataTemplate>
+            <Style x:Key="AxisStatusTile" TargetType="StackPanel"><Setter Property="Width" Value="108" /><Setter Property="Margin" Value="0,0,8,8" /></Style>
         </ResourceDictionary>
     </UserControl.Resources>
     <Grid Margin="12">
-        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-        <Border Style="{StaticResource MotionPanel}" Margin="0,0,0,12">
-            <StackPanel>
-                <WrapPanel>
-                    <Label Content="{DynamicResource Motion_IoGroupSelection}" Target="{Binding ElementName=AxisGroupSelector}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Padding="0,0,8,0" />
-                    <ComboBox x:Name="AxisGroupSelector" Width="160" Height="34" Margin="0,0,16,8" Style="{DynamicResource IndustrialComboBoxStyle}" ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}" AutomationProperties.Name="{DynamicResource Motion_IoGroupSelection}">
-                        <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate></ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <Label Content="{DynamicResource Motion_AxisSelect}" Target="{Binding ElementName=AxisSelector}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Padding="0,0,8,0" />
-                    <ComboBox x:Name="AxisSelector" Width="210" Height="34" Margin="0,0,16,8" Style="{DynamicResource IndustrialComboBoxStyle}" ItemsSource="{Binding ConfiguredAxes}" SelectedItem="{Binding SelectedConfiguredAxis}" AutomationProperties.Name="{DynamicResource Motion_AxisSelect}">
-                        <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding AxisName}" /></DataTemplate></ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <Label Content="{DynamicResource Motion_IoSearch}" Target="{Binding ElementName=AxisSearchBox}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Padding="0,0,8,0" />
-                    <TextBox x:Name="AxisSearchBox" Width="200" Height="34" Margin="0,0,8,8" Style="{StaticResource ParameterEditorStyle}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{DynamicResource Motion_AxisSearchHint}" ToolTip="{DynamicResource Motion_AxisSearchHint}" />
-                    <Button Content="{DynamicResource Motion_IoClearSearch}" Command="{Binding ClearSearchCommand}" Margin="0,0,0,8" />
-                </WrapPanel>
-                <TextBlock Text="{Binding FilterSummary}" Foreground="{DynamicResource TextSecondaryBrush}" />
-                <TextBlock Text="{DynamicResource Motion_AxisSearchHint}" FontSize="11" Margin="0,4,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
-            </StackPanel>
-        </Border>
-        <Grid Grid.Row="1">
-            <Grid.RowDefinitions><RowDefinition Height="2*" /><RowDefinition Height="Auto" /><RowDefinition Height="3*" /></Grid.RowDefinitions>
-            <Grid>
-                <ListBox x:Name="AxisCards" ItemsSource="{Binding ConfiguredAxes}" SelectedItem="{Binding SelectedConfiguredAxis}" ItemContainerStyle="{StaticResource AxisCardItem}" SelectionMode="Single" Padding="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.CanContentScroll="False" AutomationProperties.Name="{DynamicResource Motion_AxisOverview}">
-                    <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <DataTemplate.Resources>
-                                <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource AxisCardTextBrush}" /><Setter Property="TextWrapping" Value="NoWrap" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
-                            </DataTemplate.Resources>
-                            <Grid>
-                                <Grid.RowDefinitions><RowDefinition Height="40" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                                <Grid.ToolTip><StackPanel><TextBlock Text="{Binding Description}" /><TextBlock Text="{Binding Group}" /><TextBlock Text="{Binding Type}" /></StackPanel></Grid.ToolTip>
-                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="42" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                    <StackPanel><TextBlock Text="{DynamicResource Motion_AxisNo}" FontSize="10" /><TextBlock x:Name="AxisNumberText" Text="{Binding AxisNo}" FontSize="16" FontWeight="SemiBold" /></StackPanel>
-                                    <TextBlock x:Name="AxisNameText" Grid.Column="1" Text="{Binding AxisName}" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold" MaxHeight="40" ToolTip="{Binding AxisName}" />
-                                </Grid>
-                                <StackPanel Grid.Row="1" Margin="0,6,0,6"><TextBlock Text="{DynamicResource Motion_Position}" FontSize="10" /><TextBlock Text="{Binding PositionText}" FontSize="22" FontWeight="SemiBold" ToolTip="{Binding PositionText}" /></StackPanel>
-                                <UniformGrid Grid.Row="2" Columns="3" Margin="0,0,0,6">
-                                    <StackPanel><TextBlock Text="{DynamicResource Motion_Enabled}" FontSize="10" /><TextBlock Text="{Binding EnabledText}" FontSize="11" ToolTip="{Binding EnabledText}" /></StackPanel>
-                                    <StackPanel><TextBlock Text="{DynamicResource Motion_Homed}" FontSize="10" /><TextBlock Text="{Binding HomedText}" FontSize="11" ToolTip="{Binding HomedText}" /></StackPanel>
-                                    <StackPanel><TextBlock Text="{DynamicResource Motion_Moving}" FontSize="10" /><TextBlock Text="{Binding MovingText}" FontSize="11" ToolTip="{Binding MovingText}" /></StackPanel>
-                                </UniformGrid>
-                                <TextBlock Grid.Row="3" Text="{Binding AlarmText}" FontSize="11" ToolTip="{Binding AlarmText}" />
-                            </Grid>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-                <TextBlock Text="{DynamicResource Motion_AxisNoMatches}" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
-                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding HasAxes}" Value="False"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                </TextBlock>
-            </Grid>
-            <Border Grid.Row="1" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2,0,0,0" Padding="10,0" Margin="0,10">
-                <StackPanel Orientation="Horizontal"><TextBlock Text="{DynamicResource Motion_AxisSelectHint}" Margin="0,0,8,0" /><TextBlock Text="{Binding SelectedConfiguredAxis.AxisName}" FontWeight="SemiBold" FontSize="16" /></StackPanel>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="300" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+        <Grid x:Name="AxisNavigation">
+            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="2*" MinHeight="100" /><RowDefinition Height="3*" MinHeight="160" /></Grid.RowDefinitions>
+            <Border Style="{StaticResource MotionPanel}" Margin="0,0,0,12">
+                <StackPanel>
+                    <Label Content="{DynamicResource Motion_IoGroupSelection}" Target="{Binding ElementName=AxisGroupSelector}" Foreground="{DynamicResource TextPrimaryBrush}" Padding="0,0,0,6" />
+                    <ComboBox x:Name="AxisGroupSelector" Height="34" Style="{DynamicResource IndustrialComboBoxStyle}" ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}" AutomationProperties.Name="{DynamicResource Motion_IoGroupSelection}"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+                    <Label Content="{DynamicResource Motion_IoSearch}" Target="{Binding ElementName=AxisSearchBox}" Foreground="{DynamicResource TextPrimaryBrush}" Padding="0,8,0,4" />
+                    <DockPanel><Button DockPanel.Dock="Right" Content="{DynamicResource Motion_IoClearSearch}" Command="{Binding ClearSearchCommand}" Margin="6,0,0,0" /><TextBox x:Name="AxisSearchBox" Height="34" Style="{StaticResource ParameterEditorStyle}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{DynamicResource Motion_AxisSearchHint}" ToolTip="{DynamicResource Motion_AxisSearchHint}" /></DockPanel>
+                    <TextBlock Text="{Binding FilterSummary}" FontSize="11" Margin="0,6,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                </StackPanel>
             </Border>
-            <Grid Grid.Row="2">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                <Border Style="{StaticResource MotionPanel}">
-                    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                        <ComboBox x:Name="AxisSpeedGroupSelector" ItemsSource="{Binding SpeedGroups}" SelectedItem="{Binding SelectedSpeedGroup}" Style="{DynamicResource IndustrialComboBoxStyle}" Height="34" Margin="0,0,0,8" AutomationProperties.Name="{DynamicResource Motion_AxisSpeedParameters}">
-                            <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate></ComboBox.ItemTemplate>
-                        </ComboBox>
-                        <DataGrid x:Name="AxisSpeedGrid" Grid.Row="1" Style="{StaticResource MotionConfigTable}" ItemsSource="{Binding VisibleSpeedParameters}" AutomationProperties.Name="{DynamicResource Motion_AxisSpeedParameters}">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Binding="{Binding Title}" Width="2*" MinWidth="180" ElementStyle="{StaticResource MotionConfigCellText}"><DataGridTextColumn.Header><TextBlock Text="{DynamicResource Motion_SpeedParameter}" /></DataGridTextColumn.Header></DataGridTextColumn>
-                                <DataGridTextColumn Binding="{Binding ValueText}" Width="*" MinWidth="90" ElementStyle="{StaticResource MotionConfigCellText}"><DataGridTextColumn.Header><TextBlock Text="{DynamicResource Motion_SpeedValue}" /></DataGridTextColumn.Header></DataGridTextColumn>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                        <TextBlock Grid.Row="2" Text="{Binding SpeedConfigurationMessage}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap" />
-                    </Grid>
-                </Border>
-                <Border Grid.Column="2" Style="{StaticResource MotionPanel}">
-                    <Grid><Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                            <StackPanel>
-                                <WrapPanel Margin="0,0,0,8"><TextBlock Text="{DynamicResource Motion_Enabled}" Margin="0,0,6,0" /><TextBlock Text="{Binding SelectedConfiguredAxis.EnabledText}" Margin="0,0,14,0" /><TextBlock Text="{DynamicResource Motion_Homed}" Margin="0,0,6,0" /><TextBlock Text="{Binding SelectedConfiguredAxis.HomedText}" Margin="0,0,14,0" /><TextBlock Text="{DynamicResource Motion_Moving}" Margin="0,0,6,0" /><TextBlock Text="{Binding SelectedConfiguredAxis.MovingText}" /></WrapPanel>
-                                <TextBlock DataContext="{Binding SelectedConfiguredAxis}" Text="{Binding AlarmText}" Style="{StaticResource AxisAlarmText}" Margin="0,0,0,8" />
-                                <Label Content="{DynamicResource Motion_Target}" Foreground="{DynamicResource TextSecondaryBrush}" Target="{Binding ElementName=TargetPositionEditor}" Padding="0" /><TextBox x:Name="TargetPositionEditor" Style="{StaticResource ParameterEditorStyle}" Text="{Binding TargetPosition, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{DynamicResource Motion_Target}" Margin="0,4,0,8" />
-                                <Label Content="{DynamicResource Motion_Distance}" Foreground="{DynamicResource TextSecondaryBrush}" Target="{Binding ElementName=RelativeDistanceEditor}" Padding="0" /><TextBox x:Name="RelativeDistanceEditor" Style="{StaticResource ParameterEditorStyle}" Text="{Binding RelativeDistance, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{DynamicResource Motion_Distance}" Margin="0,4,0,8" />
-                                <Label Content="{DynamicResource Motion_Velocity}" Foreground="{DynamicResource TextSecondaryBrush}" Target="{Binding ElementName=VelocityEditor}" Padding="0" /><TextBox x:Name="VelocityEditor" Style="{StaticResource ParameterEditorStyle}" Text="{Binding Velocity, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{DynamicResource Motion_Velocity}" Margin="0,4,0,8" />
-                                <TextBlock Text="{DynamicResource Motion_AxisSpeedReadOnlyHint}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </ScrollViewer>
-                        <WrapPanel Grid.Row="1" Margin="0,8,0,0"><Button Content="{DynamicResource Motion_Enable}" Command="{Binding EnableCommand}" /><Button Content="{DynamicResource Motion_Disable}" Command="{Binding DisableCommand}" /><Button Content="{DynamicResource Motion_Home}" Command="{Binding HomeCommand}" /><Button Content="{DynamicResource Motion_Absolute}" Command="{Binding MoveAbsoluteCommand}" /><Button Content="{DynamicResource Motion_Relative}" Command="{Binding MoveRelativeCommand}" /><Button Content="{DynamicResource Motion_Stop}" Command="{Binding StopCommand}" /></WrapPanel>
-                    </Grid>
-                </Border>
-            </Grid>
+            <Border Grid.Row="1" Style="{StaticResource MotionPanel}" Margin="0,0,0,12" Padding="10">
+                <Grid><Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                    <TextBlock Text="{DynamicResource Motion_AxisSelect}" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <ListBox x:Name="AxisCards" Grid.Row="1" ItemsSource="{Binding ConfiguredAxes}" SelectedItem="{Binding SelectedConfiguredAxis}" ItemContainerStyle="{StaticResource AxisCardItem}" SelectionMode="Single" HorizontalContentAlignment="Stretch" Padding="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{DynamicResource Motion_AxisSelect}">
+                        <ListBox.ItemTemplate><DataTemplate>
+                            <DataTemplate.Resources><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource AxisCardTextBrush}" /><Setter Property="TextWrapping" Value="NoWrap" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style></DataTemplate.Resources>
+                            <Grid><Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                <Grid.ToolTip><StackPanel><TextBlock Text="{Binding AxisName}" /><TextBlock Text="{Binding Description}" /><TextBlock Text="{Binding Group}" /><TextBlock Text="{Binding Type}" /><TextBlock Text="{Binding AlarmText}" /></StackPanel></Grid.ToolTip>
+                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="36" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><TextBlock x:Name="AxisNumberText" Text="{Binding AxisNo}" FontSize="14" FontWeight="SemiBold" /><TextBlock x:Name="AxisNameText" Grid.Column="1" Text="{Binding AxisName}" FontSize="14" FontWeight="SemiBold" /></Grid>
+                                <TextBlock Grid.Row="1" Text="{Binding PositionText}" FontSize="18" Margin="0,5,0,0" />
+                            </Grid>
+                        </DataTemplate></ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Grid.Row="1" Text="{DynamicResource Motion_AxisNoMatches}" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding HasAxes}" Value="False"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </Border>
+            <Border Grid.Row="2" Style="{StaticResource MotionPanel}" Padding="10">
+                <Grid><Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                    <TextBlock Text="{DynamicResource Motion_AxisSpeedParameters}" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <ComboBox x:Name="AxisSpeedGroupSelector" Grid.Row="1" ItemsSource="{Binding SpeedGroups}" SelectedItem="{Binding SelectedSpeedGroup}" Style="{DynamicResource IndustrialComboBoxStyle}" Height="34" Margin="0,0,0,8" AutomationProperties.Name="{DynamicResource Motion_AxisSpeedParameters}"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+                    <DataGrid x:Name="AxisSpeedGrid" Grid.Row="2" Style="{StaticResource MotionConfigTable}" ItemsSource="{Binding VisibleSpeedParameters}" AutomationProperties.Name="{DynamicResource Motion_AxisSpeedParameters}"><DataGrid.Columns>
+                        <DataGridTextColumn Binding="{Binding Title}" Width="2*" MinWidth="160" ElementStyle="{StaticResource MotionConfigCellText}"><DataGridTextColumn.Header><TextBlock Text="{DynamicResource Motion_SpeedParameter}" /></DataGridTextColumn.Header></DataGridTextColumn>
+                        <DataGridTextColumn Binding="{Binding ValueText}" Width="*" MinWidth="80" ElementStyle="{StaticResource MotionConfigCellText}"><DataGridTextColumn.Header><TextBlock Text="{DynamicResource Motion_SpeedValue}" /></DataGridTextColumn.Header></DataGridTextColumn>
+                    </DataGrid.Columns></DataGrid>
+                    <TextBlock Grid.Row="3" Text="{Binding SpeedConfigurationMessage}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap" />
+                </Grid>
+            </Border>
         </Grid>
-        <StackPanel Grid.Row="2" Margin="0,10,0,0"><TextBlock Text="{Binding ConfigurationMessage}" Foreground="{DynamicResource DangerBrush}" /><TextBlock Text="{Binding Session.StatusMessage}" MinHeight="26" AutomationProperties.LiveSetting="Polite" /></StackPanel>
+        <Grid x:Name="AxisWorkspace" Grid.Column="2">
+            <Grid.RowDefinitions><RowDefinition Height="1.35*" MinHeight="140" /><RowDefinition Height="1.6*" MinHeight="160" /><RowDefinition Height="1.3*" MinHeight="110" /></Grid.RowDefinitions>
+            <Border Style="{StaticResource MotionPanel}" Margin="0,0,0,12">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <WrapPanel><TextBlock Text="{DynamicResource Motion_AxisSelectHint}" Margin="0,0,8,0" /><TextBlock Text="{Binding SelectedConfiguredAxis.AxisName}" FontWeight="SemiBold" FontSize="16" /></WrapPanel>
+                        <TextBlock Text="{DynamicResource Motion_Position}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,8,0,0" /><TextBlock x:Name="SelectedAxisPosition" Text="{Binding SelectedConfiguredAxis.PositionText}" FontSize="30" FontWeight="SemiBold" Margin="0,0,0,12" />
+                        <WrapPanel>
+                            <StackPanel Style="{StaticResource AxisStatusTile}"><TextBlock Text="{DynamicResource Motion_Enabled}" FontSize="11" /><ContentControl Content="{Binding SelectedConfiguredAxis.IsEnabled}" ContentTemplate="{StaticResource AxisSignalTemplate}" /></StackPanel>
+                            <StackPanel Style="{StaticResource AxisStatusTile}"><TextBlock Text="{DynamicResource Motion_PositiveLimit}" FontSize="11" /><ContentControl x:Name="PositiveLimitStatus" Content="{Binding SelectedConfiguredAxis.PositiveLimit}" ContentTemplate="{StaticResource AxisSignalTemplate}" /></StackPanel>
+                            <StackPanel Style="{StaticResource AxisStatusTile}"><TextBlock Text="{DynamicResource Motion_NegativeLimit}" FontSize="11" /><ContentControl Content="{Binding SelectedConfiguredAxis.NegativeLimit}" ContentTemplate="{StaticResource AxisSignalTemplate}" /></StackPanel>
+                            <StackPanel Style="{StaticResource AxisStatusTile}"><TextBlock Text="{DynamicResource Motion_OriginSignal}" FontSize="11" /><ContentControl x:Name="OriginStatus" Content="{Binding SelectedConfiguredAxis.OriginSignal}" ContentTemplate="{StaticResource AxisSignalTemplate}" /></StackPanel>
+                            <StackPanel Style="{StaticResource AxisStatusTile}"><TextBlock Text="{DynamicResource Motion_Homed}" FontSize="11" /><ContentControl Content="{Binding SelectedConfiguredAxis.IsHomed}" ContentTemplate="{StaticResource AxisSignalTemplate}" /></StackPanel>
+                            <StackPanel Style="{StaticResource AxisStatusTile}"><TextBlock Text="{DynamicResource Motion_Moving}" FontSize="11" /><ContentControl Content="{Binding SelectedConfiguredAxis.IsMoving}" ContentTemplate="{StaticResource AxisSignalTemplate}" /></StackPanel>
+                        </WrapPanel>
+                        <WrapPanel><TextBlock Text="{DynamicResource Motion_Alarm}" Margin="0,0,8,0" /><TextBlock DataContext="{Binding SelectedConfiguredAxis}" Text="{Binding AlarmText}" Style="{StaticResource AxisAlarmText}" /></WrapPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+            <Border Grid.Row="1" Style="{StaticResource MotionPanel}" Margin="0,0,0,12">
+                <Grid><Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                    <WrapPanel><TextBlock Text="{DynamicResource Motion_AxisOperations}" FontWeight="SemiBold" Margin="0,7,16,8" /><Button Content="{DynamicResource Motion_Enable}" Command="{Binding EnableCommand}" /><Button Content="{DynamicResource Motion_Disable}" Command="{Binding DisableCommand}" /><Button Content="{DynamicResource Motion_Stop}" Command="{Binding StopCommand}" /></WrapPanel>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <WrapPanel Margin="0,0,0,8"><Label Content="{DynamicResource Motion_Velocity}" Target="{Binding ElementName=VelocityEditor}" Foreground="{DynamicResource TextSecondaryBrush}" Padding="0,7,12,0" /><TextBox x:Name="VelocityEditor" Width="140" Style="{StaticResource ParameterEditorStyle}" Text="{Binding Velocity, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{DynamicResource Motion_Velocity}" /></WrapPanel>
+                            <WrapPanel>
+                                <StackPanel Width="256" Margin="0,0,12,8"><Label Content="{DynamicResource Motion_Distance}" Target="{Binding ElementName=RelativeDistanceEditor}" Foreground="{DynamicResource TextSecondaryBrush}" Padding="0" /><DockPanel Margin="0,4,0,0"><Button DockPanel.Dock="Right" Content="{DynamicResource Motion_Relative}" Command="{Binding MoveRelativeCommand}" Margin="8,0,0,0" /><TextBox x:Name="RelativeDistanceEditor" Style="{StaticResource ParameterEditorStyle}" Text="{Binding RelativeDistance, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{DynamicResource Motion_Distance}" /></DockPanel></StackPanel>
+                                <StackPanel Width="256" Margin="0,0,0,8"><Label Content="{DynamicResource Motion_Target}" Target="{Binding ElementName=TargetPositionEditor}" Foreground="{DynamicResource TextSecondaryBrush}" Padding="0" /><DockPanel Margin="0,4,0,0"><Button DockPanel.Dock="Right" Content="{DynamicResource Motion_Absolute}" Command="{Binding MoveAbsoluteCommand}" Margin="8,0,0,0" /><TextBox x:Name="TargetPositionEditor" Style="{StaticResource ParameterEditorStyle}" Text="{Binding TargetPosition, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{DynamicResource Motion_Target}" /></DockPanel></StackPanel>
+                            </WrapPanel>
+                            <TextBlock Text="{DynamicResource Motion_AxisSpeedReadOnlyHint}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ScrollViewer>
+                    <WrapPanel Grid.Row="2" Margin="0,6,0,0"><Button Content="{DynamicResource Motion_VelocityPositive}" Command="{Binding MoveVelocityPositiveCommand}" /><Button Content="{DynamicResource Motion_VelocityNegative}" Command="{Binding MoveVelocityNegativeCommand}" /><Button Content="{DynamicResource Motion_Home}" Command="{Binding HomeCommand}" /></WrapPanel>
+                </Grid>
+            </Border>
+            <Border Grid.Row="2" Style="{StaticResource MotionPanel}" Padding="10">
+                <Grid><Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                    <WrapPanel><TextBlock Text="{DynamicResource Motion_WindowLog}" FontWeight="SemiBold" Margin="0,7,12,8" /><Button Content="{DynamicResource Motion_LogClear}" Command="{Binding ClearLogsCommand}" /><Button Content="{DynamicResource Motion_LogExport}" Command="{Binding ExportLogsCommand}" ToolTip="{DynamicResource Motion_LogScopeHint}" /></WrapPanel>
+                    <TextBox x:Name="AxisLogDisplay" Grid.Row="1" Style="{StaticResource ParameterEditorStyle}" Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" FontFamily="Consolas" FontSize="11" TextChanged="AxisLogDisplay_OnTextChanged" AutomationProperties.Name="{DynamicResource Motion_WindowLog}" />
+                    <TextBlock Grid.Row="2" Text="{Binding LogFeedback}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                </Grid>
+            </Border>
+        </Grid>
+        <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,8,0,0"><TextBlock Text="{Binding ConfigurationMessage}" Foreground="{DynamicResource DangerBrush}" /><TextBlock Text="{Binding Session.StatusMessage}" MinHeight="22" AutomationProperties.LiveSetting="Polite" /></StackPanel>
     </Grid>
 </UserControl>
