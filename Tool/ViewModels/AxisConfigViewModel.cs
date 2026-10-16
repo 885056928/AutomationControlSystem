@@ -140,7 +140,7 @@ public sealed class AxisConfigViewModel : ObservableObject
         var query = SearchText.Trim();
         if (query.Length == 0) return true;
         var point = (AxisConfiguration)item;
-        return new[] { point.AxisNo.ToString(CultureInfo.InvariantCulture), point.AxisName, point.Description, point.Group, point.Type }
+        return new[] { point.AxisNo.ToString(CultureInfo.InvariantCulture), point.AxisName, point.Description, point.Group, point.Type, point.ControllerId }
             .Any(value => value?.Contains(query, StringComparison.OrdinalIgnoreCase) == true);
     }
 
@@ -202,6 +202,6 @@ public sealed class AxisConfigViewModel : ObservableObject
     }
     private void RefreshCommands() { foreach (var command in _commands) command.RaiseCanExecuteChanged(); }
     private static AxisConfiguration Clone(AxisConfiguration p) => new()
-    { AxisNo = p.AxisNo, AxisName = p.AxisName, Description = p.Description, Group = p.Group, Type = p.Type };
+    { ControllerId = p.ControllerId, AxisNo = p.AxisNo, AxisName = p.AxisName, Description = p.Description, Group = p.Group, Type = p.Type };
     #endregion
 }

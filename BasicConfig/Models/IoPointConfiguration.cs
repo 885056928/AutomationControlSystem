@@ -5,6 +5,10 @@ namespace BasicConfig.Models;
 /// <summary>IO 点位的本地配置；输入和输出使用同一模型，由配置文件区分。</summary>
 public sealed class IoPointConfiguration
 {
+    /// <summary>所属控制器的逻辑标识；空字符串表示未指定，仅作配置保存，不自动选择或连接控制器。</summary>
+    [JsonPropertyName("ControllerId")]
+    public string ControllerId { get; set; } = string.Empty;
+
     /// <summary>点位编号，例如 I0000.00 或 Q0000.00，保留原始地址格式。</summary>
     [JsonPropertyName("ID")]
     public string Id { get; set; } = string.Empty;

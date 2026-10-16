@@ -5,6 +5,10 @@ namespace BasicConfig.Models;
 /// <summary>轴的本地参数配置，轴类型保留字符串以支持不同控制卡的类型名称。</summary>
 public sealed class AxisConfiguration
 {
+    /// <summary>所属控制器的逻辑标识；空字符串表示未指定，仅作配置保存，不自动选择或连接控制器。</summary>
+    [JsonPropertyName("ControllerId")]
+    public string ControllerId { get; set; } = string.Empty;
+
     /// <summary>轴编号，例如 0。</summary>
     [JsonPropertyName("AxisNo")]
     public int AxisNo { get; set; }

@@ -21,17 +21,17 @@
 
 ## IO 本地配置
 
-`IoPointConfiguration` 包含 `ID`、`Name`、`Description`、`Group`、`Tube`、`Reverse`、`IsEnable` 七个 JSON 字段。输入文件为 `Config/Machine/InputConfig.json`，输出文件为 `Config/Machine/OutputConfig.json`，均使用点位数组；两个标记使用 JSON 布尔值。`IoConfigService` 提供分别加载/保存方法，复用现有原子 JSON 保存机制。Main 启动时创建缺失文件，已有文件及构建时的现场配置不被默认值覆盖。
+`IoPointConfiguration` 包含 `ControllerId`、`ID`、`Name`、`Description`、`Group`、`Tube`、`Reverse`、`IsEnable` 八个 JSON 字段。输入文件为 `Config/Machine/InputConfig.json`，输出文件为 `Config/Machine/OutputConfig.json`，均使用点位数组；两个标记使用 JSON 布尔值。`IoConfigService` 提供分别加载/保存方法，复用现有原子 JSON 保存机制。Main 启动时创建缺失文件，已有文件及构建时的现场配置不被默认值覆盖。
 
 按本次用户指定归属，`I0000.00 / DI_StartButton` 示例位于输出文件，`Q0000.00 / DO_StartButtonLight` 示例位于输入文件；配置方向由文件区分。源文件位于 `Main/Config/Machine`。
 
 ## 轴本地配置
 
-`AxisConfiguration` 包含 `AxisNo`（整数）、`AxisName`、`Description`、`Group`、`Type` 五个 JSON 字段，配置列表保存在程序目录 `Config/Machine/AxisConfig.json`。默认示例为轴 0、X、X方向移动轴、Main、EtelAxis。`AxisConfigService.Load/Save` 复用现有 JSON 持久化机制；Main 启动时仅创建缺失文件，已有或损坏的文件不被默认配置覆盖，构建和发布也不覆盖现场文件。轴类型保留字符串，目前作为参数保存，不自动创建或连接驱动。
+`AxisConfiguration` 包含 `ControllerId`（字符串）、`AxisNo`（整数）、`AxisName`、`Description`、`Group`、`Type` 六个 JSON 字段，配置列表保存在程序目录 `Config/Machine/AxisConfig.json`。默认示例为轴 0、X、X方向移动轴、Main、EtelAxis。`AxisConfigService.Load/Save` 复用现有 JSON 持久化机制；Main 启动时仅创建缺失文件，已有或损坏的文件不被默认配置覆盖，构建和发布也不覆盖现场文件。轴类型保留字符串，目前作为参数保存，不自动创建或连接驱动。
 
 ## 现场轴清单
 
-`Main/Config/Machine/AxisConfig.json` 已导入 XML 中的 35 个现场轴（编号 0–34），替换默认 X 轴示例。`AxisNo`、`AxisName`、`Description`、`Group` 对应 XML 的 BasicInfo 字段，`Type` 取 Axis.Instance 中的类名，均为 `AxisYK_Ethercat`。保留原顺序和原始描述文本，Main Debug 运行目录同步相同数据；Tool 轴配置页点击加载即可查看。当前模型仅保存上述五个字段，附件中的硬件、行程和其他运动参数未导入。
+`Main/Config/Machine/AxisConfig.json` 已导入 XML 中的 35 个现场轴（编号 0–34），替换默认 X 轴示例。`AxisNo`、`AxisName`、`Description`、`Group` 对应 XML 的 BasicInfo 字段，`Type` 取 Axis.Instance 中的类名，均为 `AxisYK_Ethercat`。保留原顺序和原始描述文本，Main Debug 运行目录同步相同数据；Tool 轴配置页点击加载即可查看。当前模型在上述五个字段之外增加 `ControllerId` 控制器标识，附件中的硬件、行程和其他运动参数未导入。
 
 ## 单轴速度配置
 
@@ -108,3 +108,9 @@ AxisSpeedConfigService.Load 的 readOnly 参数供维护页面浏览使用：为
 回原搜索速度为 100、爬行速度为 10、加速度为 10000、变加速度为 1000000；Jog 速度为 100。回原模式、回原偏移、回原后清除坐标标志保持未配置。单位沿用各轴现场标定，本次不进行单位换算或下发设备。
 
 当前 35 个源文件及 Debug 对应速度文件中未配置的速度数值已补齐，已有数值保留。默认值仅用于缺失文件的新建，既有文件的自定义数值或显式 null 不会在每次加载时被覆盖；用户仍可在维护页面清空字段保存为未配置。
+
+## 控制器标识 ControllerId
+
+轴配置 `AxisConfig.json`、输入 IO `InputConfig.json` 和输出 IO `OutputConfig.json` 均增加字符串字段 `ControllerId`，默认空字符串表示未指定控制器。现有 35 个轴、160 个输入点位和 128 个输出点位已补充该字段，Main Debug 对应运行文件同步补充，原参数值保留。旧文件缺少字段时兼容为空字符串，只读加载不改写文件，显式保存时写入 `ControllerId`。
+
+Tool 的轴配置与 IO 配置增加控制器标识列、草稿输入框和搜索匹配。新增、修改、取消、删除其他记录时保持控制器标识完整，不影响未编辑记录。字段目前作为配置标识保存，尚未用于多控制器路由，不改变原有编号唯一性规则。

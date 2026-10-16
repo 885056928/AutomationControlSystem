@@ -27,11 +27,11 @@ public sealed class AxisConfigTests
         // 保留源 XML 的描述文本，包括前导空格，不擅自整理现场参数。
         Assert.Equal(" Angle Correction Pusher", axes[34].Description);
         using var document = JsonDocument.Parse(File.ReadAllText(service.ConfigPath));
-        Assert.All(document.RootElement.EnumerateArray(), axis => Assert.Equal(5, axis.EnumerateObject().Count()));
+        Assert.All(document.RootElement.EnumerateArray(), axis => { Assert.Equal(6, axis.EnumerateObject().Count()); Assert.Equal(string.Empty, axis.GetProperty("ControllerId").GetString()); });
     }
 
     [Fact]
-    public void MissingFile_CreatesExampleAndRoundTripPreservesFiveFields()
+    public void MissingFile_CreatesExampleAndRoundTripPreservesSixFields()
     {
         var directory = Path.Combine(Path.GetTempPath(), "axis-config-" + Guid.NewGuid().ToString("N"));
         try
@@ -54,7 +54,7 @@ public sealed class AxisConfigTests
             Assert.Equal("OtherAxis", reloaded.Type);
             using var document = JsonDocument.Parse(saved);
             var point = document.RootElement[0];
-            Assert.Equal(5, point.EnumerateObject().Count());
+            Assert.Equal(6, point.EnumerateObject().Count());
             Assert.Equal(7, point.GetProperty("AxisNo").GetInt32());
             Assert.Equal("Y", point.GetProperty("AxisName").GetString());
             Assert.Equal("Y方向移动轴", point.GetProperty("Description").GetString());

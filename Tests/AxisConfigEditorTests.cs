@@ -89,7 +89,7 @@ public sealed class AxisConfigEditorTests
     }
 
     [Fact]
-    public async Task Page_RendersFiveColumnsAndMenuRoutesByName()
+    public async Task Page_RendersSixColumnsAndMenuRoutesByName()
     {
         await StaTestRunner.RunAsync(() =>
         {
@@ -112,7 +112,7 @@ public sealed class AxisConfigEditorTests
                         Assert.Equal(vm.ConfigFilePath, pathBox.Text);
                         Assert.Equal("ConfigFilePath", pathBox.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)!.ParentBinding.Path.Path);
                         Assert.Contains(VisualChildren(view).OfType<System.Windows.Controls.Button>(), button => Equals(button.Content, "选择文件"));
-                        Assert.Equal(5, grid.Columns.Count); Assert.Single(grid.Items.Cast<object>());
+                        Assert.Equal(6, grid.Columns.Count); Assert.Single(grid.Items.Cast<object>());
                         var row = (System.Windows.Controls.DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(0);
                         Assert.Equal("X", ((System.Windows.Controls.TextBlock)grid.Columns[1].GetCellContent(row)).Text);
                         var search = (System.Windows.Controls.TextBox)view.FindName("AxisSearchBox");
@@ -130,6 +130,13 @@ public sealed class AxisConfigEditorTests
                         Assert.True(vm.IsEditing);
                         Assert.Equal(0, Assert.Single(new AxisConfigService(directory).Load()).AxisNo);
                         vm.CancelCommand.Execute(null);
+                        vm.EditCommand.Execute(null); view.UpdateLayout();
+                        var controller = (System.Windows.Controls.TextBox)view.FindName("ControllerIdEditor");
+                        controller.Text = "UI_Controller";
+                        controller.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)!.UpdateSource();
+                        Assert.Equal("UI_Controller", vm.Draft!.ControllerId);
+                        vm.SaveCommand.Execute(null);
+                        Assert.Equal("UI_Controller", Assert.Single(new AxisConfigService(directory).Load()).ControllerId);
                     }
                     catch (Exception exception) { error = exception; }
                     finally { window.Close(); }

@@ -24,7 +24,7 @@
                     <Grid IsEnabled="{Binding CanNavigate}">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                         <Label Content="搜索" Target="{Binding ElementName=AxisSearchBox}" Foreground="{DynamicResource ToolTextPrimaryBrush}" VerticalAlignment="Center" Padding="0,0,8,0" />
-                        <TextBox x:Name="AxisSearchBox" Grid.Column="1" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="搜索 轴" ToolTip="按编号、名称、描述、分组或类型搜索" />
+                        <TextBox x:Name="AxisSearchBox" Grid.Column="1" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="搜索 轴" ToolTip="按编号、名称、描述、分组、类型或控制器标识搜索" />
                         <Button Grid.Column="2" Content="清空" Command="{Binding ClearSearchCommand}" Margin="8,0,0,0" />
                     </Grid>
                     <TextBlock Text="{Binding SearchSummary}" Foreground="{DynamicResource ToolTextSecondaryBrush}" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite" />
@@ -37,6 +37,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="轴编号" Binding="{Binding AxisNo}" Width="80" />
                         <DataGridTextColumn Header="轴名称" Binding="{Binding AxisName}" Width="110" />
+                        <DataGridTextColumn Header="控制器标识" Binding="{Binding ControllerId}" Width="120" />
                         <DataGridTextColumn Header="描述" Binding="{Binding Description}" Width="*" />
                         <DataGridTextColumn Header="分组" Binding="{Binding Group}" Width="100" />
                         <DataGridTextColumn Header="轴类型" Binding="{Binding Type}" Width="120" />
@@ -56,6 +57,7 @@
                         <StackPanel IsEnabled="{Binding IsEditing}">
                             <TextBlock Text="轴编号" /><TextBox Text="{Binding AxisNumberText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="轴编号" Margin="0,5,0,12" />
                             <StackPanel DataContext="{Binding Draft}">
+                                <Label Content="控制器标识" Target="{Binding ElementName=ControllerIdEditor}" Foreground="{DynamicResource ToolTextPrimaryBrush}" Padding="0" /><TextBox x:Name="ControllerIdEditor" Text="{Binding ControllerId, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="轴 控制器标识" ToolTip="ControllerId；留空表示未指定" Margin="0,5,0,12" />
                                 <TextBlock Text="轴名称" /><TextBox Text="{Binding AxisName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="轴名称" Margin="0,5,0,12" />
                                 <TextBlock Text="描述" /><TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="轴描述" Margin="0,5,0,12" />
                                 <TextBlock Text="分组" /><TextBox Text="{Binding Group, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="轴分组" Margin="0,5,0,12" />

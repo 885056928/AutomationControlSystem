@@ -27,13 +27,13 @@ BasicConfig 在 `Config/Machine/SystemConfig.json` 的 `parameters` 集合中保
 
 ## IO 本地配置
 
-`IoPointConfiguration` 包含 `ID`、`Name`、`Description`、`Group`、`Tube`、`Reverse`、`IsEnable` 七个 JSON 字段。输入文件为 `Config/Machine/InputConfig.json`，输出文件为 `Config/Machine/OutputConfig.json`，均使用点位数组；两个标记使用 JSON 布尔值。`IoConfigService` 提供分别加载/保存方法，复用现有原子 JSON 保存机制。Main 启动时创建缺失文件，已有文件及构建时的现场配置不被默认值覆盖。
+`IoPointConfiguration` 包含 `ControllerId`、`ID`、`Name`、`Description`、`Group`、`Tube`、`Reverse`、`IsEnable` 八个 JSON 字段。输入文件为 `Config/Machine/InputConfig.json`，输出文件为 `Config/Machine/OutputConfig.json`，均使用点位数组；两个标记使用 JSON 布尔值。`IoConfigService` 提供分别加载/保存方法，复用现有原子 JSON 保存机制。Main 启动时创建缺失文件，已有文件及构建时的现场配置不被默认值覆盖。
 
-`Main/Config/Machine/InputConfig.json` 已导入用户提供的 160 个输入点位（`I0000.00` 至 `I0004.31`），保留编号、名称、描述、分组、线标和预留点位，将反向、启用标记转换为 JSON 布尔值。`Main/Config/Machine/OutputConfig.json` 已导入用户提供的 128 个输出点位（`Q0000.00` 至 `Q0003.31`），同样保留七个字段和预留点位；配置方向由文件区分。开发环境的 Main Debug 运行目录同步了输入、输出数据，Tool 选择对应文件后即可查看。
+`Main/Config/Machine/InputConfig.json` 已导入用户提供的 160 个输入点位（`I0000.00` 至 `I0004.31`），保留编号、名称、描述、分组、线标和预留点位，将反向、启用标记转换为 JSON 布尔值。`Main/Config/Machine/OutputConfig.json` 已导入用户提供的 128 个输出点位（`Q0000.00` 至 `Q0003.31`），同样保留八个字段和预留点位；配置方向由文件区分。开发环境的 Main Debug 运行目录同步了输入、输出数据，Tool 选择对应文件后即可查看。
 
 ## Tool IO 配置维护
 
-Tool 增加名称为“IO配置”、路由为 `IoConfig` 的菜单，启动时仅补齐缺失入口并保留原菜单设置。页面可选择 JSON 配置文件，分别维护 `InputConfig.json` 和 `OutputConfig.json` 的七个字段。支持新增、修改、保存、取消和页内确认删除；编辑不提前写文件，外部文件变化时拒绝过期保存。开发环境默认指向对应 Main 输出目录的 `Config/Machine`，部署后可明确选择目标文件。保存后 Main 下次加载配置时读取更新。
+Tool 增加名称为“IO配置”、路由为 `IoConfig` 的菜单，启动时仅补齐缺失入口并保留原菜单设置。页面可选择 JSON 配置文件，分别维护 `InputConfig.json` 和 `OutputConfig.json` 的八个字段。支持新增、修改、保存、取消和页内确认删除；编辑不提前写文件，外部文件变化时拒绝过期保存。开发环境默认指向对应 Main 输出目录的 `Config/Machine`，部署后可明确选择目标文件。保存后 Main 下次加载配置时读取更新。
 
 IO 点位列表在选中、失去焦点和编辑锁定时保持深色单元格背景，避免系统浅色选中背景导致数据文字看不清。
 
@@ -49,15 +49,15 @@ IO 控制页面改为左右输入/输出表格，每行展示一个配置点位�
 
 ## 轴本地配置
 
-`AxisConfiguration` 包含 `AxisNo`（整数）、`AxisName`、`Description`、`Group`、`Type` 五个 JSON 字段，配置列表保存在程序目录 `Config/Machine/AxisConfig.json`。默认示例为轴 0、X、X方向移动轴、Main、EtelAxis。`AxisConfigService.Load/Save` 复用现有 JSON 持久化机制；Main 启动时仅创建缺失文件，已有或损坏的文件不被默认配置覆盖，构建和发布也不覆盖现场文件。轴类型保留字符串，目前作为参数保存，不自动创建或连接驱动。
+`AxisConfiguration` 包含 `ControllerId`（字符串）、`AxisNo`（整数）、`AxisName`、`Description`、`Group`、`Type` 六个 JSON 字段，配置列表保存在程序目录 `Config/Machine/AxisConfig.json`。默认示例为轴 0、X、X方向移动轴、Main、EtelAxis。`AxisConfigService.Load/Save` 复用现有 JSON 持久化机制；Main 启动时仅创建缺失文件，已有或损坏的文件不被默认配置覆盖，构建和发布也不覆盖现场文件。轴类型保留字符串，目前作为参数保存，不自动创建或连接驱动。
 
 ## Tool 轴配置
 
-Tool 增加“轴配置”菜单（路由 `AxisConfig`），启动时只补齐缺失入口，保留已有标题、顺序和隐藏状态。页面以表格显示 `AxisNo`、`AxisName`、`Description`、`Group`、`Type`，支持搜索、新增、修改、保存、取消和页内确认删除。轴编号必须为非负整数，同文件编号和名称不能重复，名称和类型不能为空；保存仅写入已加载的轴配置文件，编辑及确认期间冻结文件路径和搜索，外部文件变更时拒绝覆盖并保留草稿。开发环境默认读取 Main 对应输出目录 `Config/Machine`，部署后默认程序目录的 `Config/Machine/AxisConfig.json`，可选择其他 JSON 文件。新增菜单重启 Tool 后生效。
+Tool 增加“轴配置”菜单（路由 `AxisConfig`），启动时只补齐缺失入口，保留已有标题、顺序和隐藏状态。页面以表格显示 `AxisNo`、`AxisName`、`ControllerId`、`Description`、`Group`、`Type`，支持搜索、新增、修改、保存、取消和页内确认删除。轴编号必须为非负整数，同文件编号和名称不能重复，名称和类型不能为空；保存仅写入已加载的轴配置文件，编辑及确认期间冻结文件路径和搜索，外部文件变更时拒绝覆盖并保留草稿。开发环境默认读取 Main 对应输出目录 `Config/Machine`，部署后默认程序目录的 `Config/Machine/AxisConfig.json`，可选择其他 JSON 文件。新增菜单重启 Tool 后生效。
 
 ## 现场轴清单
 
-`Main/Config/Machine/AxisConfig.json` 已导入 XML 中的 35 个现场轴（编号 0–34），替换默认 X 轴示例。`AxisNo`、`AxisName`、`Description`、`Group` 对应 XML 的 BasicInfo 字段，`Type` 取 Axis.Instance 中的类名，均为 `AxisYK_Ethercat`。保留原顺序和原始描述文本，Main Debug 运行目录同步相同数据；Tool 轴配置页点击加载即可查看。当前模型仅保存上述五个字段，附件中的硬件、行程和其他运动参数未导入。
+`Main/Config/Machine/AxisConfig.json` 已导入 XML 中的 35 个现场轴（编号 0–34），替换默认 X 轴示例。`AxisNo`、`AxisName`、`Description`、`Group` 对应 XML 的 BasicInfo 字段，`Type` 取 Axis.Instance 中的类名，均为 `AxisYK_Ethercat`。保留原顺序和原始描述文本，Main Debug 运行目录同步相同数据；Tool 轴配置页点击加载即可查看。当前模型在上述五个字段之外增加 `ControllerId` 控制器标识，附件中的硬件、行程和其他运动参数未导入。
 
 Tool 的 IO配置与轴配置通过“选择文件”打开已有 JSON，选中后直接加载，保存和删除写入该完整路径（支持自定义文件名）。标准 InputConfig.json / OutputConfig.json 自动匹配输入/输出方向，自定义 IO 文件沿用所选方向；选错配置类型时提示错误且不写文件。取消文件选择保持当前内容，编辑取消及外部文件变更保护保持不变。
 
@@ -174,3 +174,9 @@ Tool 的 IO配置与轴配置通过“选择文件”打开已有 JSON，选中�
 IO 控制页顶部增加群组选择与实时搜索，输入/输出两侧同时筛选。群组来自输入与输出配置的 Group，默认全部群组，空分组显示“未分组”；同名群组忽略大小写合并。无搜索词时按群组显示，有非空搜索词时跨所有群组按编号、名称、描述、分组或线标进行包含匹配，不区分大小写并忽略搜索词首尾空格。
 
 清空搜索恢复当前群组；搜索中切换群组不会限制搜索结果，清空后使用新选群组。顶部显示输入/输出匹配数量，无匹配时提供调整条件提示。筛选不写文件、不改变点位状态或下发指令，被隐藏的输出不能保留为可操作目标。状态更新保留搜索词和群组，配置刷新后已删除的群组回到全部。
+
+## 控制器标识 ControllerId
+
+轴配置 `AxisConfig.json`、输入 IO `InputConfig.json` 和输出 IO `OutputConfig.json` 均增加字符串字段 `ControllerId`，默认空字符串表示未指定控制器。现有 35 个轴、160 个输入点位和 128 个输出点位已补充该字段，Main Debug 对应运行文件同步补充，原参数值保留。旧文件缺少字段时兼容为空字符串，只读加载不改写文件，显式保存时写入 `ControllerId`。
+
+Tool 的轴配置与 IO 配置增加控制器标识列、草稿输入框和搜索匹配。新增、修改、取消、删除其他记录时保持控制器标识完整，不影响未编辑记录。字段目前作为配置标识保存，尚未用于多控制器路由，不改变原有编号唯一性规则。

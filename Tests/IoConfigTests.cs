@@ -19,7 +19,8 @@ public sealed class IoConfigTests
         using var document = JsonDocument.Parse(File.ReadAllText(path));
         Assert.Equal(count, document.RootElement.GetArrayLength());
         var point = document.RootElement[0];
-        Assert.Equal(7, point.EnumerateObject().Count());
+        Assert.Equal(8, point.EnumerateObject().Count());
+        Assert.All(document.RootElement.EnumerateArray(), item => Assert.Equal(string.Empty, item.GetProperty("ControllerId").GetString()));
         Assert.Equal(id, point.GetProperty("ID").GetString());
         Assert.Equal(name, point.GetProperty("Name").GetString());
         Assert.Equal(description, point.GetProperty("Description").GetString());

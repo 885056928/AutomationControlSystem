@@ -168,7 +168,7 @@ public sealed class IoConfigViewModel : ObservableObject
         var query = SearchText.Trim();
         if (query.Length == 0) return true;
         var point = (IoPointConfiguration)item;
-        return new[] { point.Id, point.Name, point.Description, point.Group, point.Tube }
+        return new[] { point.Id, point.Name, point.Description, point.Group, point.Tube, point.ControllerId }
             .Any(value => value?.Contains(query, StringComparison.OrdinalIgnoreCase) == true);
     }
 
@@ -223,6 +223,6 @@ public sealed class IoConfigViewModel : ObservableObject
     }
     private void RefreshCommands() { foreach (var command in _commands) command.RaiseCanExecuteChanged(); }
     private static IoPointConfiguration Clone(IoPointConfiguration p) => new()
-    { Id = p.Id, Name = p.Name, Description = p.Description, Group = p.Group, Tube = p.Tube, Reverse = p.Reverse, IsEnabled = p.IsEnabled };
+    { ControllerId = p.ControllerId, Id = p.Id, Name = p.Name, Description = p.Description, Group = p.Group, Tube = p.Tube, Reverse = p.Reverse, IsEnabled = p.IsEnabled };
     #endregion
 }

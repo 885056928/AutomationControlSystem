@@ -25,7 +25,7 @@
                     <Grid IsEnabled="{Binding CanNavigate}">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                         <Label Content="搜索" Target="{Binding ElementName=IoSearchBox}" Foreground="{DynamicResource ToolTextPrimaryBrush}" VerticalAlignment="Center" Padding="0,0,8,0" />
-                        <TextBox x:Name="IoSearchBox" Grid.Column="1" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="搜索 IO 点位" ToolTip="按编号、名称、描述、分组或线标搜索" />
+                        <TextBox x:Name="IoSearchBox" Grid.Column="1" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="搜索 IO 点位" ToolTip="按编号、名称、描述、分组、线标或控制器标识搜索" />
                         <Button Grid.Column="2" Content="清空" Command="{Binding ClearSearchCommand}" Margin="8,0,0,0" />
                     </Grid>
                     <TextBlock Text="{Binding SearchSummary}" Foreground="{DynamicResource ToolTextSecondaryBrush}" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite" />
@@ -38,6 +38,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="编号" Binding="{Binding Id}" Width="110" />
                         <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="160" />
+                        <DataGridTextColumn Header="控制器标识" Binding="{Binding ControllerId}" Width="120" />
                         <DataGridTextColumn Header="描述" Binding="{Binding Description}" Width="*" />
                         <DataGridTextColumn Header="分组" Binding="{Binding Group}" Width="80" />
                         <DataGridTextColumn Header="线标" Binding="{Binding Tube}" Width="80" />
@@ -58,6 +59,7 @@
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel IsEnabled="{Binding IsEditing}">
                             <StackPanel DataContext="{Binding Draft}">
+                                <Label Content="控制器标识" Target="{Binding ElementName=ControllerIdEditor}" Foreground="{DynamicResource ToolTextPrimaryBrush}" Padding="0" /><TextBox x:Name="ControllerIdEditor" Text="{Binding ControllerId, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="IO 控制器标识" ToolTip="ControllerId；留空表示未指定" Margin="0,5,0,12" />
                                 <TextBlock Text="编号" /><TextBox Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="IO 编号" Margin="0,5,0,12" />
                                 <TextBlock Text="名称" /><TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="IO 名称" Margin="0,5,0,12" />
                                 <TextBlock Text="描述" /><TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="IO 描述" Margin="0,5,0,12" />

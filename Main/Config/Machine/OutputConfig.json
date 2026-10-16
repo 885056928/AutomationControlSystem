@@ -1,5 +1,6 @@
 [
   {
+    "ControllerId": "",
     "ID": "Q0000.00",
     "Name": "DO_StartButtonLight",
     "Description": "START按钮灯",
@@ -9,6 +10,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.01",
     "Name": "DO_StopButtonLight",
     "Description": "STOP按钮灯",
@@ -18,6 +20,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.02",
     "Name": "DO_ResetButtonLight",
     "Description": "RESET按钮灯",
@@ -27,6 +30,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.03",
     "Name": "DO_TriColorRed",
     "Description": "三色灯-红",
@@ -36,6 +40,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.04",
     "Name": "DO_TriColorGreen",
     "Description": "三色灯-绿",
@@ -45,6 +50,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.05",
     "Name": "DO_TriColorYellow",
     "Description": "三色灯-黄",
@@ -54,6 +60,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.06",
     "Name": "DO_TriColorBuzzer",
     "Description": "三色灯-蜂鸣器",
@@ -63,6 +70,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.07",
     "Name": "DO_IonFanTurnOnSignal",
     "Description": "离子风启动信号",
@@ -72,6 +80,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.08",
     "Name": "DO_HeatingRodStart",
     "Description": "加热棒启动信号",
@@ -81,6 +90,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.09",
     "Name": "Reserve",
     "Description": "预留",
@@ -90,6 +100,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.10",
     "Name": "Reserve",
     "Description": "预留",
@@ -99,6 +110,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.11",
     "Name": "Reserve",
     "Description": "预留",
@@ -108,6 +120,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.12",
     "Name": "DO_CapVacuumSupply1",
     "Description": "顶帽真空发生器供气1电磁阀",
@@ -117,6 +130,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.13",
     "Name": "DO_CapVacuumSupply2",
     "Description": "顶帽真空发生器供气2电磁阀",
@@ -126,6 +140,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.14",
     "Name": "DO_FlipperPickingVacuum",
     "Description": "Flipper picking真空阀",
@@ -135,6 +150,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.15",
     "Name": "Reserve",
     "Description": "预留",
@@ -144,6 +160,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.16",
     "Name": "DO_FlipperScrapVacuumBreak",
     "Description": "Flipper废料位破真空吹气电磁阀",
@@ -153,6 +170,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.17",
     "Name": "DO_FlipperTransferVacuum",
     "Description": "Flipper transfer真空阀",
@@ -162,6 +180,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.18",
     "Name": "DO_FlipperTransferVacuumBreak",
     "Description": "Flipper交接位破真空吹气电磁阀",
@@ -171,6 +190,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.19",
     "Name": "DO_TurretTransferVacuum",
     "Description": "Turret transfer真空阀",
@@ -180,6 +200,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.20",
     "Name": "DO_TurretBumpAlignerVacuum",
     "Description": "Turret bump aligner真空阀",
@@ -189,6 +210,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.21",
     "Name": "DO_TurretBumpVacuumBreak",
     "Description": "Turret bump位破真空吹气电磁阀",
@@ -198,6 +220,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.22",
     "Name": "DO_TurretPocketVacuum",
     "Description": "Turret pocket真空阀",
@@ -207,6 +230,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.23",
     "Name": "DO_TurretTapingVacuumBreak",
     "Description": "Turret编带放料位破真空吹气电磁阀",
@@ -216,6 +240,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.24",
     "Name": "Reserve",
     "Description": "预留",
@@ -225,6 +250,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.25",
     "Name": "DO_TurretRejectVacuumBreak",
     "Description": "Turret reject位破真空吹气电磁阀",
@@ -234,6 +260,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.26",
     "Name": "DO_SetUp2BacklightLiftCylinder",
     "Description": "Set-up2背光源气缸上升电磁阀",
@@ -243,6 +270,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.27",
     "Name": "DO_TurretBrushUp",
     "Description": "Turret毛刷气缸上升电磁阀",
@@ -252,6 +280,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.28",
     "Name": "DO_AdjustmentNozzleVacuum",
     "Description": "校正吸嘴真空阀",
@@ -261,6 +290,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.29",
     "Name": "DO_AdjustmentNozzleVacuumBreak",
     "Description": "校正吸嘴破真空电磁阀",
@@ -270,6 +300,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.30",
     "Name": "DO_DetapeVacuum",
     "Description": "返工枪真空阀",
@@ -279,6 +310,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0000.31",
     "Name": "DO_DetapeVacuumBreak",
     "Description": "返工枪破真空电磁阀",
@@ -288,6 +320,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.00",
     "Name": "DO_MagazineClampY",
     "Description": "料盒Y向夹紧气缸夹紧电磁阀",
@@ -297,6 +330,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.01",
     "Name": "DO_MagazineClampX",
     "Description": "料盒X向夹紧气缸夹紧电磁阀",
@@ -306,6 +340,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.02",
     "Name": "DO_MaterialClawCylinder",
     "Description": "料片夹爪气缸夹紧电磁阀",
@@ -315,6 +350,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.03",
     "Name": "DO_SetUp4BacklightLiftCylinder",
     "Description": "Set-up4背光源升降气缸上升电磁阀",
@@ -324,6 +360,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.04",
     "Name": "DO_DetapeGoForwardSignal",
     "Description": "返工枪前进信号",
@@ -333,6 +370,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.05",
     "Name": "DO_PinVacuum",
     "Description": "顶针真空电磁阀",
@@ -342,6 +380,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.06",
     "Name": "DO_PinVacuumBreak",
     "Description": "顶针破真空吹气电磁阀",
@@ -351,6 +390,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.07",
     "Name": "Reserve",
     "Description": "预留",
@@ -360,6 +400,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.08",
     "Name": "Reserve",
     "Description": "预留",
@@ -369,6 +410,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.09",
     "Name": "Reserve",
     "Description": "预留",
@@ -378,6 +420,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.10",
     "Name": "Reserve",
     "Description": "预留",
@@ -387,6 +430,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.11",
     "Name": "Reserve",
     "Description": "预留",
@@ -396,6 +440,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.12",
     "Name": "Reserve",
     "Description": "预留",
@@ -405,6 +450,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.13",
     "Name": "Reserve",
     "Description": "预留",
@@ -414,6 +460,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.14",
     "Name": "Reserve",
     "Description": "预留",
@@ -423,6 +470,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.15",
     "Name": "Reserve",
     "Description": "预留",
@@ -432,6 +480,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.16",
     "Name": "Reserve",
     "Description": "预留",
@@ -441,6 +490,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.17",
     "Name": "Reserve",
     "Description": "预留",
@@ -450,6 +500,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.18",
     "Name": "Reserve",
     "Description": "预留",
@@ -459,6 +510,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.19",
     "Name": "Reserve",
     "Description": "预留",
@@ -468,6 +520,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.20",
     "Name": "Reserve",
     "Description": "预留",
@@ -477,6 +530,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.21",
     "Name": "Reserve",
     "Description": "预留",
@@ -486,6 +540,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.22",
     "Name": "Reserve",
     "Description": "预留",
@@ -495,6 +550,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.23",
     "Name": "Reserve",
     "Description": "预留",
@@ -504,6 +560,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.24",
     "Name": "Reserve",
     "Description": "预留",
@@ -513,6 +570,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.25",
     "Name": "Reserve",
     "Description": "预留",
@@ -522,6 +580,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.26",
     "Name": "Reserve",
     "Description": "预留",
@@ -531,6 +590,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.27",
     "Name": "Reserve",
     "Description": "预留",
@@ -540,6 +600,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.28",
     "Name": "DO_HotAirGunBlowValve",
     "Description": "热风枪&吹气电磁阀启动",
@@ -549,6 +610,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.29",
     "Name": "DO_VacuumPumpStart",
     "Description": "真空泵启动信号",
@@ -558,6 +620,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.30",
     "Name": "DO_EquipmentIntakeValve",
     "Description": "设备进气阀",
@@ -567,6 +630,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0001.31",
     "Name": "DO_AirSupplySlowStart",
     "Description": "气源慢启阀",
@@ -576,6 +640,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.00",
     "Name": "DO_TapePocketVacuumSupply",
     "Description": "编带pocket真空发生器供气电磁阀",
@@ -585,6 +650,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.01",
     "Name": "DO_TapeIntermediateVacuumSupply",
     "Description": "编带Intermediate真空发生器供气电磁阀",
@@ -594,6 +660,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.02",
     "Name": "DO_TapeCoverTapeVacuumSupply",
     "Description": "编带cover tape真空发生器供气电磁阀",
@@ -603,6 +670,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.03",
     "Name": "DO_TapeFVIVacuumSupply",
     "Description": "编带FVI真空发生器供气电磁阀",
@@ -612,6 +680,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.04",
     "Name": "DO_TapeInPocketVacuumSupply",
     "Description": "编带in-pocket真空发生器供气电磁阀",
@@ -621,6 +690,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.05",
     "Name": "DO_InpocketVacuumBreak",
     "Description": "Inpocket破真空电磁阀",
@@ -630,6 +700,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.06",
     "Name": "DO_TapeInPocketCleanVacuumSupply",
     "Description": "编带in-pocket clean真空发生器供气电磁阀",
@@ -639,6 +710,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.07",
     "Name": "DO_TapeInPocketCleanVacuumBreak",
     "Description": "编带in-pocket clean破真空电磁阀",
@@ -648,6 +720,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.08",
     "Name": "DO_TapeCleanCarrierBlow",
     "Description": "编带清洁载带吹气电磁阀",
@@ -657,6 +730,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.09",
     "Name": "DO_TapeCarrierCutCylinder",
     "Description": "编带载带切断气缸电磁阀",
@@ -666,6 +740,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.10",
     "Name": "DO_TapeFVIBlow ",
     "Description": "编带FVI吹气电磁阀",
@@ -675,6 +750,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.11",
     "Name": "DO_TapeInPocketCleanCylinder",
     "Description": "编带in-pocket clean气缸电磁阀",
@@ -684,6 +760,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.12",
     "Name": "DO_TapePinNeedleCylinder",
     "Description": "编带pin针对位气缸电磁阀",
@@ -693,6 +770,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.13",
     "Name": "DO_UTVCameraFrontRear",
     "Description": "UTV相机前后移位气缸电磁阀",
@@ -702,6 +780,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.14",
     "Name": "DO_UTVCameraLeftRight",
     "Description": "UTV相机左右移位气缸电磁阀",
@@ -711,6 +790,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.15",
     "Name": "DO_TapeScrapVacuumSupply",
     "Description": "编带废料桶真空发生器供气电磁阀",
@@ -720,6 +800,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.16",
     "Name": "",
     "Description": "编带清洁载带抽尘电磁阀",
@@ -729,6 +810,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.17",
     "Name": "DO_BarcodeShieldCylinder",
     "Description": "扫码枪遮光板开合气缸电磁阀",
@@ -738,6 +820,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.18",
     "Name": "DO_TapeJogButtonLight",
     "Description": "TAPE JOG按钮灯",
@@ -747,6 +830,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.19",
     "Name": "Reserve",
     "Description": "预留",
@@ -756,6 +840,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.20",
     "Name": "Reserve",
     "Description": "预留",
@@ -765,6 +850,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.21",
     "Name": "Reserve",
     "Description": "预留",
@@ -774,6 +860,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.22",
     "Name": "Reserve",
     "Description": "预留",
@@ -783,6 +870,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.23",
     "Name": "Reserve",
     "Description": "预留",
@@ -792,6 +880,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.24",
     "Name": "DO_CoverTapeFeedMotorForward",
     "Description": "盖带放料马达正转信号",
@@ -801,6 +890,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.25",
     "Name": "DO_CoverTapeFeedMotorReverse",
     "Description": "盖带放料马达反转信号",
@@ -810,6 +900,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.26",
     "Name": "DO_ReelMotorForward",
     "Description": "Reel马达正转信号",
@@ -819,6 +910,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.27",
     "Name": "DO_ReelMotorReverse",
     "Description": "Reel马达反转信号",
@@ -828,6 +920,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.28",
     "Name": "DO_CarrierTapeFeedMotorForward",
     "Description": "载带放料马达正转信号",
@@ -837,6 +930,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.29",
     "Name": "DO_CarrierTapeFeedMotorReverse",
     "Description": "载带放料马达反转信号",
@@ -846,6 +940,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.30",
     "Name": "DO_CarrierTapeCleaningMotorForward",
     "Description": "载带清洁马达正转信号",
@@ -855,6 +950,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0002.31",
     "Name": "DO_CarrierTapeCleaningMotorReverse",
     "Description": "载带清洁马达反转信号",
@@ -864,6 +960,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.00",
     "Name": "Reserve",
     "Description": "预留",
@@ -873,6 +970,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.01",
     "Name": "Reserve",
     "Description": "预留",
@@ -882,6 +980,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.02",
     "Name": "Reserve",
     "Description": "预留",
@@ -891,6 +990,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.03",
     "Name": "Reserve",
     "Description": "预留",
@@ -900,6 +1000,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.04",
     "Name": "Reserve",
     "Description": "预留",
@@ -909,6 +1010,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.05",
     "Name": "Reserve",
     "Description": "预留",
@@ -918,6 +1020,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.06",
     "Name": "Reserve",
     "Description": "预留",
@@ -927,6 +1030,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.07",
     "Name": "Reserve",
     "Description": "预留",
@@ -936,6 +1040,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.08",
     "Name": "Reserve",
     "Description": "预留",
@@ -945,6 +1050,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.09",
     "Name": "Reserve",
     "Description": "预留",
@@ -954,6 +1060,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.10",
     "Name": "Reserve",
     "Description": "预留",
@@ -963,6 +1070,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.11",
     "Name": "Reserve",
     "Description": "预留",
@@ -972,6 +1080,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.12",
     "Name": "Reserve",
     "Description": "预留",
@@ -981,6 +1090,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.13",
     "Name": "Reserve",
     "Description": "预留",
@@ -990,6 +1100,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.14",
     "Name": "Reserve",
     "Description": "预留",
@@ -999,6 +1110,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.15",
     "Name": "Reserve",
     "Description": "预留",
@@ -1008,6 +1120,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.16",
     "Name": "DO_InputVisionTriggerSignal",
     "Description": "Input Vision触发信号",
@@ -1017,6 +1130,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.17",
     "Name": "DO_BumpVisionTriggerSignal",
     "Description": "Bump Vision触发信号",
@@ -1026,6 +1140,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.18",
     "Name": "DO_Sidewall1TriggerSignal",
     "Description": "Sidewall 1 Vision触发信号",
@@ -1035,6 +1150,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.19",
     "Name": "DO_Sidewall2TriggerSignal",
     "Description": "Sidewall 2 Vision触发信号",
@@ -1044,6 +1160,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.20",
     "Name": "DO_InpocketVisionTriggerSignal",
     "Description": "Inpocket Vision触发信号",
@@ -1053,6 +1170,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.21",
     "Name": "DO_FVITriggerSignal",
     "Description": "FVI触发信号",
@@ -1062,6 +1180,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.22",
     "Name": "DO_UTVVisionTriggerSignal",
     "Description": "UTV Vision触发信号",
@@ -1071,6 +1190,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.23",
     "Name": "DO_PostSealTriggerSignal",
     "Description": "Post_Seal Vision触发信号",
@@ -1080,6 +1200,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.24",
     "Name": "DO_Setup1VisionTriggerSignal",
     "Description": "Setup 1 Vision触发信号",
@@ -1089,6 +1210,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.25",
     "Name": "DO_Setup2VisionTriggerSignal",
     "Description": "Setup 2 Vision触发信号",
@@ -1098,6 +1220,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.26",
     "Name": "DO_Setup3VisionTriggerSignal",
     "Description": "Setup 3 Vision触发信号",
@@ -1107,6 +1230,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.27",
     "Name": "DO_Setup4VisionTriggerSignal",
     "Description": "Setup 4 Vision触发信号",
@@ -1116,6 +1240,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.28",
     "Name": "DO_FlipperVisionTriggerSignal",
     "Description": "Flipper Vision触发信号",
@@ -1125,6 +1250,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.29",
     "Name": "DO_PocketVisionTriggerSignal",
     "Description": "Pocket Vision触发信号",
@@ -1134,6 +1260,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.30",
     "Name": "Reserve",
     "Description": "预留",
@@ -1143,6 +1270,7 @@
     "IsEnable": true
   },
   {
+    "ControllerId": "",
     "ID": "Q0003.31",
     "Name": "Reserve",
     "Description": "预留",

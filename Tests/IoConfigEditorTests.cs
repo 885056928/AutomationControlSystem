@@ -136,6 +136,14 @@ public sealed class IoConfigEditorTests
                         grid.UpdateLayout();
                         Assert.Equal(string.Empty, search.Text);
                         Assert.Single(grid.Items.Cast<object>());
+                        Assert.Equal(8, grid.Columns.Count);
+                        vm.EditCommand.Execute(null); view.UpdateLayout();
+                        var controller = (System.Windows.Controls.TextBox)view.FindName("ControllerIdEditor");
+                        controller.Text = "UI_Controller";
+                        controller.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)!.UpdateSource();
+                        Assert.Equal("UI_Controller", vm.Draft!.ControllerId);
+                        vm.SaveCommand.Execute(null);
+                        Assert.Equal("UI_Controller", Assert.Single(vm.Points).ControllerId);
                     }
                     catch (Exception exception) { renderingError = exception; }
                     finally { window.Close(); }
