@@ -1,29 +1,31 @@
-﻿<Window x:Class="Main.Views.MainWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
-        xmlns:UI="clr-namespace:WpfControlLibrary.Controls;assembly=WpfControlLibrary"
-        xmlns:pages="clr-namespace:Pages.Views;assembly=Pages"
-        mc:Ignorable="d"
-        Title="{DynamicResource App_Title}"
-        Width="1120"
-        Height="720"
-        MinWidth="900"
-        MinHeight="600"
-        WindowStartupLocation="CenterScreen"
-        WindowState="Maximized"
-        WindowStyle="None"
-        ResizeMode="CanResize"
-        Background="{DynamicResource CanvasBrush}"
-        FontFamily="{StaticResource BodyFont}">
+﻿<Window
+    x:Class="Main.Views.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:UI="clr-namespace:WpfControlLibrary.Controls;assembly=WpfControlLibrary"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:pages="clr-namespace:Pages.Views;assembly=Pages"
+    xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+    Title="{DynamicResource App_Title}"
+    Width="1120"
+    Height="720"
+    MinWidth="900"
+    MinHeight="600"
+    Background="{DynamicResource CanvasBrush}"
+    FontFamily="{StaticResource BodyFont}"
+    ResizeMode="CanResize"
+    WindowStartupLocation="CenterScreen"
+    WindowState="Maximized"
+    WindowStyle="None"
+    mc:Ignorable="d">
     <shell:WindowChrome.WindowChrome>
-        <shell:WindowChrome CaptionHeight="64"
-                            ResizeBorderThickness="6"
-                            GlassFrameThickness="0"
-                            CornerRadius="0"
-                            UseAeroCaptionButtons="False" />
+        <shell:WindowChrome
+            CaptionHeight="64"
+            CornerRadius="0"
+            GlassFrameThickness="0"
+            ResizeBorderThickness="6"
+            UseAeroCaptionButtons="False" />
     </shell:WindowChrome.WindowChrome>
 
     <Window.Resources>
@@ -31,166 +33,183 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/WpfControlLibrary;component/Themes/AppMenu.xaml" />
             </ResourceDictionary.MergedDictionaries>
-        <Style x:Key="WindowButtonStyle" TargetType="Button">
-            <Setter Property="Width" Value="46" />
-            <Setter Property="Height" Value="62" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="ButtonChrome"
+            <Style x:Key="WindowButtonStyle" TargetType="Button">
+                <Setter Property="Width" Value="46" />
+                <Setter Property="Height" Value="62" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border
+                                x:Name="ButtonChrome"
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="Transparent"
                                 BorderThickness="0,0,0,1">
-                            <ContentPresenter HorizontalAlignment="Center"
-                                              VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonChrome" Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="ButtonChrome" Property="Background" Value="{DynamicResource BorderBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="MenuItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource AppMenuItemStyle}"></Style>
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="ButtonChrome" Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="ButtonChrome" Property="Background" Value="{DynamicResource BorderBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style
+                x:Key="MenuItemStyle"
+                BasedOn="{StaticResource AppMenuItemStyle}"
+                TargetType="ListBoxItem" />
 
-        <Style x:Key="TraceabilityGearButtonStyle" TargetType="Button" BasedOn="{StaticResource WindowButtonStyle}">
-            <Setter Property="Width" Value="28" />
-            <Setter Property="Height" Value="36" />
-            <Setter Property="Margin" Value="8,0,0,0" />
-            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
-            <Setter Property="FontSize" Value="16" />
-            <Setter Property="Content" Value="&#xE713;" />
-        </Style>
+            <Style
+                x:Key="TraceabilityGearButtonStyle"
+                BasedOn="{StaticResource WindowButtonStyle}"
+                TargetType="Button">
+                <Setter Property="Width" Value="28" />
+                <Setter Property="Height" Value="36" />
+                <Setter Property="Margin" Value="8,0,0,0" />
+                <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+                <Setter Property="FontSize" Value="16" />
+                <Setter Property="Content" Value="&#xE713;" />
+            </Style>
 
-        <Style x:Key="SpecialActionButtonStyle" TargetType="Button">
-            <Setter Property="Height" Value="38" />
-            <Setter Property="Margin" Value="0,0,0,8" />
-            <Setter Property="Padding" Value="12,0" />
-            <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="ActionBorder"
+            <Style x:Key="SpecialActionButtonStyle" TargetType="Button">
+                <Setter Property="Height" Value="38" />
+                <Setter Property="Margin" Value="0,0,0,8" />
+                <Setter Property="Padding" Value="12,0" />
+                <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border
+                                x:Name="ActionBorder"
                                 Padding="{TemplateBinding Padding}"
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 CornerRadius="4">
-                            <ContentPresenter HorizontalAlignment="Center"
-                                              VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45" /></Trigger>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ActionBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="ActionBorder" Property="Background" Value="{DynamicResource BorderBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="ActionBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <DataTemplate x:Key="DefaultPageTemplate">
-            <Border Margin="20,18,20,20"
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.45" />
+                                </Trigger>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="ActionBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="ActionBorder" Property="Background" Value="{DynamicResource BorderBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="ActionBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <DataTemplate x:Key="DefaultPageTemplate">
+                <Border
+                    Margin="20,18,20,20"
                     Background="{DynamicResource SurfaceRaisedBrush}"
                     BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1"
                     CornerRadius="6">
-                <StackPanel HorizontalAlignment="Center"
-                            VerticalAlignment="Center">
-                    <TextBlock HorizontalAlignment="Center"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Text="{DynamicResource Page_ContainerPlaceholder}" />
-                    <TextBlock Margin="0,8,0,0"
-                               HorizontalAlignment="Center"
-                               FontSize="12"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               Text="{DynamicResource Page_ContainerHint}" />
-                </StackPanel>
-            </Border>
-        </DataTemplate>
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            FontSize="18"
+                            FontWeight="SemiBold"
+                            Text="{DynamicResource Page_ContainerPlaceholder}" />
+                        <TextBlock
+                            Margin="0,8,0,0"
+                            HorizontalAlignment="Center"
+                            FontSize="12"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                            Text="{DynamicResource Page_ContainerHint}" />
+                    </StackPanel>
+                </Border>
+            </DataTemplate>
 
-        <DataTemplate x:Key="AxisControlPageTemplate"><pages:AxisControlView DataContext="{Binding DataContext.AxisControl, RelativeSource={RelativeSource AncestorType=Window}}" /></DataTemplate>
-        <DataTemplate x:Key="IoControlPageTemplate"><pages:IoControlView DataContext="{Binding DataContext.IoControl, RelativeSource={RelativeSource AncestorType=Window}}" /></DataTemplate>
-        <DataTemplate x:Key="UserManagementPageTemplate">
-            <pages:UserManagementView DataContext="{Binding DataContext.UserManagement, RelativeSource={RelativeSource AncestorType=Window}}" />
-        </DataTemplate>
-        <DataTemplate x:Key="PermissionManagementPageTemplate">
-            <pages:PermissionManagementView DataContext="{Binding DataContext.PermissionManagement, RelativeSource={RelativeSource AncestorType=Window}}" />
-        </DataTemplate>
-        <DataTemplate x:Key="PathManagementPageTemplate">
-            <pages:PathManagementView DataContext="{Binding DataContext.PathManagement, RelativeSource={RelativeSource AncestorType=Window}}" />
-        </DataTemplate>
-        <DataTemplate x:Key="LogManagementPageTemplate">
-            <pages:LogManagementView DataContext="{Binding DataContext.LogManagement, RelativeSource={RelativeSource AncestorType=Window}}" />
-        </DataTemplate>
-        <Style x:Key="TopBarActionButtonStyle" TargetType="Button">
-            <Setter Property="Height" Value="30" />
-            <Setter Property="Margin" Value="0,0,10,0" />
-            <Setter Property="Padding" Value="9,0" />
-            <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="FontFamily" Value="{DynamicResource BodyFont}" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="ActionBorder"
+            <DataTemplate x:Key="AxisControlPageTemplate">
+                <pages:AxisControlView DataContext="{Binding DataContext.AxisControl, RelativeSource={RelativeSource AncestorType=Window}}" />
+            </DataTemplate>
+            <DataTemplate x:Key="IoControlPageTemplate">
+                <pages:IoControlView DataContext="{Binding DataContext.IoControl, RelativeSource={RelativeSource AncestorType=Window}}" />
+            </DataTemplate>
+            <DataTemplate x:Key="UserManagementPageTemplate">
+                <pages:UserManagementView DataContext="{Binding DataContext.UserManagement, RelativeSource={RelativeSource AncestorType=Window}}" />
+            </DataTemplate>
+            <DataTemplate x:Key="PermissionManagementPageTemplate">
+                <pages:PermissionManagementView DataContext="{Binding DataContext.PermissionManagement, RelativeSource={RelativeSource AncestorType=Window}}" />
+            </DataTemplate>
+            <DataTemplate x:Key="PathManagementPageTemplate">
+                <pages:PathManagementView DataContext="{Binding DataContext.PathManagement, RelativeSource={RelativeSource AncestorType=Window}}" />
+            </DataTemplate>
+            <DataTemplate x:Key="LogManagementPageTemplate">
+                <pages:LogManagementView DataContext="{Binding DataContext.LogManagement, RelativeSource={RelativeSource AncestorType=Window}}" />
+            </DataTemplate>
+            <Style x:Key="TopBarActionButtonStyle" TargetType="Button">
+                <Setter Property="Height" Value="30" />
+                <Setter Property="Margin" Value="0,0,10,0" />
+                <Setter Property="Padding" Value="9,0" />
+                <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="FontFamily" Value="{DynamicResource BodyFont}" />
+                <Setter Property="FontSize" Value="11" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border
+                                x:Name="ActionBorder"
                                 Padding="{TemplateBinding Padding}"
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 CornerRadius="4">
-                            <ContentPresenter HorizontalAlignment="Center"
-                                              VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ActionBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="ActionBorder" Property="Background" Value="{DynamicResource BorderBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="ActionBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="ActionBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="ActionBorder" Property="Background" Value="{DynamicResource BorderBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="ActionBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
 
-        <Style x:Key="SecondaryMenuItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource AppMenuItemStyle}">
-            <Setter Property="Padding" Value="14,8" />
-            <Setter Property="Margin" Value="0,0,4,0" />
-</Style>
+            <Style
+                x:Key="SecondaryMenuItemStyle"
+                BasedOn="{StaticResource AppMenuItemStyle}"
+                TargetType="ListBoxItem">
+                <Setter Property="Padding" Value="14,8" />
+                <Setter Property="Margin" Value="0,0,4,0" />
+            </Style>
 
         </ResourceDictionary>
     </Window.Resources>
@@ -202,140 +221,161 @@
             <RowDefinition Height="36" />
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0"
-                Background="{DynamicResource SurfaceBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="0,0,0,1">
+        <Border
+            Grid.Row="0"
+            Background="{DynamicResource SurfaceBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="0,0,0,1">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <StackPanel Margin="28,0"
-                            Orientation="Horizontal"
-                            VerticalAlignment="Center">
-                    <Border Width="34"
-                            Height="34"
-                            Background="{DynamicResource SurfaceRaisedBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="4">
+                <StackPanel
+                    Margin="28,0"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal">
+                    <Border
+                        Width="34"
+                        Height="34"
+                        Background="{DynamicResource SurfaceRaisedBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="4">
                         <Viewbox Width="22" Height="22">
-                            <Path Data="M3,3 H17 V17 H3 Z M5,5 H15 V15 H5 Z M7,7 H13 V9 H7 Z M7,11 H11 V13 H7 Z"
-                                  Fill="{DynamicResource AccentBrush}"
-                                  Stretch="Uniform" />
+                            <Path
+                                Data="M3,3 H17 V17 H3 Z M5,5 H15 V15 H5 Z M7,7 H13 V9 H7 Z M7,11 H11 V13 H7 Z"
+                                Fill="{DynamicResource AccentBrush}"
+                                Stretch="Uniform" />
                         </Viewbox>
                     </Border>
-                    <TextBlock Margin="14,0,0,0"
-                               VerticalAlignment="Center"
-                               FontSize="20"
-                               FontWeight="SemiBold"
-                               Text="{DynamicResource App_Title}" />
-                    <TextBlock Margin="16,2,0,0"
-                               VerticalAlignment="Center"
-                               FontFamily="{StaticResource MonoFont}"
-                               FontSize="11"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               Text="{DynamicResource Main_ControlCenter}" />
+                    <TextBlock
+                        Margin="14,0,0,0"
+                        VerticalAlignment="Center"
+                        FontSize="20"
+                        FontWeight="SemiBold"
+                        Text="{DynamicResource App_Title}" />
+                    <TextBlock
+                        Margin="16,2,0,0"
+                        VerticalAlignment="Center"
+                        FontFamily="{StaticResource MonoFont}"
+                        FontSize="11"
+                        Foreground="{DynamicResource TextSecondaryBrush}"
+                        Text="{DynamicResource Main_ControlCenter}" />
                 </StackPanel>
 
-                <StackPanel Grid.Column="1"
-                            Margin="0,0,0,0"
-                            Orientation="Horizontal"
-                            VerticalAlignment="Center"
-                            shell:WindowChrome.IsHitTestVisibleInChrome="True">
-                    <Border Margin="0,0,14,0"
-                            Padding="10,5"
-                            Background="{DynamicResource SurfaceRaisedBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="4">
+                <StackPanel
+                    Grid.Column="1"
+                    Margin="0,0,0,0"
+                    VerticalAlignment="Center"
+                    shell:WindowChrome.IsHitTestVisibleInChrome="True"
+                    Orientation="Horizontal">
+                    <Border
+                        Margin="0,0,14,0"
+                        Padding="10,5"
+                        Background="{DynamicResource SurfaceRaisedBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="4">
                         <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="7"
-                                     Height="7"
-                                     Margin="0,0,8,0"
-                                     VerticalAlignment="Center"
-                                     Fill="{DynamicResource SuccessBrush}" />
-                            <TextBlock VerticalAlignment="Center"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                       Text="{DynamicResource Main_LoginStatusPrefix}" />
-                            <TextBlock VerticalAlignment="Center"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource TextPrimaryBrush}"
-                                       Text="{Binding Username}" />
+                            <Ellipse
+                                Width="7"
+                                Height="7"
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                Fill="{DynamicResource SuccessBrush}" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{DynamicResource TextSecondaryBrush}"
+                                Text="{DynamicResource Main_LoginStatusPrefix}" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{DynamicResource TextPrimaryBrush}"
+                                Text="{Binding Username}" />
                         </StackPanel>
                     </Border>
 
-                    <Button x:Name="ReloginButton"
-                            AutomationProperties.Name="{DynamicResource Main_Relogin}"
-                            Command="{Binding ReloginCommand}"
-                            Style="{StaticResource TopBarActionButtonStyle}"
-                            ToolTip="{DynamicResource Main_Relogin}">
+                    <Button
+                        x:Name="ReloginButton"
+                        AutomationProperties.Name="{DynamicResource Main_Relogin}"
+                        Command="{Binding ReloginCommand}"
+                        Style="{StaticResource TopBarActionButtonStyle}"
+                        ToolTip="{DynamicResource Main_Relogin}">
                         <StackPanel Orientation="Horizontal">
-                            <Path Width="14"
-                                  Height="14"
-                                  Data="M8,1 H3 V15 H8 M10,4 L14,8 L10,12 M5,8 H14"
-                                  Fill="Transparent"
-                                  Stroke="{DynamicResource TextSecondaryBrush}"
-                                  StrokeEndLineCap="Round"
-                                  StrokeLineJoin="Round"
-                                  StrokeStartLineCap="Round"
-                                  StrokeThickness="1.5"
-                                  Stretch="Uniform" />
-                            <TextBlock Margin="6,0,0,0"
-                                       VerticalAlignment="Center"
-                                       Text="{DynamicResource Main_Relogin}" />
+                            <Path
+                                Width="14"
+                                Height="14"
+                                Data="M8,1 H3 V15 H8 M10,4 L14,8 L10,12 M5,8 H14"
+                                Fill="Transparent"
+                                Stretch="Uniform"
+                                Stroke="{DynamicResource TextSecondaryBrush}"
+                                StrokeEndLineCap="Round"
+                                StrokeLineJoin="Round"
+                                StrokeStartLineCap="Round"
+                                StrokeThickness="1.5" />
+                            <TextBlock
+                                Margin="6,0,0,0"
+                                VerticalAlignment="Center"
+                                Text="{DynamicResource Main_Relogin}" />
                         </StackPanel>
                     </Button>
                     <UI:LanguageSwitcher Margin="0,0,10,0" VerticalAlignment="Center" />
                     <UI:ThemeSwitcher Margin="0,0,10,0" VerticalAlignment="Center" />
 
-                    <Button x:Name="MinimizeButton"
-                            AutomationProperties.Name="{DynamicResource Window_Minimize}"
-                            Click="OnMinimizeClick"
-                            Style="{StaticResource WindowButtonStyle}"
-                            ToolTip="{DynamicResource Window_Minimize}">
-                        <Path Width="12"
-                              Height="12"
-                              Data="M1,6 H11"
-                              Stroke="{DynamicResource TextSecondaryBrush}"
-                              StrokeThickness="1.4"
-                              Stretch="Uniform" />
+                    <Button
+                        x:Name="MinimizeButton"
+                        AutomationProperties.Name="{DynamicResource Window_Minimize}"
+                        Click="OnMinimizeClick"
+                        Style="{StaticResource WindowButtonStyle}"
+                        ToolTip="{DynamicResource Window_Minimize}">
+                        <Path
+                            Width="12"
+                            Height="12"
+                            Data="M1,6 H11"
+                            Stretch="Uniform"
+                            Stroke="{DynamicResource TextSecondaryBrush}"
+                            StrokeThickness="1.4" />
                     </Button>
-                    <Button x:Name="MaximizeButton"
-                            AutomationProperties.Name="{DynamicResource Window_Maximize}"
-                            Click="OnMaximizeClick"
-                            Style="{StaticResource WindowButtonStyle}"
-                            ToolTip="{DynamicResource Window_Maximize}">
+                    <Button
+                        x:Name="MaximizeButton"
+                        AutomationProperties.Name="{DynamicResource Window_Maximize}"
+                        Click="OnMaximizeClick"
+                        Style="{StaticResource WindowButtonStyle}"
+                        ToolTip="{DynamicResource Window_Maximize}">
                         <Grid Width="12" Height="12">
-                            <Path x:Name="MaximizeIcon"
-                                  Data="M1,1 H11 V11 H1 Z"
-                                  Fill="Transparent"
-                                  Stroke="{DynamicResource TextSecondaryBrush}"
-                                  StrokeThickness="1.2"
-                                  Stretch="Uniform" />
-                            <Path x:Name="RestoreIcon"
-                                  Data="M3,1 H11 V9 M1,3 H9 V11 H1 Z"
-                                  Fill="Transparent"
-                                  Stroke="{DynamicResource TextSecondaryBrush}"
-                                  StrokeThickness="1.2"
-                                  Stretch="Uniform"
-                                  Visibility="Collapsed" />
+                            <Path
+                                x:Name="MaximizeIcon"
+                                Data="M1,1 H11 V11 H1 Z"
+                                Fill="Transparent"
+                                Stretch="Uniform"
+                                Stroke="{DynamicResource TextSecondaryBrush}"
+                                StrokeThickness="1.2" />
+                            <Path
+                                x:Name="RestoreIcon"
+                                Data="M3,1 H11 V9 M1,3 H9 V11 H1 Z"
+                                Fill="Transparent"
+                                Stretch="Uniform"
+                                Stroke="{DynamicResource TextSecondaryBrush}"
+                                StrokeThickness="1.2"
+                                Visibility="Collapsed" />
                         </Grid>
                     </Button>
-                    <Button x:Name="CloseButton"
-                            AutomationProperties.Name="{DynamicResource Window_Close}"
-                            Click="OnCloseClick"
-                            Style="{StaticResource WindowButtonStyle}"
-                            ToolTip="{DynamicResource Window_Close}">
-                        <Path Width="12"
-                              Height="12"
-                              Data="M1,1 L11,11 M11,1 L1,11"
-                              Stroke="{DynamicResource TextSecondaryBrush}"
-                              StrokeThickness="1.4"
-                              Stretch="Uniform" />
+                    <Button
+                        x:Name="CloseButton"
+                        AutomationProperties.Name="{DynamicResource Window_Close}"
+                        Click="OnCloseClick"
+                        Style="{StaticResource WindowButtonStyle}"
+                        ToolTip="{DynamicResource Window_Close}">
+                        <Path
+                            Width="12"
+                            Height="12"
+                            Data="M1,1 L11,11 M11,1 L1,11"
+                            Stretch="Uniform"
+                            Stroke="{DynamicResource TextSecondaryBrush}"
+                            StrokeThickness="1.4" />
                     </Button>
                 </StackPanel>
             </Grid>
@@ -352,21 +392,21 @@
 
             <Border Grid.Column="0" Style="{DynamicResource PanelBorderStyle}">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Top"
-                               Margin="16,16,16,10"
-                               FontSize="12"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               Text="{DynamicResource Menu_Header}" />
-                    <ListBox Margin="8,0,8,8"
-                             Background="Transparent"
-                             BorderThickness="0"
-                             Style="{StaticResource AppMenuListBoxStyle}"
-                             ItemContainerStyle="{StaticResource MenuItemStyle}"
-                             ItemsSource="{Binding MenuItems}"
-                             SelectedItem="{Binding SelectedMenuItem}">
-
-                    </ListBox>
+                    <TextBlock
+                        Margin="16,16,16,10"
+                        DockPanel.Dock="Top"
+                        FontSize="12"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource TextSecondaryBrush}"
+                        Text="{DynamicResource Menu_Header}" />
+                    <ListBox
+                        Margin="8,0,8,8"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ItemContainerStyle="{StaticResource MenuItemStyle}"
+                        ItemsSource="{Binding MenuItems}"
+                        SelectedItem="{Binding SelectedMenuItem}"
+                        Style="{StaticResource AppMenuListBoxStyle}" />
                 </DockPanel>
             </Border>
 
@@ -376,18 +416,23 @@
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <ContentControl Grid.Row="0"
-                                    Margin="20,18,20,12"
-                                    Content="{Binding SelectedSubMenuItem}">
+                    <ContentControl
+                        Grid.Row="0"
+                        Margin="20,18,20,12"
+                        Content="{Binding SelectedSubMenuItem}">
                         <ContentControl.Style>
                             <Style TargetType="ContentControl">
                                 <Setter Property="ContentTemplate" Value="{DynamicResource DefaultPageTemplate}" />
                                 <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="UserManagement">
+                                    <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="UserManagement">
                                         <Setter Property="ContentTemplate" Value="{DynamicResource UserManagementPageTemplate}" />
                                     </DataTrigger>
-                                    <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="AxisControl"><Setter Property="ContentTemplate" Value="{DynamicResource AxisControlPageTemplate}" /></DataTrigger>
-                                    <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="IOControl"><Setter Property="ContentTemplate" Value="{DynamicResource IoControlPageTemplate}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="AxisControl">
+                                        <Setter Property="ContentTemplate" Value="{DynamicResource AxisControlPageTemplate}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="IOControl">
+                                        <Setter Property="ContentTemplate" Value="{DynamicResource IoControlPageTemplate}" />
+                                    </DataTrigger>
                                     <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="PathManagement">
                                         <Setter Property="ContentTemplate" Value="{DynamicResource PathManagementPageTemplate}" />
                                     </DataTrigger>
@@ -401,9 +446,13 @@
                             </Style>
                         </ContentControl.Style>
                     </ContentControl>
-                    <TextBlock Grid.Row="0" Margin="28" TextWrapping="Wrap"
-                               HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Text="{DynamicResource Permission_NoPages}">
+                    <TextBlock
+                        Grid.Row="0"
+                        Margin="28"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Text="{DynamicResource Permission_NoPages}"
+                        TextWrapping="Wrap">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -415,20 +464,22 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
-                    <Border Grid.Row="1"
-                            Margin="20,0,20,16"
-                            Padding="4,0"
-                            Background="{DynamicResource SurfaceBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1,0,0,0"
-                            CornerRadius="0,0,4,4">
-                        <ListBox Background="Transparent"
-                                 BorderThickness="0"
-                                 ItemContainerStyle="{StaticResource SecondaryMenuItemStyle}"
-                                 ItemsSource="{Binding SelectedMenuItem.SubMenuItems}"
-                                 SelectedItem="{Binding SelectedSubMenuItem}"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                                 ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                    <Border
+                        Grid.Row="1"
+                        Margin="20,0,20,16"
+                        Padding="4,0"
+                        Background="{DynamicResource SurfaceBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1,0,0,0"
+                        CornerRadius="0,0,4,4">
+                        <ListBox
+                            Background="Transparent"
+                            BorderThickness="0"
+                            ItemContainerStyle="{StaticResource SecondaryMenuItemStyle}"
+                            ItemsSource="{Binding SelectedMenuItem.SubMenuItems}"
+                            ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                            ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                            SelectedItem="{Binding SelectedSubMenuItem}">
                             <ListBox.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <StackPanel Orientation="Horizontal" />
@@ -445,30 +496,62 @@
             </Border>
 
             <Border Grid.Column="4" Style="{DynamicResource PanelBorderStyle}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="14" Grid.IsSharedSizeScope="True">
-                        <!-- 配方与编号共用标签列宽，保证显示框在不同语言下仍等宽对齐。 -->
+                        <!--  配方与编号共用标签列宽，保证显示框在不同语言下仍等宽对齐。  -->
                         <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="RecipeAndIdentifierLabels" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                            <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
-                                       Text="{DynamicResource Right_CurrentRecipe}" />
-                            <ComboBox x:Name="CurrentRecipeSelector" Grid.Column="1" Height="36" MinWidth="0"
-                                      Style="{DynamicResource IndustrialComboBoxStyle}" ItemsSource="{Binding Recipes}"
-                                      SelectedItem="{Binding SelectedRecipe, Mode=TwoWay}" IsEnabled="{Binding CanSwitchRecipe}"
-                                      AutomationProperties.Name="{DynamicResource Right_CurrentRecipe}" ToolTip="{Binding CurrentRecipeName}">
-                                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
-                                <ComboBox.ItemContainerStyle><Style TargetType="ComboBoxItem"><Setter Property="IsEnabled" Value="{Binding IsEnabled}" /></Style></ComboBox.ItemContainerStyle>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="RecipeAndIdentifierLabels" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{DynamicResource TextSecondaryBrush}"
+                                Text="{DynamicResource Right_CurrentRecipe}" />
+                            <ComboBox
+                                x:Name="CurrentRecipeSelector"
+                                Grid.Column="1"
+                                Height="36"
+                                MinWidth="0"
+                                AutomationProperties.Name="{DynamicResource Right_CurrentRecipe}"
+                                IsEnabled="{Binding CanSwitchRecipe}"
+                                ItemsSource="{Binding Recipes}"
+                                SelectedItem="{Binding SelectedRecipe, Mode=TwoWay}"
+                                Style="{DynamicResource IndustrialComboBoxStyle}"
+                                ToolTip="{Binding CurrentRecipeName}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                                <ComboBox.ItemContainerStyle>
+                                    <Style TargetType="ComboBoxItem">
+                                        <Setter Property="IsEnabled" Value="{Binding IsEnabled}" />
+                                    </Style>
+                                </ComboBox.ItemContainerStyle>
                             </ComboBox>
-                            <Button Grid.Column="2" Style="{StaticResource TraceabilityGearButtonStyle}"
-                                    Click="OnOpenRecipeParametersClick" IsEnabled="{Binding CanViewRecipeParameters}"
-                                    ToolTip="{DynamicResource Right_RecipeSettings}" AutomationProperties.Name="{DynamicResource Right_RecipeSettings}" />
+                            <Button
+                                Grid.Column="2"
+                                AutomationProperties.Name="{DynamicResource Right_RecipeSettings}"
+                                Click="OnOpenRecipeParametersClick"
+                                IsEnabled="{Binding CanViewRecipeParameters}"
+                                Style="{StaticResource TraceabilityGearButtonStyle}"
+                                ToolTip="{DynamicResource Right_RecipeSettings}" />
                         </Grid>
-                        <TextBlock Margin="0,6,0,0" FontSize="11" Text="{Binding RecipeStatusMessage}" TextWrapping="Wrap"
-                                   Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite">
+                        <TextBlock
+                            Margin="0,6,0,0"
+                            AutomationProperties.LiveSetting="Polite"
+                            FontSize="11"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                            Text="{Binding RecipeStatusMessage}"
+                            TextWrapping="Wrap">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Style.Triggers>
-                                        <!-- 无配方提示时不预留空行，四个显示框保持相同的行间距。 -->
+                                        <!--  无配方提示时不预留空行，四个显示框保持相同的行间距。  -->
                                         <DataTrigger Binding="{Binding RecipeStatusMessage}" Value="">
                                             <Setter Property="Visibility" Value="Collapsed" />
                                         </DataTrigger>
@@ -477,73 +560,183 @@
                             </TextBlock.Style>
                         </TextBlock>
                         <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="RecipeAndIdentifierLabels" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                            <TextBlock Grid.Row="0" Margin="0,8,8,0" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Right_BatchNumber}" />
-                            <TextBox Grid.Row="0" Grid.Column="1" Margin="0,8,0,0" Height="36" MinWidth="0"
-                                     Style="{DynamicResource IndustrialTextBoxStyle}" IsReadOnly="True"
-                                     Text="{Binding BatchNumber, Mode=OneWay}" ToolTip="{Binding BatchNumber}"
-                                     AutomationProperties.Name="{DynamicResource Right_BatchNumber}" />
-                            <Button Grid.Row="0" Grid.Column="2" Margin="8,8,0,0"
-                                    Style="{StaticResource TraceabilityGearButtonStyle}" x:Name="BatchSettingsButton" Click="OnOpenBatchManagementClick"
-                                    IsEnabled="{Binding CanViewDeviceParameters}"
-                                    ToolTip="{DynamicResource Right_BatchManagement}" AutomationProperties.Name="{DynamicResource Right_BatchManagement}" />
-                            <TextBlock Grid.Row="1" Margin="0,8,8,0" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Right_WaferNumber}" />
-                            <TextBox Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" Height="36" MinWidth="0"
-                                     Style="{DynamicResource IndustrialTextBoxStyle}" IsReadOnly="True"
-                                     Text="{Binding WaferNumber, Mode=OneWay}" ToolTip="{Binding WaferNumber}"
-                                     AutomationProperties.Name="{DynamicResource Right_WaferNumber}" />
-                            <Button Grid.Row="1" Grid.Column="2" Margin="8,8,0,0"
-                                    Style="{StaticResource TraceabilityGearButtonStyle}" Click="OnOpenWaferSettingsClick"
-                                    IsEnabled="{Binding CanViewDeviceParameters}"
-                                    ToolTip="{DynamicResource Right_WaferSettings}" AutomationProperties.Name="{DynamicResource Right_WaferSettings}" />
-                            <TextBlock Grid.Row="2" Margin="0,8,8,0" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Right_TapeNumber}" />
-                            <TextBox Grid.Row="2" Grid.Column="1" Margin="0,8,0,0" Height="36" MinWidth="0"
-                                     Style="{DynamicResource IndustrialTextBoxStyle}" IsReadOnly="True"
-                                     Text="{Binding TapeNumber, Mode=OneWay}" ToolTip="{Binding TapeNumber}"
-                                     AutomationProperties.Name="{DynamicResource Right_TapeNumber}" />
-                            <Button Grid.Row="2" Grid.Column="2" Margin="8,8,0,0"
-                                    Style="{StaticResource TraceabilityGearButtonStyle}" Click="OnOpenTapeSettingsClick"
-                                    IsEnabled="{Binding CanViewDeviceParameters}"
-                                    ToolTip="{DynamicResource Right_TapeSettings}" AutomationProperties.Name="{DynamicResource Right_TapeSettings}" />
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="RecipeAndIdentifierLabels" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock
+                                Grid.Row="0"
+                                Margin="0,8,8,0"
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{DynamicResource TextSecondaryBrush}"
+                                Text="{DynamicResource Right_BatchNumber}" />
+                            <TextBox
+                                Grid.Row="0"
+                                Grid.Column="1"
+                                Height="36"
+                                MinWidth="0"
+                                Margin="0,8,0,0"
+                                AutomationProperties.Name="{DynamicResource Right_BatchNumber}"
+                                IsReadOnly="True"
+                                Style="{DynamicResource IndustrialTextBoxStyle}"
+                                Text="{Binding BatchNumber, Mode=OneWay}"
+                                ToolTip="{Binding BatchNumber}" />
+                            <Button
+                                x:Name="BatchSettingsButton"
+                                Grid.Row="0"
+                                Grid.Column="2"
+                                Margin="8,8,0,0"
+                                AutomationProperties.Name="{DynamicResource Right_BatchManagement}"
+                                Click="OnOpenBatchManagementClick"
+                                IsEnabled="{Binding CanViewDeviceParameters}"
+                                Style="{StaticResource TraceabilityGearButtonStyle}"
+                                ToolTip="{DynamicResource Right_BatchManagement}" />
+                            <TextBlock
+                                Grid.Row="1"
+                                Margin="0,8,8,0"
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{DynamicResource TextSecondaryBrush}"
+                                Text="{DynamicResource Right_WaferNumber}" />
+                            <TextBox
+                                Grid.Row="1"
+                                Grid.Column="1"
+                                Height="36"
+                                MinWidth="0"
+                                Margin="0,8,0,0"
+                                AutomationProperties.Name="{DynamicResource Right_WaferNumber}"
+                                IsReadOnly="True"
+                                Style="{DynamicResource IndustrialTextBoxStyle}"
+                                Text="{Binding WaferNumber, Mode=OneWay}"
+                                ToolTip="{Binding WaferNumber}" />
+                            <Button
+                                Grid.Row="1"
+                                Grid.Column="2"
+                                Margin="8,8,0,0"
+                                AutomationProperties.Name="{DynamicResource Right_WaferSettings}"
+                                Click="OnOpenWaferSettingsClick"
+                                IsEnabled="{Binding CanViewDeviceParameters}"
+                                Style="{StaticResource TraceabilityGearButtonStyle}"
+                                ToolTip="{DynamicResource Right_WaferSettings}" />
+                            <TextBlock
+                                Grid.Row="2"
+                                Margin="0,8,8,0"
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{DynamicResource TextSecondaryBrush}"
+                                Text="{DynamicResource Right_TapeNumber}" />
+                            <TextBox
+                                Grid.Row="2"
+                                Grid.Column="1"
+                                Height="36"
+                                MinWidth="0"
+                                Margin="0,8,0,0"
+                                AutomationProperties.Name="{DynamicResource Right_TapeNumber}"
+                                IsReadOnly="True"
+                                Style="{DynamicResource IndustrialTextBoxStyle}"
+                                Text="{Binding TapeNumber, Mode=OneWay}"
+                                ToolTip="{Binding TapeNumber}" />
+                            <Button
+                                Grid.Row="2"
+                                Grid.Column="2"
+                                Margin="8,8,0,0"
+                                AutomationProperties.Name="{DynamicResource Right_TapeSettings}"
+                                Click="OnOpenTapeSettingsClick"
+                                IsEnabled="{Binding CanViewDeviceParameters}"
+                                Style="{StaticResource TraceabilityGearButtonStyle}"
+                                ToolTip="{DynamicResource Right_TapeSettings}" />
                         </Grid>
                         <Separator Margin="0,16,0,14" Background="{DynamicResource BorderBrush}" />
-                        <TextBlock Margin="0,0,0,12" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Text="{DynamicResource Right_SpecialFunctions}" />
+                        <TextBlock
+                            Margin="0,0,0,12"
+                            FontSize="12"
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                            Text="{DynamicResource Right_SpecialFunctions}" />
                         <StackPanel x:Name="SpecialActionsPanel">
-                            <Button Command="{Binding SpecialActionCommand}" CommandParameter="Reset" Content="{DynamicResource Right_FullReset}" Style="{StaticResource SpecialActionButtonStyle}" />
-                            <Button Command="{Binding SpecialActionCommand}" CommandParameter="Start" Content="{DynamicResource Right_Start}" Style="{StaticResource SpecialActionButtonStyle}" />
-                            <Button Command="{Binding SpecialActionCommand}" CommandParameter="SingleStep" Content="{DynamicResource Right_SingleStep}" Style="{StaticResource SpecialActionButtonStyle}" />
-                            <Button Command="{Binding SpecialActionCommand}" CommandParameter="ClearAlarm" Content="{DynamicResource Right_ClearAlarm}" Style="{StaticResource SpecialActionButtonStyle}" />
-                            <Button Command="{Binding SpecialActionCommand}" CommandParameter="StopFeeding" Content="{DynamicResource Right_StopFeeding}" Style="{StaticResource SpecialActionButtonStyle}" />
-                            <Button Click="OnOpenDeviceParametersClick" IsEnabled="{Binding CanViewDeviceParameters}" Content="{DynamicResource Right_DeviceParameters}" Style="{StaticResource SpecialActionButtonStyle}" />
-                            <Button Click="OnOpenRecipeParametersClick" IsEnabled="{Binding CanViewRecipeParameters}" Content="{DynamicResource Right_RecipeParameters}" Style="{StaticResource SpecialActionButtonStyle}" />
+                            <Button
+                                Command="{Binding SpecialActionCommand}"
+                                CommandParameter="Reset"
+                                Content="{DynamicResource Right_FullReset}"
+                                Style="{StaticResource SpecialActionButtonStyle}" />
+                            <Button
+                                Command="{Binding SpecialActionCommand}"
+                                CommandParameter="Start"
+                                Content="{DynamicResource Right_Start}"
+                                Style="{StaticResource SpecialActionButtonStyle}" />
+                            <Button
+                                Command="{Binding SpecialActionCommand}"
+                                CommandParameter="SingleStep"
+                                Content="{DynamicResource Right_SingleStep}"
+                                Style="{StaticResource SpecialActionButtonStyle}" />
+                            <Button
+                                Command="{Binding SpecialActionCommand}"
+                                CommandParameter="ClearAlarm"
+                                Content="{DynamicResource Right_ClearAlarm}"
+                                Style="{StaticResource SpecialActionButtonStyle}" />
+                            <Button
+                                Command="{Binding SpecialActionCommand}"
+                                CommandParameter="StopFeeding"
+                                Content="{DynamicResource Right_StopFeeding}"
+                                Style="{StaticResource SpecialActionButtonStyle}" />
+                            <Button
+                                Click="OnOpenDeviceParametersClick"
+                                Content="{DynamicResource Right_DeviceParameters}"
+                                IsEnabled="{Binding CanViewDeviceParameters}"
+                                Style="{StaticResource SpecialActionButtonStyle}" />
+                            <Button
+                                Click="OnOpenRecipeParametersClick"
+                                Content="{DynamicResource Right_RecipeParameters}"
+                                IsEnabled="{Binding CanViewRecipeParameters}"
+                                Style="{StaticResource SpecialActionButtonStyle}" />
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
             </Border>
         </Grid>
 
-        <Border Grid.Row="2"
-                Background="{DynamicResource SurfaceBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="0,1,0,0">
+        <Border
+            Grid.Row="2"
+            Background="{DynamicResource SurfaceBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="0,1,0,0">
             <Grid Margin="28,0">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <TextBlock VerticalAlignment="Center"
-                           FontFamily="{StaticResource MonoFont}"
-                           FontSize="10"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           Text="{DynamicResource Main_Version}" />
-                <TextBlock Grid.Column="1" Margin="20,0" VerticalAlignment="Center" FontSize="10"
-                           Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding MotionStartupMessage}"
-                           ToolTip="{Binding MotionStartupMessage}" TextTrimming="CharacterEllipsis"
-                           AutomationProperties.LiveSetting="Polite" />
-                <TextBlock Grid.Column="2" HorizontalAlignment="Right"
-                           VerticalAlignment="Center"
-                           FontFamily="{StaticResource MonoFont}"
-                           FontSize="10"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           Text="{Binding CurrentTime}" />
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontFamily="{StaticResource MonoFont}"
+                    FontSize="10"
+                    Foreground="{DynamicResource TextSecondaryBrush}"
+                    Text="{DynamicResource Main_Version}" />
+                <TextBlock
+                    Grid.Column="1"
+                    Margin="20,0"
+                    VerticalAlignment="Center"
+                    AutomationProperties.LiveSetting="Polite"
+                    FontSize="10"
+                    Foreground="{DynamicResource TextSecondaryBrush}"
+                    Text="{Binding MotionStartupMessage}"
+                    TextTrimming="CharacterEllipsis"
+                    ToolTip="{Binding MotionStartupMessage}" />
+                <TextBlock
+                    Grid.Column="2"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    FontFamily="{StaticResource MonoFont}"
+                    FontSize="10"
+                    Foreground="{DynamicResource TextSecondaryBrush}"
+                    Text="{Binding CurrentTime}" />
             </Grid>
         </Border>
     </Grid>
