@@ -34,10 +34,19 @@ public partial class MainWindow : Window
         _appConfigService = appConfigService;
         InitializeComponent();
         Closing += OnClosingRequested;
+        ContentRendered += OnFirstContentRendered;
         StateChanged += OnWindowStateChanged;
         SourceInitialized += OnSourceInitialized;
         DataContextChanged += OnDataContextChanged;
         _userService.AccessChanged += OnAccessChanged;
+    }
+
+    private async void OnFirstContentRendered(object? sender, EventArgs args)
+    {
+        ContentRendered -= OnFirstContentRendered;
+        if (_shutdownInProgress || DataContext is not MainViewModel viewModel) return;
+        try { await viewModel.InitializeMotionAsync(); }
+        catch (Exception error) { _logService.Alarm("主界面运控初始化异常", "MotionStartup", exception: error); }
     }
 
     private void OnAccessChanged(object? sender, EventArgs args)
@@ -232,6 +241,7 @@ public partial class MainWindow : Window
         }
 
         Closing -= OnClosingRequested;
+        ContentRendered -= OnFirstContentRendered;
         DataContextChanged -= OnDataContextChanged;
         _userService.AccessChanged -= OnAccessChanged;
 

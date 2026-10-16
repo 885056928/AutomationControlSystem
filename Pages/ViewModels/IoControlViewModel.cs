@@ -189,7 +189,8 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
         {
             // 只按方向和完整编号匹配，禁止按列表位置或名称猜测真实输出地址。
             var matches = Session.Snapshot.DigitalIo.Points.Where(point => point.Direction == direction &&
-                string.Equals(point.PointId, configuration.Id, StringComparison.OrdinalIgnoreCase)).ToArray();
+                string.Equals(point.PointId, configuration.Id, StringComparison.OrdinalIgnoreCase)
+                && (string.IsNullOrEmpty(point.ControllerId) || string.Equals(point.ControllerId, configuration.ControllerId?.Trim(), StringComparison.OrdinalIgnoreCase))).ToArray();
             var runtime = matches.Length == 1 ? matches[0] : null;
             target.Add(new ConfiguredIoPoint
             {

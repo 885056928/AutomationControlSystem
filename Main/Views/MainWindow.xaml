@@ -528,12 +528,17 @@
                 BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,1,0,0">
             <Grid Margin="28,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <TextBlock VerticalAlignment="Center"
                            FontFamily="{StaticResource MonoFont}"
                            FontSize="10"
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            Text="{DynamicResource Main_Version}" />
-                <TextBlock HorizontalAlignment="Right"
+                <TextBlock Grid.Column="1" Margin="20,0" VerticalAlignment="Center" FontSize="10"
+                           Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding MotionStartupMessage}"
+                           ToolTip="{Binding MotionStartupMessage}" TextTrimming="CharacterEllipsis"
+                           AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Grid.Column="2" HorizontalAlignment="Right"
                            VerticalAlignment="Center"
                            FontFamily="{StaticResource MonoFont}"
                            FontSize="10"

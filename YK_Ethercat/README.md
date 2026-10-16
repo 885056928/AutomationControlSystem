@@ -86,3 +86,7 @@ YK_Ethercat/
 ```
 
 DLL 分类为项目虚拟链接，实际文件仍位于 `YouKongSdkDirectory` 对应 SDK 目录，不复制供应商安装目录到源码仓库。`Link` 指定分类位置，`TargetPath` 保持构建和发布输出中的 DLL 位于根目录，供官方 P/Invoke 正常查找。源码仅移动目录，命名空间、公共 API 与连接行为不变。
+
+## 数字 IO 物理映射
+
+YkIo.ReadInputLocation / ReadOutputLocation 包装官方 YKM_ReadInputLocation / YKM_ReadOutputLocation，返回全局字节所属主站、物理类型、从站和模块。卡序号与卡内地址转换在 Hardware 中完成，底层 IO 读写仍接收 SDK 全局 byteIndex 和 bitOffset，不改变厂商协议或供应商源码。

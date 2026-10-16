@@ -19,6 +19,7 @@ public sealed class MotionControlSessionViewModel : ObservableObject
     private readonly HashSet<Task> _tasks = [];
     private readonly System.Windows.Threading.Dispatcher? _dispatcher = Application.Current?.Dispatcher;
     private Task? _shutdownTask;
+    private Task? _initializationTask;
     private bool _closing;
     private bool _busy;
     private int _statusVersion;
@@ -28,6 +29,7 @@ public sealed class MotionControlSessionViewModel : ObservableObject
     public bool IsConnected => _manager.ConnectionState == MotionConnectionState.Connected;
     public bool IsBusy => _busy;
     public bool IsStateConfirmed { get; private set; }
+    public string InitializationError { get; private set; } = string.Empty;
     public string ControllerName => _manager.ControllerName;
     public string ConnectionText => LanguageManager.GetString(IsConnected ? "Motion_Connected" : "Motion_Disconnected");
     public string StatusMessage => LanguageManager.GetString(_statusKey);
@@ -57,6 +59,33 @@ public sealed class MotionControlSessionViewModel : ObservableObject
         // 执行前再次鉴权；不能仅依赖按钮上一次计算的可用状态。
         if (!HasAccess(permission)) { SetStatus("Permission_Denied"); return Task.CompletedTask; }
         if (!interrupt && IsBusy) { SetStatus("Motion_Busy"); return Task.CompletedTask; }
+        return StartTrackedAsync(operation, interrupt);
+    }
+    /// <summary>主窗口首次显示后执行系统连接；独立于手动运控权限，但仍受登录、关闭及任务回收约束。</summary>
+    public Task InitializeAsync() => _initializationTask ??= InitializeCoreAsync();
+    private async Task InitializeCoreAsync()
+    {
+        if (_closing || _users.CurrentUser is null) return;
+        // 页面首次显示若已有配置回读，先等待完成，保持原有串行操作约束。
+        if (_tasks.Count > 0) await Task.WhenAll(_tasks.ToArray());
+        if (_closing || _users.CurrentUser is null) return;
+        await StartTrackedAsync(async token =>
+        {
+            try
+            {
+                var result = await _manager.ConnectAsync(token);
+                if (!result.Success)
+                {
+                    InitializationError = result.Message;
+                    _logs?.Alarm("启动运控连接被拒绝", "MotionStartup", new { result.Message });
+                }
+                return result;
+            }
+            catch (Exception error) { InitializationError = error.Message; throw; }
+        }, false);
+    }
+    private Task StartTrackedAsync(Func<CancellationToken, Task<MotionOperationResult>> operation, bool interrupt)
+    {
         if (!interrupt) _busy = true;
         Notify();
         var task = ExecuteCoreAsync(operation, interrupt);

@@ -35,3 +35,7 @@ BasicConfigService / RecipeConfigService 成功加载或完成本地保存后发
 ## 轴限位与原点信号
 
 AxisRuntimeState 增加 PositiveLimit、NegativeLimit 和 OriginSignal 三个可空布尔字段；null 代表驱动未提供信号，不能当作 OFF。OriginSignal 为原点传感器状态，IsHomed 仍表示回零完成；界面在未连接或状态未确认时不展示过期信号。
+
+## 连接身份
+
+轴与数字 IO 运行状态增加可选 ControllerId，轴增加可空 AxisNo，记录连接时的身份与实际轴号；配置页面刷新后可拒绝旧连接与新配置的错误匹配。旧驱动未提供时保留兼容的空值；这些字段属于内存运行快照，不更改配置持久化格式。

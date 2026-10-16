@@ -2,6 +2,11 @@ namespace RunTimeData.Models;
 
 public sealed record AxisRuntimeState
 {
+    /// <summary>连接时绑定的控制器身份；旧驱动未提供时为空。</summary>
+    public string ControllerId { get; init; } = string.Empty;
+    /// <summary>实际绑定的物理轴号；用于拒绝配置修改后与旧连接的错误匹配。</summary>
+    public int? AxisNo { get; init; }
+
     public string AxisId { get; init; } = string.Empty;
 
     public string DisplayName { get; init; } = string.Empty;

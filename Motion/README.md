@@ -10,23 +10,29 @@
 - 提供无硬件依赖的 `SimulationMotionController` 用于开发测试。
 ## 轴与数字 IO 控制
 
-Main 的“轴控制”和“IO 控制”页面共用一个 MotionControlManager、RuntimeDataStore 和会话。默认 SimulationMotionController 未连接，提供 X/Y/Z 三轴、8 DI/8 DO；轴和点位数量由快照决定，可为空或使用非连续编号。页面进入及操作成功后回读，不启动后台轮询。DI 只读，DO 写入后回读确认，失败不提前显示请求值。
+Main 的“轴控制”和“IO 控制”页面共用一个 MotionControlManager、RuntimeDataStore 和会话。Main 登录后按 ControllerId 连接所需控制器，显式配置 Simulation 时才创建配置对应的仿真轴和点位；独立 SimulationMotionController 仍提供 X/Y/Z 三轴、8 DI/8 DO 默认示例；轴和点位数量由快照决定，可为空或使用非连续编号。页面进入及操作成功后回读，不启动后台轮询。DI 只读，DO 写入后回读确认，失败不提前显示请求值。
 
 ## 接入其他控制卡
 
 1. 在 Motion 下继承 `MotionControllerBase`，实现 ControllerName、ConnectionState、EmergencyStopActive，以及 Connect/Disconnect/EnableAxis/Home/MoveAbsolute/MoveRelative/Stop/EmergencyStop/ReadSnapshot 对应的 `*CoreAsync` 方法。
 2. 使用稳定的 AxisId 与 PointId 映射 SDK 通道，显示名称单独返回；不要假定编号连续。支持数字 IO 时重写 ReadDigitalIoCoreAsync、WriteDigitalOutputCoreAsync，不支持时沿用基类默认能力。输入点位禁止写入。
 3. SDK 拒绝操作时返回 MotionOperationResult.Failed；通信及回读失败向上传播异常。成功回读必须反映实际设备状态，禁止用请求位置/输出值模拟成功。
-4. 实现取消与紧急操作的设备语义。停止/急停必须可在普通操作等待完成时执行，不能等待普通操作所持的锁。驱动负责安全串行化 SDK 调用；取消等待不等于设备已经停止，释放前应按厂商要求停止并断开。
+4. 实现取消与紧急操作的设备语义。急停保持应立即生效，并在当前不可中断的 SDK 调用结束后停止；排队普通指令必须在 SDK 下发前重新检查急停。驱动负责安全串行化 SDK 调用；取消等待不等于设备已经停止，释放前应按厂商要求停止并断开。
 5. DisposeResourcesCoreAsync 释放 SDK 句柄等资源；基类断开失败也会执行资源释放，并汇总异常。
-6. 创建 `new MotionControlManager(new VendorController(...), new RuntimeDataStore())`，通过 MainViewModel 最后一个可选参数 motionManager 注入。页面无需按厂商重写。
+6. 创建 `new MotionControlManager(new VendorController(...), new RuntimeDataStore())`，通过 MainViewModel 可选参数 motionManager 注入；默认启动注册入口为 Main/Startup/MotionStartupConfiguration.CreateDefaultRegistrations。页面无需按厂商重写。
 
 窗口退出和重新登录等待 ShutdownMotionAsync 完成，然后同步 Dispose 解除界面订阅。独立使用会话时同样必须 await ShutdownAsync，不能只解除通知或页面 Dispose。
 
-当前只提供仿真子类，不包含未经验证的厂商 SDK，也未执行真实硬件验证。
+现提供 SimulationMotionController、YkEthercatMotionController 和 ConfiguredMotionController；厂商调用经 Hardware 门面接入，未执行真实硬件验证。
 
 ## 速度运动与轴信号
 
 MoveVelocityAsync 接受非零带符号速度，正负号表示方向；Manager 成功后回读，基类沿用连接、急停、取消和释放约束。子类可重写 MoveVelocityCoreAsync，未实现时返回不支持，既有控制器可继续使用。仿真速度运动只设置 IsMoving 与 Velocity，位置不按时间虚构；停止/急停回读后恢复静止。
 
-轴快照的 PositiveLimit、NegativeLimit、OriginSignal 为可空信号，驱动应按实际回读映射，不提供时保留 null；OriginSignal 与 IsHomed 独立。未接入厂商 Motion 子类，不执行真实硬件验证。
+轴快照的 PositiveLimit、NegativeLimit、OriginSignal 为可空信号，驱动应按实际回读映射，不提供时保留 null；OriginSignal 与 IsHomed 独立。优易控子类返回 SDK 实际信号，未执行真实硬件验证。
+
+## 配置路由与优易控驱动
+
+ConfiguredMotionController 延迟创建启动注册表，依 ControllerId 串行连接、按逻辑轴名和输出完整编号路由；失败回收已连接控制器，急停和释放逐个尝试并汇总错误。YkEthercatMotionController 经 Hardware 调用本机 Runtime，实际轴号来自 AxisNo；只在同步 SDK 边界切换线程，关闭等待已进入调用完成。急停保持不能由重连清除，排队指令下发前重新检查。优易控回原使用控制器现有参数，运动仅替换本次输入速度，不自动持久化或下发整份速度 JSON。
+
+运行快照包含连接时 ControllerId，优易控轴还包含实际 AxisNo；页面配置换卡或换轴后拒绝匹配旧连接。IO 卡内地址规则、Runtime 物理映射和启动行为见根 README 的“登录后初始化轴、IO 与控制器”。

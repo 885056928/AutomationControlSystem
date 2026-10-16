@@ -7,6 +7,26 @@ public sealed class YkIo
 {
     private readonly YkClient _client;
     internal YkIo(YkClient client) => _client = client;
+    /// <summary>读取输入字节的实际物理归属，不存在的序号由 valid 字段表示。</summary>
+    public YKS_DigitalIOHardInfo ReadInputLocation(uint byteIndex)
+    {
+        YkValidation.DigitalAddress(byteIndex, 0);
+        return _client.Execute(handle =>
+        {
+            YkException.Check("YKM_ReadInputLocation", ProCon.YKM_ReadInputLocation(handle, byteIndex, out var location));
+            return location;
+        });
+    }
+    /// <summary>读取输出字节的实际物理归属。</summary>
+    public YKS_DigitalIOHardInfo ReadOutputLocation(uint byteIndex)
+    {
+        YkValidation.DigitalAddress(byteIndex, 0);
+        return _client.Execute(handle =>
+        {
+            YkException.Check("YKM_ReadOutputLocation", ProCon.YKM_ReadOutputLocation(handle, byteIndex, out var location));
+            return location;
+        });
+    }
     /// <summary>读取输入状态，不提供输入强制写入功能。</summary>
     public bool ReadInputBit(uint byteIndex, uint bitOffset)
     {

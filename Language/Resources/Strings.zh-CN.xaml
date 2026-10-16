@@ -379,4 +379,9 @@
     <sys:String x:Key="Motion_LogExportFailed">日志导出失败：</sys:String>
     <sys:String x:Key="Motion_LogExported">当前窗口日志已导出：</sys:String>
     <sys:String x:Key="Motion_LogScopeHint">仅导出本窗口当前显示的日志，不包含系统历史日志。</sys:String>
+    <sys:String x:Key="Motion_StartupPending">运控等待初始化</sys:String>
+    <sys:String x:Key="Motion_StartupConnecting">正在初始化轴、IO 和控制器连接…</sys:String>
+    <sys:String x:Key="Motion_StartupConnected">运控已连接：</sys:String>
+    <sys:String x:Key="Motion_StartupFailed">运控初始化失败：</sys:String>
+    <sys:String x:Key="Motion_StartupNoDevices">未配置需要连接的轴或 IO</sys:String>
 </ResourceDictionary>

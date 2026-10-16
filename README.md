@@ -41,7 +41,7 @@ IO 配置列表增加实时搜索：按编号、名称、描述、分组或线�
 
 ## IO 控制配置显示
 
-IoControlView 按程序目录 `Config/Machine/InputConfig.json` 和 `OutputConfig.json` 的顺序显示点位，包括编号、名称、描述、分组、线标、反向和启用。点击刷新重新读取配置与控制卡状态；按方向和完整编号匹配回读，未匹配、未连接或回读失败时不显示为 OFF。未启用、未匹配、状态未确认以及急停时禁止输出操作；反向配置同时作用于显示逻辑值和输出写入。配置文件缺失、损坏或编号重复时提示错误并停止使用该配置，页面不自动生成替代点位。仿真卡默认 DI0/DO0 与现场 I/Q 编号不同，不按序号猜测映射；驱动应返回配置对应的完整编号。
+IoControlView 按程序目录 `Config/Machine/InputConfig.json` 和 `OutputConfig.json` 的顺序显示点位，包括编号、名称、描述、分组、线标、反向和启用。点击刷新重新读取配置与控制卡状态；按方向和完整编号匹配回读，未匹配、未连接或回读失败时不显示为 OFF。未启用、未匹配、状态未确认以及急停时禁止输出操作；反向配置同时作用于显示逻辑值和输出写入。配置文件缺失、损坏或编号重复时提示错误并停止使用该配置，页面不自动生成替代点位。Main 显式配置 Simulation 时按配置名称与完整 IO 编号创建仿真点位；独立仿真类仍保留 X/Y/Z、DI0/DO0 默认示例。
 
 IO 控制页面的输入点位增加状态灯与 ON/OFF 文字：绿色为 ON、深灰为 OFF，未确认/未匹配/未启用使用空心灯和明确文字。每个输出点位增加“切换”按钮，按该点位已确认的逻辑值切换 ON/OFF，不依赖当前选中行；写入和显示均应用反向配置，未提前显示请求值，结果以回读为准。未连接、未启用、未匹配、状态未确认、忙碌、急停或无权限时禁止切换。
 
@@ -49,7 +49,7 @@ IO 控制页面改为左右输入/输出表格，每行展示一个配置点位�
 
 ## 轴本地配置
 
-`AxisConfiguration` 包含 `ControllerId`（字符串）、`AxisNo`（整数）、`AxisName`、`Description`、`Group`、`Type` 六个 JSON 字段，配置列表保存在程序目录 `Config/Machine/AxisConfig.json`。默认示例为轴 0、X、X方向移动轴、Main、EtelAxis。`AxisConfigService.Load/Save` 复用现有 JSON 持久化机制；Main 启动时仅创建缺失文件，已有或损坏的文件不被默认配置覆盖，构建和发布也不覆盖现场文件。轴类型保留字符串，目前作为参数保存，不自动创建或连接驱动。
+`AxisConfiguration` 包含 `ControllerId`（字符串）、`AxisNo`（整数）、`AxisName`、`Description`、`Group`、`Type` 六个 JSON 字段，配置列表保存在程序目录 `Config/Machine/AxisConfig.json`。默认示例为轴 0、X、X方向移动轴、Main、EtelAxis。`AxisConfigService.Load/Save` 复用现有 JSON 持久化机制；Main 启动时仅创建缺失文件，已有或损坏的文件不被默认配置覆盖，构建和发布也不覆盖现场文件。轴类型保留字符串；登录后由 ControllerId 选择驱动，不按 Type 猜测控制器。
 
 ## Tool 轴配置
 
@@ -73,7 +73,7 @@ Tool 的 IO配置与轴配置通过“选择文件”打开已有 JSON，选中�
 
 ## 优易控硬件底层项目
 
-新增 `YK_Ethercat` 类库，依赖方向为 `Motion → Hardware → YK_Ethercat → 优易控官方 SDK`。SDK 默认从 `D:\YouKong\ProCon` 引用，可通过 MSBuild 的 `YouKongSdkDirectory` 覆盖；托管接口及对应位数的原生库复制到构建/发布输出，其他开发机和 CI 也须安装 SDK。现已提供分类底层封装，尚未实现 Motion 真机控制器适配，Main 继续使用仿真。构建、部署与资料位置见 [YK_Ethercat/README.md](YK_Ethercat/README.md)。
+新增 `YK_Ethercat` 类库，依赖方向为 `Motion → Hardware → YK_Ethercat → 优易控官方 SDK`。SDK 默认从 `D:\YouKong\ProCon` 引用，可通过 MSBuild 的 `YouKongSdkDirectory` 覆盖；托管接口及对应位数的原生库复制到构建/发布输出，其他开发机和 CI 也须安装 SDK。现已提供分类底层封装及 Motion 优易控适配，Main 登录后按 ControllerId 自动连接。构建、部署与资料位置见 [YK_Ethercat/README.md](YK_Ethercat/README.md)。
 
 ## 优易控接口源码
 
@@ -81,7 +81,7 @@ Tool 的 IO配置与轴配置通过“选择文件”打开已有 JSON，选中�
 
 ## 优易控分类封装
 
-`YK_Ethercat` 增加 `YkClient` 及 `Axis`、`Io`、`System`、`Pdo`、`Sdo` 五类底层入口，统一管理本地/远程连接和 SDK 返回码。支持轴参数与单轴运动、数字/模拟 IO、Runtime 系统及总线参数、PDO 16 位字数组读写和 SDO 命令队列；具体范围和调用示例见 [YK_Ethercat/README.md](YK_Ethercat/README.md)。失败抛出包含原始返回码的 `YkException`；不自动轮询、重试、复位或连接设备。Main 继续使用仿真，Motion 真机适配及真实设备验证尚未完成。
+`YK_Ethercat` 增加 `YkClient` 及 `Axis`、`Io`、`System`、`Pdo`、`Sdo` 五类底层入口，统一管理本地/远程连接和 SDK 返回码。支持轴参数与单轴运动、数字/模拟 IO、Runtime 系统及总线参数、PDO 16 位字数组读写和 SDO 命令队列；具体范围和调用示例见 [YK_Ethercat/README.md](YK_Ethercat/README.md)。失败抛出包含原始返回码的 `YkException`；不自动轮询、重试、复位或连接设备。Main 登录后按配置连接优易控本机 Runtime；真实设备验证尚未执行。
 
 ## 优易控项目文件分类
 
@@ -89,7 +89,7 @@ Tool 的 IO配置与轴配置通过“选择文件”打开已有 JSON，选中�
 
 ## 硬件依赖层级
 
-项目依赖调整为 `Motion → Hardware → YK_Ethercat → 优易控 SDK`：Hardware 直接引用 YK_Ethercat，Motion 保留 Hardware 引用并移除 YK_Ethercat 直接引用。功能接口和默认仿真行为不变。
+项目依赖调整为 `Motion → Hardware → YK_Ethercat → 优易控 SDK`：Hardware 直接引用 YK_Ethercat，Motion 保留 Hardware 引用并移除 YK_Ethercat 直接引用。底层依赖方向保持不变，Main 按下文的启动流程选择控制器。
 
 ## 单轴速度配置
 
@@ -167,7 +167,7 @@ Tool 的 IO配置与轴配置通过“选择文件”打开已有 JSON，选中�
 
 ## 运控页面布局调整
 
-轴控制与 IO 控制页移除顶部控制卡连接面板（Simulation、连接状态、连接/断开/刷新/急停按钮，以及该区域的仿真、忙碌、急停和状态未确认提示）。轴参数、轴操作、IO 表格与底部反馈保持原有功能，内容区域向上扩展。移除未使用的共享连接模板，不改变后台连接、权限、急停或状态确认逻辑，不自动连接设备。
+轴控制与 IO 控制页移除顶部控制卡连接面板（Simulation、连接状态、连接/断开/刷新/急停按钮，以及该区域的仿真、忙碌、急停和状态未确认提示）。轴参数、轴操作、IO 表格与底部反馈保持原有功能，内容区域向上扩展。移除未使用的共享连接模板，权限、急停及状态确认门槛保留，控制器连接由 Main 登录后的初始化流程负责。
 
 ## IO 群组选择与全局搜索
 
@@ -179,4 +179,16 @@ IO 控制页顶部增加群组选择与实时搜索，输入/输出两侧同时�
 
 轴配置 `AxisConfig.json`、输入 IO `InputConfig.json` 和输出 IO `OutputConfig.json` 均增加字符串字段 `ControllerId`，默认空字符串表示未指定控制器。现有 35 个轴、160 个输入点位和 128 个输出点位的 `ControllerId` 统一设置为 `"YK_Ethercat"`，Main Debug 对应运行文件同步更新，其他参数值保留。旧文件缺少字段时兼容为空字符串，只读加载不改写文件，显式保存时写入 `ControllerId`。
 
-Tool 的轴配置与 IO 配置增加控制器标识列、草稿输入框和搜索匹配。新增、修改、取消、删除其他记录时保持控制器标识完整，不影响未编辑记录。字段目前作为配置标识保存，尚未用于多控制器路由，不改变原有编号唯一性规则。
+Tool 的轴配置与 IO 配置增加控制器标识列、草稿输入框和搜索匹配。新增、修改、取消、删除其他记录时保持控制器标识完整，不影响未编辑记录。Main 登录后按该字段分组连接并路由轴与输出；不改变原有编号唯一性规则。
+
+## 登录后初始化轴、IO 与控制器
+
+Main 登录成功、主窗口首次完成显示后读取 AxisConfig.json、InputConfig.json、OutputConfig.json，按轴及启用 IO 的 ControllerId 去重、串行连接。同一标识只创建一个会话；YK_Ethercat 使用本机 Runtime ConnectLocal，只有显式配置 Simulation 才使用仿真。空标识、未知控制器或非法地址显示具体错误，连接失败回收已连接控制器，不自动回退仿真。未配置轴和启用 IO 时显示无设备提示。
+
+主界面底部显示初始化结果，失败详情可通过悬停查看，并写入现有日志。初始化只连接并回读实际状态，不自动使能、回零、运动、复位或写输出；轴与 IO 均回读成功后才确认状态。配置修改了控制器或物理轴号时，不匹配旧连接，需重新登录建立新会话。关闭或重新登录等待活动 SDK 调用结束；对本次连接中由本程序发起过运动的轴尝试停止并有界回读确认，再释放连接，不自动停止连接前由外部程序启动的轴。
+
+优易控 IO 编号按卡内规则解析：I0000/Q0000 为第一张 IO 卡，I0001/Q0001 为第二张，.00～.07 为字节 0、.08～.15 为字节 1、.16～.23 为字节 2、.24～.31 为字节 4，位偏移均为尾号取余 8；按已确认规则跳过卡内字节 3。此布局仅用于优易控。
+
+SDK 接受全局字节地址，Hardware 扫描 SDK 支持的完整字节范围读取输入/输出物理位置（支持稀疏分配），按主站、物理类型、从站、模块排序确定 IO 卡序号，排除驱动器 IO；输入与输出分别使用该卡的实际全局起始地址加卡内字节。目标字节必须仍属于同一张卡，否则明确失败，避免越界访问下一张卡。现场 Runtime 须具有对应字节映射；连接内固定映射，重新连接重新读取。
+
+验证使用模拟 Hardware 和本地构建，不代表已连接现场 Runtime 或完成真机验证。

@@ -278,8 +278,10 @@ public sealed class AxisControlViewModel : ObservableObject, IDisposable
         _allConfiguredAxes.Clear();
         foreach (var configuration in AxisParameters)
         {
-            // AxisId 是驱动返回的逻辑标识，只与轴名称唯一匹配，禁止按列表位置或编号猜测地址。
-            var matches = Session.Snapshot.Axes.Where(axis => string.Equals(axis.AxisId, configuration.AxisName, StringComparison.OrdinalIgnoreCase)).ToArray();
+            // 逻辑名称、连接时轴号与控制器必须一致；配置换卡/换轴后需重新登录建立连接，禁止误用旧目标。
+            var matches = Session.Snapshot.Axes.Where(axis => string.Equals(axis.AxisId, configuration.AxisName, StringComparison.OrdinalIgnoreCase)
+                && (!axis.AxisNo.HasValue || axis.AxisNo == configuration.AxisNo)
+                && (string.IsNullOrEmpty(axis.ControllerId) || string.Equals(axis.ControllerId, configuration.ControllerId?.Trim(), StringComparison.OrdinalIgnoreCase))).ToArray();
             _allConfiguredAxes.Add(new ConfiguredAxis { Configuration = configuration, Runtime = matches.Length == 1 ? matches[0] : null,
                 IsStateConfirmed = Session.IsConnected && Session.IsStateConfirmed });
         }

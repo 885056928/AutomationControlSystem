@@ -377,4 +377,9 @@
     <sys:String x:Key="Motion_LogExportFailed">Log export failed: </sys:String>
     <sys:String x:Key="Motion_LogExported">Current window log exported: </sys:String>
     <sys:String x:Key="Motion_LogScopeHint">Exports only the log entries currently shown in this window, excluding system history.</sys:String>
+    <sys:String x:Key="Motion_StartupPending">Motion initialization pending</sys:String>
+    <sys:String x:Key="Motion_StartupConnecting">Initializing axes, IO and controller connections…</sys:String>
+    <sys:String x:Key="Motion_StartupConnected">Motion connected: </sys:String>
+    <sys:String x:Key="Motion_StartupFailed">Motion initialization failed: </sys:String>
+    <sys:String x:Key="Motion_StartupNoDevices">No configured axes or IO require a connection</sys:String>
 </ResourceDictionary>

@@ -18,4 +18,8 @@
 - `HardwareManager`
 ## 项目依赖
 
-依赖层级为 `Motion → Hardware → YK_Ethercat → 优易控 SDK`。Hardware 直接引用 YK_Ethercat，Motion 仅通过 Hardware 获得厂商依赖，不再直接引用 YK_Ethercat。此调整不自动连接设备或切换 Main 的仿真控制器。
+依赖层级为 `Motion → Hardware → YK_Ethercat → 优易控 SDK`。Hardware 直接引用 YK_Ethercat，Motion 仅通过 Hardware 获得厂商依赖，不再直接引用 YK_Ethercat。YkEthercatHardware 负责优易控 SDK 调用，连接时机由 Main 登录后的 Motion 初始化流程负责。
+
+## 优易控硬件入口
+
+Controllers/YkEthercatHardware 封装本机连接、轴状态和指令、数字 IO、物理字节归属回读；Models/YkAxisReadback 返回真实轴信号。Models/YkIoAddress 仅解析用户确认的优易控布局（尾号 24～31 对应卡内字节 4），通过 SDK 物理位置信息转换卡内地址为全局字节，校验目标仍属于同卡，避免不同 IO 卡地址重叠。连接内固定映射，断开后重建；构造对象不会加载原生库或连接设备。未执行真机验证。

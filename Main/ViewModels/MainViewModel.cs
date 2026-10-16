@@ -1,6 +1,7 @@
 ﻿using BasicConfig.Services;
 using Common.Models;
 using Motion.Services;
+using Main.Startup;
 using RunTimeData.Services;
 using Pages.ViewModels;
 using Common.Mvvm;
@@ -20,6 +21,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     #region 属性
 
     private readonly MotionControlSessionViewModel _motionSession;
+    private Task? _motionInitializationTask;
+    private bool _motionClosing;
+    private string _motionStartupKey = "Motion_StartupPending";
+    private string _motionStartupDetail = string.Empty;
+    public string MotionStartupMessage => LanguageManager.GetString(_motionStartupKey) + _motionStartupDetail;
     private readonly DispatcherTimer _clockTimer;
     private readonly ILogService? _logService;
     private BasicConfigService? _basicConfigService;
@@ -186,7 +192,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _logService = logService;
         _userService = userService;
         _motionSession = new MotionControlSessionViewModel(
-            motionManager ?? new MotionControlManager(new SimulationMotionController(), new RuntimeDataStore()), userService, logService);
+            motionManager ?? new MotionControlManager(new ConfiguredMotionController(new MotionStartupConfiguration().CreateDefaultRegistrations), new RuntimeDataStore()), userService, logService);
         AxisControl = new AxisControlViewModel(_motionSession);
         IoControl = new IoControlViewModel(_motionSession);
         _recipeConfigService = recipeConfigService;
@@ -280,7 +286,29 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _logService?.Process("追溯编号更新", "MainWindow", new { BatchNumber, WaferNumber, TapeNumber });
     }
 
-    public Task ShutdownMotionAsync() => _motionSession.ShutdownAsync();
+    /// <summary>由主窗口首次完成显示后调用；复用同一任务，防止重复建立 Runtime 连接。</summary>
+    public Task InitializeMotionAsync() => _motionInitializationTask ??= InitializeMotionCoreAsync();
+    private async Task InitializeMotionCoreAsync()
+    {
+        if (_motionClosing) return;
+        _motionStartupKey = "Motion_StartupConnecting";
+        OnPropertyChanged(nameof(MotionStartupMessage));
+        _logService?.Operation("主界面初始化运控连接", "MotionStartup");
+        await _motionSession.InitializeAsync();
+        if (_motionClosing) return;
+        var ready = _motionSession.IsConnected && _motionSession.IsStateConfirmed;
+        var noDevices = !ready && _motionSession.IsStateConfirmed && string.IsNullOrEmpty(_motionSession.ControllerName)
+            && string.IsNullOrEmpty(_motionSession.InitializationError);
+        _motionStartupKey = ready ? "Motion_StartupConnected" : noDevices ? "Motion_StartupNoDevices" : "Motion_StartupFailed";
+        _motionStartupDetail = ready ? _motionSession.ControllerName : _motionSession.InitializationError;
+        OnPropertyChanged(nameof(MotionStartupMessage));
+        if (ready) _logService?.Operation("主界面运控初始化完成", "MotionStartup", new { Controller = _motionSession.ControllerName });
+    }
+    public Task ShutdownMotionAsync()
+    {
+        _motionClosing = true;
+        return _motionSession.ShutdownAsync();
+    }
 
     public void Dispose()
     {
@@ -383,6 +411,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private void OnLanguageChanged(object? sender, EventArgs eventArgs)
     {
         OnPropertyChanged(nameof(RecipeStatusMessage));
+        OnPropertyChanged(nameof(MotionStartupMessage));
         foreach (var menuItem in MenuItems)
         {
             menuItem.RefreshLocalization();
