@@ -41,7 +41,8 @@ public sealed class AxisSpeedConfigService
     }
 
     /// <summary>读取单轴文件；缺失时采用指定默认运动参数创建，保留已有配置。</summary>
-    public AxisSpeedConfiguration Load(AxisConfiguration axis)
+    /// <param name="readOnly">为 true 时仅返回默认值或兼容读取旧文件，不创建、迁移或改写文件。</param>
+    public AxisSpeedConfiguration Load(AxisConfiguration axis, bool readOnly = false)
     {
         ArgumentNullException.ThrowIfNull(axis);
         ArgumentOutOfRangeException.ThrowIfNegative(axis.AxisNo);
@@ -49,14 +50,16 @@ public sealed class AxisSpeedConfigService
         var legacyPath = Path.Combine(DirectoryPath, "Axis" + axis.AxisNo.ToString(CultureInfo.InvariantCulture) + "Speed.json");
         var migrate = !File.Exists(path) && File.Exists(legacyPath);
         var store = new JsonFileStore<AxisSpeedConfiguration>(migrate ? legacyPath : path);
-        var configuration = store.Load(() => CreateDefaults(axis));
+        var configuration = readOnly && !File.Exists(store.FilePath)
+            ? CreateDefaults(axis)
+            : readOnly ? store.LoadExisting() : store.Load(() => CreateDefaults(axis));
         if (configuration.AxisNo != axis.AxisNo || (!migrate && !string.Equals(configuration.AxisName, axis.AxisName, StringComparison.OrdinalIgnoreCase)))
             throw new IOException($"速度文件中的轴编号或名称与目标轴不一致：{store.FilePath}");
         // 编号旧文件先校验再迁移，避免将错误参数写入新文件；旧文件保留作为备份。
         if (migrate) configuration.AxisName = axis.AxisName;
         try { Validate(configuration); }
         catch (ArgumentException error) { throw new IOException($"轴速度配置无效：{store.FilePath}", error); }
-        if (migrate) Save(configuration);
+        if (migrate && !readOnly) Save(configuration);
         return configuration;
     }
 

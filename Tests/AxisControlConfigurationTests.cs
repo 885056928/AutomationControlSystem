@@ -32,13 +32,15 @@ public sealed class AxisControlConfigurationTests
             service.Save([new() { AxisNo = 7, AxisName = "Changed", Type = "EtelAxis" }]);
             await vm.RefreshCommand.ExecuteAsync(null);
             Assert.Equal("Changed", Assert.Single(vm.AxisParameters).AxisName);
-            Assert.Equal("Y", vm.SelectedAxis!.AxisId);
+            Assert.Null(vm.SelectedAxis);
+            Assert.Equal(new[] { "X", "Y", "Z" }, vm.Axes.Select(axis => axis.AxisId));
             File.WriteAllText(service.ConfigPath, "broken");
             await vm.RefreshCommand.ExecuteAsync(null);
             Assert.Empty(vm.AxisParameters);
             Assert.NotEmpty(vm.ConfigurationMessage);
             Assert.Equal("broken", File.ReadAllText(service.ConfigPath));
-            Assert.Equal("Y", vm.SelectedAxis!.AxisId);
+            Assert.Null(vm.SelectedAxis);
+            Assert.Equal(new[] { "X", "Y", "Z" }, vm.Axes.Select(axis => axis.AxisId));
         }
         finally { await session.ShutdownAsync(); if (Directory.Exists(directory)) Directory.Delete(directory, true); }
     }
@@ -95,7 +97,7 @@ public sealed class AxisControlConfigurationTests
                             window.Width = width; window.UpdateLayout();
                             Assert.True(grid.IsReadOnly);
                             Assert.False(grid.CanUserAddRows);
-                            Assert.Equal(5, grid.Columns.Count);
+                            Assert.Equal(10, grid.Columns.Count);
                             Assert.Single(grid.Items.Cast<object>());
                             Assert.True(grid.ActualWidth > 0);
                             var row = (System.Windows.Controls.DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(0);
@@ -105,6 +107,10 @@ public sealed class AxisControlConfigurationTests
                         }
                         grid.SelectedIndex = 0;
                         Assert.Null(vm.SelectedAxis);
+                        Assert.Equal("AngleCorrectionPusher", vm.SelectedConfiguredAxis!.AxisName);
+                        grid.UpdateLayout();
+                        var selectedRow = (System.Windows.Controls.DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(0);
+                        Assert.Equal("#FFD7A33D", ((System.Windows.Media.SolidColorBrush)selectedRow.BorderBrush).Color.ToString());
                     }
                     catch (Exception exception) { error = exception; }
                     finally { window.Close(); }

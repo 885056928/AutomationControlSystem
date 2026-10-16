@@ -12,7 +12,9 @@ public sealed class MotionControlViewModelTests
     {
         var manager = new MotionControlManager(new SimulationMotionController(), new RuntimeDataStore());
         var session = new MotionControlSessionViewModel(manager, new FakeUserService(), null);
-        using var axis = new AxisControlViewModel(session);
+        using var axes = new AxisControlConfigFixture();
+        using var axis = new AxisControlViewModel(session, axes.Service);
+        axis.SelectedConfiguredAxis = axis.ConfiguredAxes[0];
         using var config = new IoControlConfigFixture();
         using var io = new IoControlViewModel(session, config.Service);
         Assert.False(session.IsConnected);
@@ -40,7 +42,9 @@ public sealed class MotionControlViewModelTests
     {
         var users = new FakeUserService();
         var session = new MotionControlSessionViewModel(new MotionControlManager(new SimulationMotionController(), new RuntimeDataStore()), users, null);
-        using var axis = new AxisControlViewModel(session);
+        using var axes = new AxisControlConfigFixture();
+        using var axis = new AxisControlViewModel(session, axes.Service);
+        axis.SelectedConfiguredAxis = axis.ConfiguredAxes[0];
         await axis.ConnectCommand.ExecuteAsync(null);
         await axis.EnableCommand.ExecuteAsync(null);
         axis.TargetPosition = "bad";

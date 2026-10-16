@@ -22,9 +22,9 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
     private ConfiguredIoPoint? _selectedOutput;
     private readonly List<ConfiguredIoPoint> _allInputs = [], _allOutputs = [];
     private string _searchText = string.Empty;
-    private IoGroupOption _selectedGroup = new(null, string.Empty);
-    public ObservableCollection<IoGroupOption> Groups { get; } = [];
-    public IoGroupOption SelectedGroup
+    private MotionGroupOption _selectedGroup = new(null, string.Empty);
+    public ObservableCollection<MotionGroupOption> Groups { get; } = [];
+    public MotionGroupOption SelectedGroup
     {
         get => _selectedGroup;
         set { if (value is not null && Groups.Contains(value) && SetProperty(ref _selectedGroup, value)) ApplyFilters(); }

@@ -46,6 +46,9 @@ public sealed class JsonFileStore<T> where T : class, new()
         return ReadDocument(FilePath);
     }
 
+    /// <summary>只读取已有文件，缺失或损坏时抛出异常，不创建默认文件或执行迁移。</summary>
+    public T LoadExisting() => ReadDocument(FilePath);
+
     private static T ReadDocument(string path)
     {
         try
