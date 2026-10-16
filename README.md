@@ -177,6 +177,6 @@ IO 控制页顶部增加群组选择与实时搜索，输入/输出两侧同时�
 
 ## 控制器标识 ControllerId
 
-轴配置 `AxisConfig.json`、输入 IO `InputConfig.json` 和输出 IO `OutputConfig.json` 均增加字符串字段 `ControllerId`，默认空字符串表示未指定控制器。现有 35 个轴、160 个输入点位和 128 个输出点位已补充该字段，Main Debug 对应运行文件同步补充，原参数值保留。旧文件缺少字段时兼容为空字符串，只读加载不改写文件，显式保存时写入 `ControllerId`。
+轴配置 `AxisConfig.json`、输入 IO `InputConfig.json` 和输出 IO `OutputConfig.json` 均增加字符串字段 `ControllerId`，默认空字符串表示未指定控制器。现有 35 个轴、160 个输入点位和 128 个输出点位的 `ControllerId` 统一设置为 `"YK_Ethercat"`，Main Debug 对应运行文件同步更新，其他参数值保留。旧文件缺少字段时兼容为空字符串，只读加载不改写文件，显式保存时写入 `ControllerId`。
 
 Tool 的轴配置与 IO 配置增加控制器标识列、草稿输入框和搜索匹配。新增、修改、取消、删除其他记录时保持控制器标识完整，不影响未编辑记录。字段目前作为配置标识保存，尚未用于多控制器路由，不改变原有编号唯一性规则。

@@ -27,7 +27,7 @@ public sealed class AxisConfigTests
         // 保留源 XML 的描述文本，包括前导空格，不擅自整理现场参数。
         Assert.Equal(" Angle Correction Pusher", axes[34].Description);
         using var document = JsonDocument.Parse(File.ReadAllText(service.ConfigPath));
-        Assert.All(document.RootElement.EnumerateArray(), axis => { Assert.Equal(6, axis.EnumerateObject().Count()); Assert.Equal(string.Empty, axis.GetProperty("ControllerId").GetString()); });
+        Assert.All(document.RootElement.EnumerateArray(), axis => { Assert.Equal(6, axis.EnumerateObject().Count()); Assert.Equal("YK_Ethercat", axis.GetProperty("ControllerId").GetString()); });
     }
 
     [Fact]
