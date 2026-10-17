@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
-using Microsoft.Win32;
 using YK_Ethercat.Tool.ViewModels;
 
 namespace YK_Ethercat.Tool.Views;
@@ -41,10 +40,15 @@ public partial class DiagnosticCommandView : UserControl
             if (IsLoaded && DataContext is DiagnosticViewModel { IsConfirmationPending: true }) CancelExecutionButton.Focus();
         }));
     }
-    private async void OnExportLogsClick(object sender, RoutedEventArgs args)
+    private void OnEditorLayoutSizeChanged(object sender, SizeChangedEventArgs args)
     {
-        if (DataContext is not DiagnosticViewModel viewModel || viewModel.Logs.Count == 0) return;
-        var dialog = new SaveFileDialog { Title = "导出当前窗口日志", Filter = "文本日志 (*.txt)|*.txt", FileName = $"YK_Ethercat_{DateTime.Now:yyyyMMdd_HHmmss}.txt" };
-        if (dialog.ShowDialog(Window.GetWindow(this)) == true) await viewModel.ExportLogsCommand.ExecuteAsync(dialog.FileName);
+        // 统一日志栏占用右侧空间后，窄页面将请求与返回上下排列，避免 JSON 编辑区过窄。
+        var stacked = args.NewSize.Width < 560;
+        EditorLayout.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
+        EditorLayout.ColumnDefinitions[1].Width = new GridLength(stacked ? 0 : 12);
+        EditorLayout.ColumnDefinitions[2].Width = stacked ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+        EditorLayout.RowDefinitions[1].Height = new GridLength(stacked ? 10 : 0);
+        EditorLayout.RowDefinitions[2].Height = stacked ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        Grid.SetRow(ResultPanel, stacked ? 2 : 0); Grid.SetColumn(ResultPanel, stacked ? 0 : 2);
     }
 }

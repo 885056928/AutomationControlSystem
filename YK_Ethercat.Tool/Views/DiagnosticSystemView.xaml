@@ -50,11 +50,6 @@
             </Grid>
             <TextBlock Text="{Binding ResultTitle}" Style="{DynamicResource FieldLabelStyle}" Margin="0,0,0,6" />
             <TextBox x:Name="SystemResultViewer" Height="100" Style="{StaticResource JsonEditor}" Text="{Binding ResultJson, Mode=OneWay}" IsReadOnly="True" AutomationProperties.Name="系统操作返回与失败详情" />
-            <DockPanel Margin="0,12,0,6">
-                <Button DockPanel.Dock="Right" Content="清除日志" Command="{Binding ClearLogsCommand}" />
-                <TextBlock Text="当前窗口日志 · 最近 500 条" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
-            </DockPanel>
-            <TextBox Height="120" Style="{StaticResource JsonEditor}" Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" AutomationProperties.Name="系统操作日志" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

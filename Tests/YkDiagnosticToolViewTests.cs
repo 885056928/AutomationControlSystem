@@ -31,6 +31,10 @@ public sealed class YkDiagnosticToolViewTests
                     var menu = Assert.IsType<ListBox>(window.FindName("NavigationMenu"));
                     Assert.Equal(6, menu.Items.Count);
                     var container = Assert.IsType<ContentControl>(window.FindName("PageContainer"));
+                    var logPanel = Assert.IsAssignableFrom<FrameworkElement>(window.FindName("LogPanel"));
+                    Assert.Same(vm, logPanel.DataContext);
+                    Assert.True(logPanel.ActualWidth >= 240);
+                    Assert.True(logPanel.TransformToAncestor(window).Transform(new Point()).X > container.TransformToAncestor(window).Transform(new Point()).X + container.ActualWidth);
                     var systemPage = Assert.Single(VisualChildren(container).OfType<DiagnosticSystemView>());
                     Assert.Equal("系统", vm.SelectedMenu.Title);
                     Assert.True(((Button)systemPage.FindName("LibraryVersionButton")).IsEnabled);
@@ -43,6 +47,8 @@ public sealed class YkDiagnosticToolViewTests
                         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                         var commandPage = Assert.Single(VisualChildren(container).OfType<DiagnosticCommandView>());
                         Assert.Same(vm, commandPage.DataContext);
+                        Assert.Same(logPanel, window.FindName("LogPanel"));
+                        Assert.Single(VisualChildren(window).OfType<TextBox>(), text => text.GetBindingExpression(TextBox.TextProperty)?.ParentBinding.Path?.Path == "LogText");
                         Assert.All(vm.VisibleCommands, command => Assert.Equal(group.Id, command.Group));
                     }
                     Assert.False(vm.IsConnected); Assert.Equal(0, session.Executions);
@@ -82,7 +88,8 @@ public sealed class YkDiagnosticToolViewTests
                     if (pending) Assert.True(((Button)page.FindName("CancelExecutionButton")).IsKeyboardFocused);
                     var editor = (TextBox)page.FindName("ParameterEditor");
                     var result = (TextBox)page.FindName("ResultViewer");
-                    Assert.True(editor.ActualWidth > 200); Assert.True(editor.ActualHeight > 50);
+                    Capture(window, $"yk-tool-editors-{width}.png");
+                    Assert.True(editor.ActualWidth > 200, $"编辑区宽度 {editor.ActualWidth}"); Assert.True(editor.ActualHeight > 50, $"编辑区高度 {editor.ActualHeight}");
                     Assert.True(result.ActualWidth > 200); Assert.True(result.IsReadOnly);
                     var selector = (ComboBox)page.FindName("CommandSelector");
                     Assert.Same(vm.SelectedCommand, selector.SelectedItem);
@@ -142,6 +149,47 @@ public sealed class YkDiagnosticToolViewTests
                     ((TextBox)page.FindName("SystemResultViewer")).BringIntoView();
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     Capture(window, "yk-tool-system-release.png");
+                }
+                catch (Exception error) { failure = error; }
+                finally { window.Close(); }
+            };
+            window.ShowDialog();
+            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        });
+    }
+
+    [Fact]
+    public async Task UnifiedLogPanel_PreservesLogsAcrossPagesAndClearsDisplayedContent()
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var vm = new DiagnosticViewModel(new YkDiagnosticToolTests.FakeSession());
+            var window = new DiagnosticWindow(vm);
+            Exception? failure = null;
+            window.ContentRendered += async (_, _) =>
+            {
+                try
+                {
+                    var panel = Assert.IsAssignableFrom<FrameworkElement>(window.FindName("LogPanel"));
+                    var viewer = Assert.IsType<TextBox>(panel.FindName("LogViewer"));
+                    var clear = Assert.IsType<Button>(panel.FindName("ClearLogsButton"));
+                    var export = Assert.IsType<Button>(panel.FindName("ExportLogsButton"));
+                    Assert.True(viewer.IsReadOnly); Assert.False(clear.IsEnabled); Assert.False(export.IsEnabled);
+                    vm.ReportError(new InvalidOperationException("测试日志：" + new string('长', 1500)));
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    var snapshot = vm.LogText;
+                    Assert.Equal(snapshot, viewer.Text); Assert.True(clear.IsEnabled); Assert.True(export.IsEnabled);
+                    foreach (var menu in vm.Menus)
+                    {
+                        vm.SelectedMenu = menu;
+                        await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                        Assert.Same(panel, window.FindName("LogPanel")); Assert.Equal(snapshot, viewer.Text);
+                    }
+                    Capture(window, "yk-tool-unified-logs.png");
+                    clear.Command.Execute(clear.CommandParameter);
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    Assert.Empty(vm.Logs); Assert.Equal("", viewer.Text);
+                    Assert.False(clear.IsEnabled); Assert.False(export.IsEnabled);
                 }
                 catch (Exception error) { failure = error; }
                 finally { window.Close(); }

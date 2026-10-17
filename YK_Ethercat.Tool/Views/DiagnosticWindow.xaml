@@ -29,8 +29,9 @@
                 </DockPanel>
             </Border>
             <Grid Grid.Column="2">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="320" /><ColumnDefinition Width="12" /><ColumnDefinition Width="300" MinWidth="240" /></Grid.ColumnDefinitions>
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="3" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                <Border Style="{DynamicResource PanelBorderStyle}" Padding="16,10" Margin="0,0,0,8">
+                <Border Grid.ColumnSpan="3" Style="{DynamicResource PanelBorderStyle}" Padding="16,10" Margin="0,0,0,8">
                     <DockPanel>
                         <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
                             <TextBlock Style="{StaticResource DiagnosticConnectionState}" Text="{Binding ConnectionText}" Margin="0,0,18,0" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
@@ -41,7 +42,7 @@
                         <TextBlock Text="{Binding SelectedMenu.Title}" VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold" />
                     </DockPanel>
                 </Border>
-                <ProgressBar Grid.Row="1" IsIndeterminate="{Binding IsBusy}" Height="3" Background="Transparent" Foreground="{DynamicResource AccentBrush}" BorderThickness="0" AutomationProperties.Name="指令执行进度" />
+                <ProgressBar Grid.Row="1" Grid.ColumnSpan="3" IsIndeterminate="{Binding IsBusy}" Height="3" Background="Transparent" Foreground="{DynamicResource AccentBrush}" BorderThickness="0" AutomationProperties.Name="指令执行进度" />
                 <Border Grid.Row="2" Style="{DynamicResource PanelBorderStyle}" Padding="16" Margin="0,12,0,0">
                     <ContentControl x:Name="PageContainer" Content="{Binding}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                         <ContentControl.Style><Style TargetType="ContentControl">
@@ -49,6 +50,11 @@
                             <Style.Triggers><DataTrigger Binding="{Binding SelectedMenu.Id}" Value="Connection"><Setter Property="ContentTemplate" Value="{StaticResource SystemPage}" /></DataTrigger></Style.Triggers>
                         </Style></ContentControl.Style>
                     </ContentControl>
+                </Border>
+                <GridSplitter Grid.Row="2" Grid.Column="1" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="0,12,0,0"
+                              ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="{DynamicResource BorderBrush}" ShowsPreview="True" AutomationProperties.Name="调整日志栏宽度" />
+                <Border Grid.Row="2" Grid.Column="2" Style="{DynamicResource PanelBorderStyle}" Padding="12" Margin="0,12,0,0">
+                    <views:DiagnosticLogView x:Name="LogPanel" />
                 </Border>
             </Grid>
         </Grid>

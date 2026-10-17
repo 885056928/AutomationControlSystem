@@ -122,4 +122,4 @@
 
 - Main 首次显示后初始化所需控制器，底部版本号与时钟之间显示本地化连接进度或结果；中间列占剩余宽度，长消息省略并提供完整悬停提示，避免挤压时钟。沿用主题文本色及读屏状态通知，不恢复已移除的连接面板。
 
-- `YK_Ethercat.Tool/Views/DiagnosticWindow.xaml` 为独立工程测试台：复用 WpfControlLibrary 的 IndustrialTheme、ParameterWindow、AppMenu 资源，沿用石墨灰、琥珀指示线、圆角与键盘焦点。左侧 180px 功能菜单，右侧 ContentControl 容器承载系统首页与分类指令页；指令选择、全局搜索、JSON 参数、类型说明、原始返回和有界日志均位于右侧页面。显式连接、Runtime 通道打开/释放及版本/SDK 线程 ID 查询位于首个“系统”页；连接与通道状态分别展示，查询值只读，实际返回和有界日志可滚动查看，右侧顶栏始终保留连接状态与独立停止轴，底栏版本/反馈/时间。菜单禁用时保持深色背景，JSON 使用 MonoFont；公共样式集中于 YK_Ethercat.Tool/Resources/DiagnosticStyles.xaml。最小窗口 980×720，两个编辑容器及日志各自滚动，不改变既有 Tool 页面。
+- `YK_Ethercat.Tool/Views/DiagnosticWindow.xaml` 为独立工程测试台：复用 WpfControlLibrary 的 IndustrialTheme、ParameterWindow、AppMenu 资源，沿用石墨灰、琥珀指示线、圆角与键盘焦点。左侧 180px 功能菜单，右侧 ContentControl 容器承载系统首页与分类指令页；指令选择、全局搜索、JSON 参数、类型说明、原始返回位于中间页面，统一有界日志视图 DiagnosticLogView 常驻主窗口最右侧，默认宽 300px、最小宽 240px，可通过分隔条调整。显式连接、Runtime 通道打开/释放及版本/SDK 线程 ID 查询位于首个“系统”页；连接与通道状态分别展示，查询值只读，实际返回和统一日志独立滚动查看，右侧顶栏始终保留连接状态与独立停止轴，底栏版本/反馈/时间。菜单禁用时保持深色背景，JSON 使用 MonoFont；公共样式集中于 YK_Ethercat.Tool/Resources/DiagnosticStyles.xaml。最小窗口 980×720，内容宽度不足 560px 时请求与返回上下排列，编辑区提供最小可读高度及独立滚动，清除/导出按钮常驻日志栏顶部，日志空状态使用文字提示；两个编辑容器及日志各自滚动，不改变既有 Tool 页面。
