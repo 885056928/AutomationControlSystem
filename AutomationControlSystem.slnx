@@ -22,6 +22,7 @@
     <Project Path="YK_Ethercat/YK_Ethercat.csproj" />
   </Folder>
   <Folder Name="/6. Tool/">
+    <Project Path="YK_Ethercat.Tool/YK_Ethercat.Tool.csproj" />
     <Project Path="Tool/Tool.csproj" />
   </Folder>
   <Folder Name="/7. Test/">

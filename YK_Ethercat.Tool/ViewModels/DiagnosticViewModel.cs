@@ -1,0 +1,221 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using System.Windows.Threading;
+using Common.Mvvm;
+using Hardware.Controllers;
+using Hardware.Diagnostics;
+
+namespace YK_Ethercat.Tool.ViewModels;
+
+public sealed record DiagnosticGroup(string Id, string Title);
+
+/// <summary>指令测试台：固定本次请求、串行普通操作，保留 SDK 返回与失败信息，退出等待真实调用结束。</summary>
+public sealed class DiagnosticViewModel : ObservableObject
+{
+    #region 属性
+    private readonly YkDiagnosticSession _session;
+    private readonly HashSet<Task> _active = [];
+    private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly ObservableCollection<string> _logs = [];
+    private Task? _shutdown;
+    private bool _closing;
+    private int _busy;
+    private DiagnosticGroup _selectedGroup;
+    private YkDiagnosticCommand? _selectedCommand;
+    private (YkDiagnosticCommand Command, string Json)? _pending;
+    private string _search = "", _parameters = "{}", _result = "", _resultTitle = "尚未执行指令";
+    private string _status = "未连接，请选择本机 Runtime 或远程连接。";
+    public IReadOnlyList<DiagnosticGroup> Groups { get; } = [new("Axis", "轴指令"), new("Io", "IO 指令"), new("System", "系统指令"), new("Pdo", "PDO 指令"), new("Sdo", "SDO 指令")];
+    public IReadOnlyList<YkDiagnosticCommand> Commands => _session.Commands;
+    public ObservableCollection<YkDiagnosticCommand> VisibleCommands { get; } = [];
+    public ReadOnlyObservableCollection<string> Logs { get; }
+    public bool IsConnected => _session.IsConnected;
+    public bool IsBusy => _busy > 0;
+    public bool IsClosing => _closing;
+    public bool IsConfirmationPending => _pending.HasValue;
+    public bool IsEditable => !IsBusy && !_closing && !IsConfirmationPending;
+    public string ConnectionText => IsConnected ? "已连接" : "未连接";
+    public string CurrentTime => DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+    public string Version => "v" + (Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0");
+    public string CommandCount => $"{VisibleCommands.Count} / {Commands.Count} 条指令";
+    public bool CanExportLogs => _logs.Count > 0 && !_closing;
+    public string LogText => string.Join(Environment.NewLine, _logs);
+    public string Address { get; set; } = "192.168.0.10";
+    public string Port { get; set; } = "50001";
+    public string StopAxisIndex { get; set; } = "0";
+    public string StatusMessage { get => _status; private set => SetProperty(ref _status, value); }
+    public string ResultJson { get => _result; private set => SetProperty(ref _result, value); }
+    public string ResultTitle { get => _resultTitle; private set => SetProperty(ref _resultTitle, value); }
+    public string PendingSummary => _pending is { } request ? request.Command.Key + Environment.NewLine + request.Json : "";
+    public string CommandKind => SelectedCommand is null ? "未选择指令" : SelectedCommand.IsReadOnly ? "读取指令" : "设备状态变更指令";
+    public DiagnosticGroup SelectedGroup
+    {
+        get => _selectedGroup;
+        set { if (IsEditable && Groups.Contains(value) && SetProperty(ref _selectedGroup, value)) FilterCommands(); }
+    }
+    public string SearchText
+    {
+        get => _search;
+        set { if (IsEditable && SetProperty(ref _search, value)) FilterCommands(); }
+    }
+    public YkDiagnosticCommand? SelectedCommand
+    {
+        get => _selectedCommand;
+        set
+        {
+            if (!IsEditable || value is not null && !Commands.Contains(value) || !SetProperty(ref _selectedCommand, value)) return;
+            _parameters = value?.ParameterTemplate ?? "{}";
+            OnPropertyChanged(nameof(ParameterJson)); OnPropertyChanged(nameof(CommandKind)); Notify();
+        }
+    }
+    public string ParameterJson
+    {
+        get => _parameters;
+        set { if (IsEditable) SetProperty(ref _parameters, value); }
+    }
+    #endregion
+
+    #region 命令
+    public AsyncRelayCommand ConnectLocalCommand { get; }
+    public AsyncRelayCommand ConnectRemoteCommand { get; }
+    public AsyncRelayCommand DisconnectCommand { get; }
+    public AsyncRelayCommand ExecuteCommand { get; }
+    public AsyncRelayCommand ConfirmCommand { get; }
+    public AsyncRelayCommand StopAxisCommand { get; }
+    public AsyncRelayCommand ExportLogsCommand { get; }
+    public RelayCommand CancelCommand { get; }
+    public RelayCommand RestoreTemplateCommand { get; }
+    public RelayCommand ClearSearchCommand { get; }
+    public RelayCommand ClearLogsCommand { get; }
+    #endregion
+
+    #region 方法
+    public DiagnosticViewModel(YkDiagnosticSession? session = null)
+    {
+        _session = session ?? new(); Logs = new(_logs); _selectedGroup = Groups[0];
+        ConnectLocalCommand = new(_ => RunAsync("连接本机 Runtime", () => { _session.ConnectLocal(); return "本机 Runtime 已连接。"; }), _ => IsEditable && !IsConnected, ReportError);
+        ConnectRemoteCommand = new(_ => ConnectRemoteAsync(), _ => IsEditable && !IsConnected, ReportError);
+        DisconnectCommand = new(_ => RunAsync("断开连接", () => { _session.Disconnect(); return "已断开连接。"; }), _ => IsEditable, ReportError);
+        ExecuteCommand = new(_ => PrepareExecutionAsync(), _ => IsEditable && IsConnected && SelectedCommand is not null, ReportError);
+        ConfirmCommand = new(_ => ConfirmAsync(), _ => IsConfirmationPending && !_closing && !IsBusy && IsConnected, ReportError);
+        StopAxisCommand = new(_ => StopAsync(), _ => !_closing && IsConnected, ReportError);
+        ExportLogsCommand = new(ExportAsync, path => path is string && _logs.Count > 0 && !_closing, ReportError);
+        CancelCommand = new(_ => { _pending = null; StatusMessage = "已取消，未下发指令。"; Notify(); }, _ => IsConfirmationPending && !_closing);
+        RestoreTemplateCommand = new(_ => ParameterJson = SelectedCommand?.ParameterTemplate ?? "{}", _ => IsEditable && SelectedCommand is not null);
+        ClearSearchCommand = new(_ => SearchText = "", _ => IsEditable && SearchText.Length > 0);
+        ClearLogsCommand = new(_ => { _logs.Clear(); OnPropertyChanged(nameof(LogText)); Notify(); }, _ => _logs.Count > 0 && !_closing);
+        FilterCommands();
+        _clock.Tick += OnClockTick; _clock.Start();
+    }
+    private void OnClockTick(object? sender, EventArgs args) => OnPropertyChanged(nameof(CurrentTime));
+    private void FilterCommands()
+    {
+        var search = SearchText.Trim(); VisibleCommands.Clear();
+        foreach (var command in Commands.Where(command => search.Length > 0
+            ? command.Key.Contains(search, StringComparison.OrdinalIgnoreCase) || command.Signature.Contains(search, StringComparison.OrdinalIgnoreCase)
+            : command.Group == SelectedGroup.Id)) VisibleCommands.Add(command);
+        if (!VisibleCommands.Contains(SelectedCommand!)) SelectedCommand = VisibleCommands.FirstOrDefault(command => command.IsReadOnly) ?? VisibleCommands.FirstOrDefault();
+        OnPropertyChanged(nameof(CommandCount)); ClearSearchCommand?.RaiseCanExecuteChanged();
+    }
+    private Task ConnectRemoteAsync()
+    {
+        var address = Address;
+        if (!uint.TryParse(Port, NumberStyles.None, CultureInfo.InvariantCulture, out var port) || port is 0 or > 65535)
+            throw new ArgumentException("端口须为 1～65535 的整数。");
+        return RunAsync($"远程连接 {address}:{port}", () => { _session.Connect(address, port); return "远程控制器已连接。"; });
+    }
+    private Task PrepareExecutionAsync()
+    {
+        var command = SelectedCommand!; var json = ParameterJson;
+        command.ValidateParameters(json);
+        if (command.RequiresConfirmation)
+        {
+            _pending = (command, json); StatusMessage = "请核对下方指令及参数，确认后下发。"; Notify();
+            return Task.CompletedTask;
+        }
+        return RunAsync(command.Key + " " + json, () => _session.Execute(command.Key, json));
+    }
+    private Task ConfirmAsync()
+    {
+        var request = _pending!.Value; _pending = null; Notify();
+        return RunAsync(request.Command.Key + " " + request.Json, () => _session.Execute(request.Command.Key, request.Json));
+    }
+    private Task StopAsync()
+    {
+        if (!uint.TryParse(StopAxisIndex, NumberStyles.None, CultureInfo.InvariantCulture, out var axis) || axis >= YkEthercatHardware.AxisCapacity)
+            throw new ArgumentException("停止轴号超出控制器范围。");
+        return RunAsync($"紧急停止轴 {axis}", () => { _session.StopAxis(axis); return "停止指令已发送，请读取轴状态确认。"; }, interrupt: true);
+    }
+    private Task RunAsync(string title, Func<string> operation, bool interrupt = false)
+    {
+        if (_closing || !interrupt && IsBusy) return Task.CompletedTask;
+        var task = RunCoreAsync(title, operation); _active.Add(task);
+        return TrackAsync(task);
+    }
+    private async Task TrackAsync(Task task) { try { await task; } finally { _active.Remove(task); } }
+    private async Task RunCoreAsync(string title, Func<string> operation)
+    {
+        _busy++; StatusMessage = "正在执行，请等待 SDK 返回…"; AddLog("请求 " + title); Notify();
+        try
+        {
+            // SDK 同步调用可能阻塞，只在此执行边界进入线程池；任务始终跟踪，退出不丢弃句柄。
+            var result = await Task.Run(operation);
+            ResultTitle = title.Split(' ')[0]; ResultJson = result;
+            StatusMessage = "调用成功；动作完成情况请以实际回读为准。"; AddLog("返回 " + result);
+        }
+        catch (Exception error) { ReportError(error); }
+        finally { _busy--; Notify(); }
+    }
+    public void ReportError(Exception error)
+    {
+        StatusMessage = "操作失败：" + error.Message;
+        ResultTitle = "失败详情"; ResultJson = error.ToString(); AddLog(StatusMessage);
+    }
+    private void AddLog(string message)
+    {
+        _logs.Add($"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}  {message}");
+        while (_logs.Count > 500) _logs.RemoveAt(0);
+        OnPropertyChanged(nameof(LogText)); Notify();
+    }
+    private Task ExportAsync(object? path)
+    {
+        var task = WriteLogsAsync((string)path!, LogText); _active.Add(task);
+        return TrackAsync(task);
+    }
+    private async Task WriteLogsAsync(string path, string snapshot)
+    {
+        await File.WriteAllTextAsync(path, snapshot, new UTF8Encoding(false));
+        StatusMessage = "当前窗口日志已导出。";
+    }
+    private void Notify()
+    {
+        foreach (var name in new[] { nameof(IsBusy), nameof(IsEditable), nameof(IsConnected), nameof(IsClosing), nameof(IsConfirmationPending), nameof(PendingSummary), nameof(ConnectionText), nameof(CanExportLogs) }) OnPropertyChanged(name);
+        foreach (var command in new[] { ConnectLocalCommand, ConnectRemoteCommand, DisconnectCommand, ExecuteCommand, ConfirmCommand, StopAxisCommand, ExportLogsCommand }) command?.RaiseCanExecuteChanged();
+        foreach (var command in new[] { CancelCommand, RestoreTemplateCommand, ClearSearchCommand, ClearLogsCommand }) command?.RaiseCanExecuteChanged();
+    }
+    public Task ShutdownAsync()
+    {
+        // 即使后台释放极快地失败，也不能把已失败任务永久缓存，下一次关闭仍应重试。
+        if (_shutdown is { IsFaulted: true } or { IsCanceled: true }) _shutdown = null;
+        return _shutdown ??= ShutdownCoreAsync();
+    }
+    private async Task ShutdownCoreAsync()
+    {
+        _closing = true; _pending = null; Notify();
+        try
+        {
+            await Task.WhenAll(_active.ToArray());
+            await Task.Run(_session.Dispose);
+            _clock.Stop(); _clock.Tick -= OnClockTick;
+        }
+        catch
+        {
+            // 释放失败保留窗口和完整错误供处理，并允许用户再次关闭重试。
+            _closing = false; _shutdown = null; Notify(); throw;
+        }
+    }
+    #endregion
+}
