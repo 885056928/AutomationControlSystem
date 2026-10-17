@@ -30,20 +30,9 @@
             </Border>
             <Grid Grid.Column="2">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="320" /><ColumnDefinition Width="12" /><ColumnDefinition Width="300" MinWidth="240" /></Grid.ColumnDefinitions>
-                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="3" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                <Border Grid.ColumnSpan="3" Style="{DynamicResource PanelBorderStyle}" Padding="16,10" Margin="0,0,0,8">
-                    <DockPanel>
-                        <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
-                            <TextBlock Style="{StaticResource DiagnosticConnectionState}" Text="{Binding ConnectionText}" Margin="0,0,18,0" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
-                            <TextBlock Text="停止轴号" Margin="0,0,6,0" VerticalAlignment="Center" />
-                            <TextBox Width="50" Height="34" Style="{DynamicResource ParameterEditorStyle}" Text="{Binding StopAxisIndex, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" AutomationProperties.Name="紧急停止轴号" />
-                            <Button Content="停止轴" Command="{Binding StopAxisCommand}" Foreground="{DynamicResource DangerBrush}" ToolTip="按所填轴号发送紧急停止，随后读取轴状态确认。" />
-                        </WrapPanel>
-                        <TextBlock Text="{Binding SelectedMenu.Title}" VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold" />
-                    </DockPanel>
-                </Border>
-                <ProgressBar Grid.Row="1" Grid.ColumnSpan="3" IsIndeterminate="{Binding IsBusy}" Height="3" Background="Transparent" Foreground="{DynamicResource AccentBrush}" BorderThickness="0" AutomationProperties.Name="指令执行进度" />
-                <Border Grid.Row="2" Style="{DynamicResource PanelBorderStyle}" Padding="16" Margin="0,12,0,0">
+                <Grid.RowDefinitions><RowDefinition Height="3" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                <ProgressBar Grid.ColumnSpan="3" IsIndeterminate="{Binding IsBusy}" Height="3" Background="Transparent" Foreground="{DynamicResource AccentBrush}" BorderThickness="0" AutomationProperties.Name="指令执行进度" />
+                <Border Grid.Row="1" Style="{DynamicResource PanelBorderStyle}" Padding="16">
                     <ContentControl x:Name="PageContainer" Content="{Binding}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                         <ContentControl.Style><Style TargetType="ContentControl">
                             <Setter Property="ContentTemplate" Value="{StaticResource CommandPage}" />
@@ -51,18 +40,19 @@
                         </Style></ContentControl.Style>
                     </ContentControl>
                 </Border>
-                <GridSplitter Grid.Row="2" Grid.Column="1" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="0,12,0,0"
+                <GridSplitter Grid.Row="1" Grid.Column="1" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch"
                               ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="{DynamicResource BorderBrush}" ShowsPreview="True" AutomationProperties.Name="调整日志栏宽度" />
-                <Border Grid.Row="2" Grid.Column="2" Style="{DynamicResource PanelBorderStyle}" Padding="12" Margin="0,12,0,0">
+                <Border Grid.Row="1" Grid.Column="2" Style="{DynamicResource PanelBorderStyle}" Padding="12">
                     <views:DiagnosticLogView x:Name="LogPanel" />
                 </Border>
             </Grid>
         </Grid>
         <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="16,0">
-            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <TextBlock Text="{Binding Version}" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
-                <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" ToolTip="{Binding StatusMessage}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="16,0" FontSize="11" AutomationProperties.LiveSetting="Polite" />
-                <TextBlock Grid.Column="2" Text="{Binding CurrentTime}" FontFamily="{DynamicResource MonoFont}" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                <TextBlock x:Name="FooterConnectionState" Grid.Column="1" Style="{StaticResource DiagnosticConnectionState}" Text="{Binding ConnectionText}" ToolTip="{Binding ConnectionText}" VerticalAlignment="Center" Margin="16,0,0,0" FontSize="11" AutomationProperties.Name="控制器连接状态" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Grid.Column="2" Text="{Binding StatusMessage}" ToolTip="{Binding StatusMessage}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="16,0" FontSize="11" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Grid.Column="3" Text="{Binding CurrentTime}" FontFamily="{DynamicResource MonoFont}" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
             </Grid>
         </Border>
     </Grid>
