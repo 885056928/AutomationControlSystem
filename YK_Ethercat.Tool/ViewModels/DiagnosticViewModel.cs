@@ -24,11 +24,24 @@ public sealed class DiagnosticViewModel : ObservableObject
     private bool _closing;
     private int _busy;
     private DiagnosticGroup _selectedGroup;
+    private DiagnosticGroup _selectedMenu;
+    private bool _filteringCommands;
     private YkDiagnosticCommand? _selectedCommand;
     private (YkDiagnosticCommand Command, string Json)? _pending;
     private string _search = "", _parameters = "{}", _result = "", _resultTitle = "尚未执行指令";
     private string _status = "未连接，请选择本机 Runtime 或远程连接。";
     public IReadOnlyList<DiagnosticGroup> Groups { get; } = [new("Axis", "轴指令"), new("Io", "IO 指令"), new("System", "系统指令"), new("Pdo", "PDO 指令"), new("Sdo", "SDO 指令")];
+    public IReadOnlyList<DiagnosticGroup> Menus { get; }
+    public DiagnosticGroup SelectedMenu
+    {
+        get => _selectedMenu;
+        set
+        {
+            if (!IsEditable || !Menus.Contains(value) || !SetProperty(ref _selectedMenu, value)) return;
+            // 连接页与测试页共用会话；仅指令菜单改变分类，返回同一分类保留请求草稿。
+            if (value.Id != "Connection") SelectedGroup = Groups.Single(group => group.Id == value.Id);
+        }
+    }
     public IReadOnlyList<YkDiagnosticCommand> Commands => _session.Commands;
     public ObservableCollection<YkDiagnosticCommand> VisibleCommands { get; } = [];
     public ReadOnlyObservableCollection<string> Logs { get; }
@@ -54,7 +67,7 @@ public sealed class DiagnosticViewModel : ObservableObject
     public DiagnosticGroup SelectedGroup
     {
         get => _selectedGroup;
-        set { if (IsEditable && Groups.Contains(value) && SetProperty(ref _selectedGroup, value)) FilterCommands(); }
+        set { if (IsEditable && Groups.Contains(value) && SetProperty(ref _selectedGroup, value) && SearchText.Trim().Length == 0) FilterCommands(); }
     }
     public string SearchText
     {
@@ -66,7 +79,7 @@ public sealed class DiagnosticViewModel : ObservableObject
         get => _selectedCommand;
         set
         {
-            if (!IsEditable || value is not null && !Commands.Contains(value) || !SetProperty(ref _selectedCommand, value)) return;
+            if (_filteringCommands || !IsEditable || value is not null && !Commands.Contains(value) || !SetProperty(ref _selectedCommand, value)) return;
             _parameters = value?.ParameterTemplate ?? "{}";
             OnPropertyChanged(nameof(ParameterJson)); OnPropertyChanged(nameof(CommandKind)); Notify();
         }
@@ -96,6 +109,7 @@ public sealed class DiagnosticViewModel : ObservableObject
     public DiagnosticViewModel(YkDiagnosticSession? session = null)
     {
         _session = session ?? new(); Logs = new(_logs); _selectedGroup = Groups[0];
+        Menus = [new("Connection", "连接管理"), .. Groups]; _selectedMenu = Menus[0];
         ConnectLocalCommand = new(_ => RunAsync("连接本机 Runtime", () => { _session.ConnectLocal(); return "本机 Runtime 已连接。"; }), _ => IsEditable && !IsConnected, ReportError);
         ConnectRemoteCommand = new(_ => ConnectRemoteAsync(), _ => IsEditable && !IsConnected, ReportError);
         DisconnectCommand = new(_ => RunAsync("断开连接", () => { _session.Disconnect(); return "已断开连接。"; }), _ => IsEditable, ReportError);
@@ -113,11 +127,26 @@ public sealed class DiagnosticViewModel : ObservableObject
     private void OnClockTick(object? sender, EventArgs args) => OnPropertyChanged(nameof(CurrentTime));
     private void FilterCommands()
     {
-        var search = SearchText.Trim(); VisibleCommands.Clear();
-        foreach (var command in Commands.Where(command => search.Length > 0
+        var search = SearchText.Trim(); var selected = SelectedCommand;
+        var filtered = Commands.Where(command => search.Length > 0
             ? command.Key.Contains(search, StringComparison.OrdinalIgnoreCase) || command.Signature.Contains(search, StringComparison.OrdinalIgnoreCase)
-            : command.Group == SelectedGroup.Id)) VisibleCommands.Add(command);
-        if (!VisibleCommands.Contains(SelectedCommand!)) SelectedCommand = VisibleCommands.FirstOrDefault(command => command.IsReadOnly) ?? VisibleCommands.FirstOrDefault();
+            : command.Group == SelectedGroup.Id).ToArray();
+        // 保留仍匹配的选项，避免 ComboBox 临时移除当前项后丢失显示或回传空选择。
+        _filteringCommands = true;
+        try
+        {
+            for (var index = VisibleCommands.Count - 1; index >= 0; index--)
+                if (!filtered.Contains(VisibleCommands[index])) VisibleCommands.RemoveAt(index);
+            for (var index = 0; index < filtered.Length; index++)
+            {
+                var current = VisibleCommands.IndexOf(filtered[index]);
+                if (current < 0) VisibleCommands.Insert(index, filtered[index]);
+                else if (current != index) VisibleCommands.Move(current, index);
+            }
+        }
+        finally { _filteringCommands = false; }
+        if (!filtered.Contains(selected)) SelectedCommand = filtered.FirstOrDefault(command => command.IsReadOnly) ?? filtered.FirstOrDefault();
+        OnPropertyChanged(nameof(SelectedCommand));
         OnPropertyChanged(nameof(CommandCount)); ClearSearchCommand?.RaiseCanExecuteChanged();
     }
     private Task ConnectRemoteAsync()

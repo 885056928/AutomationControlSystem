@@ -28,7 +28,9 @@ public sealed class YkDiagnosticToolTests
         Assert.Equal("Axis.ReadAxisActualPosition", session.LastKey); Assert.Equal("{\"position\":12}", vm.ResultJson);
         vm.SelectedCommand = vm.Commands.Single(command => command.Key == "Axis.PowerOn");
         vm.ParameterJson = "{\"axisIndex\":7}";
+        vm.SelectedMenu = vm.Menus.Single(item => item.Id == "Axis");
         await vm.ExecuteCommand.ExecuteAsync(null); Assert.True(vm.IsConfirmationPending);
+        vm.SelectedMenu = vm.Menus[0]; Assert.Equal("Axis", vm.SelectedMenu.Id);
         Assert.Equal(1, session.Executions);
         vm.ParameterJson = "{\"axisIndex\":8}"; // 即使调用方修改属性，也不能改变待确认目标。
         await vm.ConfirmCommand.ExecuteAsync(null);
@@ -60,6 +62,9 @@ public sealed class YkDiagnosticToolTests
         vm.SelectedCommand = vm.Commands.Single(command => command.Key == "System.GetRuntimeVersion");
         var execute = vm.ExecuteCommand.ExecuteAsync(null);
         await session.Entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        var menu = vm.SelectedMenu;
+        vm.SelectedMenu = vm.Menus.Single(item => item.Id == "Io");
+        Assert.Same(menu, vm.SelectedMenu); Assert.True(vm.StopAxisCommand.CanExecute(null));
         var closing = vm.ShutdownAsync(); Assert.False(closing.IsCompleted); Assert.Equal(0, session.Disposals);
         session.Release.Set(); await execute; await closing;
         Assert.Equal(1, session.Disposals);
