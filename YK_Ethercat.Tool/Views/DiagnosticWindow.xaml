@@ -8,7 +8,7 @@
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="../Resources/DiagnosticStyles.xaml" /></ResourceDictionary.MergedDictionaries>
-            <DataTemplate x:Key="ConnectionPage"><views:DiagnosticConnectionView /></DataTemplate>
+            <DataTemplate x:Key="SystemPage"><views:DiagnosticSystemView /></DataTemplate>
             <DataTemplate x:Key="CommandPage"><views:DiagnosticCommandView /></DataTemplate>
         </ResourceDictionary>
     </Window.Resources>
@@ -46,7 +46,7 @@
                     <ContentControl x:Name="PageContainer" Content="{Binding}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                         <ContentControl.Style><Style TargetType="ContentControl">
                             <Setter Property="ContentTemplate" Value="{StaticResource CommandPage}" />
-                            <Style.Triggers><DataTrigger Binding="{Binding SelectedMenu.Id}" Value="Connection"><Setter Property="ContentTemplate" Value="{StaticResource ConnectionPage}" /></DataTrigger></Style.Triggers>
+                            <Style.Triggers><DataTrigger Binding="{Binding SelectedMenu.Id}" Value="Connection"><Setter Property="ContentTemplate" Value="{StaticResource SystemPage}" /></DataTrigger></Style.Triggers>
                         </Style></ContentControl.Style>
                     </ContentControl>
                 </Border>

@@ -35,7 +35,7 @@ dotnet build YK_Ethercat/YK_Ethercat.csproj -p:YouKongSdkDirectory=D:\YouKong\Pr
 | --- | --- |
 | `Axis` / `YkAxis` | 使能、去使能、清报警、位置与速度回读、基础/运动参数、软硬限位、回零配置与启动、绝对/相对/速度运动、停止、位置设置 |
 | `Io` / `YkIo` | DI/DO 按位与按字节读、DO 按位/字节/掩码写、输入滤波、输出保持、模拟 IO 值与参数 |
-| `System` / `YkSystem` | SDK/Runtime 版本、系统参数读取、看门狗、总线状态与配置、硬急停参数、软件急停及解除、系统报警清除、总线事件时间 |
+| `System` / `YkSystem` | SDK/Runtime 版本、SDK 线程 ID、系统参数读取、看门狗、总线状态与配置、硬急停参数、软件急停及解除、系统报警清除、总线事件时间 |
 | `Pdo` / `YkPdo` | G 索引和对象字典读写、Tx/Rx PDO 数量与配置读取、保留 PDO 保护配置 |
 | `Sdo` / `YkSdo` | 提交读/写、查询原始完成状态、查询空闲队列数 |
 
@@ -60,6 +60,7 @@ if (status.valid == YKE_BOOL.YKE_TRUE)
 ```
 
 - 连接由客户端拥有：本地使用句柄 0，远程连接默认端口 50001。重复连接拒绝；加载失败回收远程句柄，卸载失败仍尝试关闭，关闭失败保留句柄供 Disconnect/Dispose 重试。Dispose 成功后不可继续使用。
+- 工程测试可分阶段使用 AttachLocalController（本机仅选择句柄 0）或 ConnectController（远程 SysConnect），再 OpenRuntimeChannel（SysLoadLib）。CloseRuntimeChannel（SysUnloadLib）仅释放 Runtime 资源并保留控制器句柄；失败保留通道状态可重试。原 ConnectLocal / Connect 仍完成一体连接，不改变 Main 调用语义。GetSysVersion 允许通道未打开时查询（没有连接时用句柄 0）；GetRuntimeVersion / GetThreadID 沿用通道检查，线程 ID 直接取 SDK 返回值。
 - 单客户端串行执行单次同步 SDK 调用，不启动线程、轮询或自动重试。SDK 本身的阻塞不能被此封装取消，调用方需遵守设备时序；不要在 UI 线程执行可能阻塞的硬件操作。
 - 所有返回码检查成功后才返回数据；失败抛出 `YkException`，包含 `Operation` 和 `ResultCode`。DLL 缺失、位数不匹配等加载异常向上传播。调用成功仅表示 SDK 接受，不表示轴到位或输出已改变。
 - PDO 数组元素是 16 位字，长度自动取元素数，不使用字节数；对象字典主索引为 16 位、子索引为 8 位。不猜测数据字节序或改变映射。调用方须使用现场已配置的主站、从站及索引。

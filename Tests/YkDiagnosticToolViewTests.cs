@@ -31,8 +31,12 @@ public sealed class YkDiagnosticToolViewTests
                     var menu = Assert.IsType<ListBox>(window.FindName("NavigationMenu"));
                     Assert.Equal(6, menu.Items.Count);
                     var container = Assert.IsType<ContentControl>(window.FindName("PageContainer"));
-                    Assert.Single(VisualChildren(container).OfType<DiagnosticConnectionView>());
-                    Capture(window, $"yk-tool-connection-{width}.png");
+                    var systemPage = Assert.Single(VisualChildren(container).OfType<DiagnosticSystemView>());
+                    Assert.Equal("系统", vm.SelectedMenu.Title);
+                    Assert.True(((Button)systemPage.FindName("LibraryVersionButton")).IsEnabled);
+                    Assert.False(((Button)systemPage.FindName("OpenChannelButton")).IsEnabled);
+                    Assert.True(((TextBox)systemPage.FindName("ThreadIdValue")).IsReadOnly);
+                    Capture(window, $"yk-tool-system-{width}.png");
                     foreach (var group in vm.Groups)
                     {
                         menu.SelectedItem = vm.Menus.Single(item => item.Id == group.Id);
@@ -54,7 +58,7 @@ public sealed class YkDiagnosticToolViewTests
                         Assert.Equal("{\"axisIndex\":7}", vm.ParameterJson);
                         menu.SelectedItem = vm.Menus[0];
                         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                        Assert.Single(VisualChildren(container).OfType<DiagnosticConnectionView>());
+                        Assert.Single(VisualChildren(container).OfType<DiagnosticSystemView>());
                         menu.SelectedItem = vm.Menus.Single(item => item.Id == "Axis");
                         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                         page = Assert.Single(VisualChildren(container).OfType<DiagnosticCommandView>());
@@ -68,6 +72,7 @@ public sealed class YkDiagnosticToolViewTests
                     if (pending)
                     {
                         await vm.ConnectLocalCommand.ExecuteAsync(null);
+                        await vm.OpenRuntimeChannelCommand.ExecuteAsync(null);
                         vm.SelectedCommand = vm.Commands.Single(command => command.Key == "Axis.PowerOn");
                         await vm.ExecuteCommand.ExecuteAsync(null);
                         Assert.True(vm.IsConfirmationPending); Assert.Equal(0, session.Executions);
@@ -101,6 +106,51 @@ public sealed class YkDiagnosticToolViewTests
             if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
         });
     }
+    [Fact]
+    public async Task SystemPage_BindsStagedActionsAndReadonlyResults()
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var session = new YkDiagnosticToolTests.FakeSession(); var vm = new DiagnosticViewModel(session);
+            var window = new DiagnosticWindow(vm) { Width = 980, Height = 720 };
+            Exception? failure = null;
+            window.ContentRendered += async (_, _) =>
+            {
+                try
+                {
+                    var page = Assert.Single(VisualChildren(window).OfType<DiagnosticSystemView>());
+                    await ((Common.Mvvm.AsyncRelayCommand)((Button)page.FindName("LibraryVersionButton")).Command).ExecuteAsync(null);
+                    await ((Common.Mvvm.AsyncRelayCommand)((Button)page.FindName("ConnectLocalButton")).Command).ExecuteAsync(null);
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    Assert.True(((Button)page.FindName("OpenChannelButton")).IsEnabled);
+                    Assert.False(((Button)page.FindName("ThreadIdButton")).IsEnabled);
+                    await ((Common.Mvvm.AsyncRelayCommand)((Button)page.FindName("OpenChannelButton")).Command).ExecuteAsync(null);
+                    await ((Common.Mvvm.AsyncRelayCommand)((Button)page.FindName("RuntimeVersionButton")).Command).ExecuteAsync(null);
+                    await ((Common.Mvvm.AsyncRelayCommand)((Button)page.FindName("ThreadIdButton")).Command).ExecuteAsync(null);
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    Assert.Equal("66051 (0x00010203)", ((TextBox)page.FindName("LibraryVersionValue")).Text);
+                    Assert.Equal("131844 (0x00020304)", ((TextBox)page.FindName("RuntimeVersionValue")).Text);
+                    Assert.Equal("42", ((TextBox)page.FindName("ThreadIdValue")).Text);
+                    Assert.Equal("42", ((TextBox)page.FindName("SystemResultViewer")).Text);
+                    Assert.False(((Button)page.FindName("ConnectLocalButton")).IsEnabled);
+                    Capture(window, "yk-tool-system-results.png");
+                    await ((Common.Mvvm.AsyncRelayCommand)((Button)page.FindName("ReleaseResourcesButton")).Command).ExecuteAsync(null);
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    Assert.Equal("--", ((TextBox)page.FindName("ThreadIdValue")).Text);
+                    Assert.True(((Button)page.FindName("OpenChannelButton")).IsEnabled);
+                    Assert.False(((Button)page.FindName("ReleaseResourcesButton")).IsEnabled);
+                    ((TextBox)page.FindName("SystemResultViewer")).BringIntoView();
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    Capture(window, "yk-tool-system-release.png");
+                }
+                catch (Exception error) { failure = error; }
+                finally { window.Close(); }
+            };
+            window.ShowDialog();
+            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        });
+    }
+
     private static void Capture(Window window, string name)
     {
         var bitmap = new RenderTargetBitmap((int)window.ActualWidth, (int)window.ActualHeight, 96, 96, PixelFormats.Pbgra32);

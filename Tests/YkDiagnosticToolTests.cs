@@ -6,10 +6,44 @@ namespace Tests;
 public sealed class YkDiagnosticToolTests
 {
     [Fact]
+    public async Task SystemHome_SeparatesConnectionAndChannelAndDisplaysActualQueries()
+    {
+        var session = new FakeSession(); var vm = new DiagnosticViewModel(session);
+        Assert.Equal("系统", vm.Menus[0].Title);
+        Assert.True(vm.GetLibraryVersionCommand.CanExecute(null));
+        Assert.False(vm.OpenRuntimeChannelCommand.CanExecute(null));
+        Assert.False(vm.GetRuntimeVersionCommand.CanExecute(null));
+        await vm.GetLibraryVersionCommand.ExecuteAsync(null);
+        Assert.Equal("66051 (0x00010203)", vm.LibraryVersion);
+        await vm.ConnectLocalCommand.ExecuteAsync(null);
+        Assert.True(vm.IsControllerConnected); Assert.False(vm.IsConnected);
+        Assert.False(vm.ExecuteCommand.CanExecute(null));
+        Assert.True(vm.OpenRuntimeChannelCommand.CanExecute(null));
+        Assert.False(vm.ConnectRemoteCommand.CanExecute(null));
+        await vm.OpenRuntimeChannelCommand.ExecuteAsync(null);
+        await vm.GetRuntimeVersionCommand.ExecuteAsync(null);
+        await vm.GetThreadIdCommand.ExecuteAsync(null);
+        Assert.Equal("131844 (0x00020304)", vm.RuntimeVersion); Assert.Equal("42", vm.ThreadId);
+        Assert.Equal("System.GetThreadID", session.LastKey);
+        Assert.False(vm.OpenRuntimeChannelCommand.CanExecute(null));
+        await vm.ReleaseSystemResourcesCommand.ExecuteAsync(null);
+        Assert.True(vm.IsControllerConnected); Assert.False(vm.IsConnected);
+        Assert.Equal("--", vm.RuntimeVersion); Assert.Equal("--", vm.ThreadId);
+        Assert.Contains("系统资源已释放", vm.ResultJson);
+        Assert.False(vm.ReleaseSystemResourcesCommand.CanExecute(null));
+        await vm.OpenRuntimeChannelCommand.ExecuteAsync(null);
+        await vm.DisconnectCommand.ExecuteAsync(null);
+        Assert.False(vm.IsControllerConnected); Assert.False(vm.IsConnected);
+        Assert.True(vm.ConnectLocalCommand.CanExecute(null));
+        await vm.ShutdownAsync();
+    }
+
+    [Fact]
     public async Task FailedShutdown_CanBeRetriedAfterStoppingProblemIsResolved()
     {
         var session = new FakeSession { FailDispose = true }; var vm = new DiagnosticViewModel(session);
         await vm.ConnectLocalCommand.ExecuteAsync(null);
+        await vm.OpenRuntimeChannelCommand.ExecuteAsync(null);
         await Assert.ThrowsAsync<InvalidOperationException>(() => vm.ShutdownAsync());
         Assert.False(vm.IsClosing); Assert.True(vm.IsConnected);
         session.FailDispose = false; await vm.ShutdownAsync();
@@ -22,6 +56,7 @@ public sealed class YkDiagnosticToolTests
         var session = new FakeSession(); var vm = new DiagnosticViewModel(session);
         Assert.False(vm.IsConnected); Assert.False(vm.ExecuteCommand.CanExecute(null));
         await vm.ConnectLocalCommand.ExecuteAsync(null);
+        await vm.OpenRuntimeChannelCommand.ExecuteAsync(null);
         vm.SelectedCommand = vm.Commands.Single(command => command.Key == "Axis.ReadAxisActualPosition");
         vm.ParameterJson = "{\"axisIndex\":7}";
         await vm.ExecuteCommand.ExecuteAsync(null);
@@ -42,9 +77,11 @@ public sealed class YkDiagnosticToolTests
     public async Task FailureAndInvalidParameters_AreVisibleAndSearchIsGlobal()
     {
         var session = new FakeSession { FailConnect = true }; var vm = new DiagnosticViewModel(session);
-        await vm.ConnectLocalCommand.ExecuteAsync(null); Assert.False(vm.IsConnected);
+        await vm.ConnectLocalCommand.ExecuteAsync(null);
+        await vm.OpenRuntimeChannelCommand.ExecuteAsync(null); Assert.False(vm.IsConnected);
         Assert.Contains("Runtime unavailable", vm.StatusMessage);
         session.FailConnect = false; await vm.ConnectLocalCommand.ExecuteAsync(null);
+        await vm.OpenRuntimeChannelCommand.ExecuteAsync(null);
         vm.SearchText = "ReadStatus";
         Assert.Contains(vm.VisibleCommands, command => command.Group == "Sdo");
         vm.ClearSearchCommand.Execute(null);
@@ -59,6 +96,7 @@ public sealed class YkDiagnosticToolTests
     {
         var session = new FakeSession { BlockExecution = true }; var vm = new DiagnosticViewModel(session);
         await vm.ConnectLocalCommand.ExecuteAsync(null);
+        await vm.OpenRuntimeChannelCommand.ExecuteAsync(null);
         vm.SelectedCommand = vm.Commands.Single(command => command.Key == "System.GetRuntimeVersion");
         var execute = vm.ExecuteCommand.ExecuteAsync(null);
         await session.Entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
@@ -78,6 +116,7 @@ public sealed class YkDiagnosticToolTests
         try
         {
             await vm.ConnectLocalCommand.ExecuteAsync(null);
+            await vm.OpenRuntimeChannelCommand.ExecuteAsync(null);
             vm.SelectedCommand = vm.Commands.Single(command => command.Key == "Axis.PowerOn");
             await vm.ExecuteCommand.ExecuteAsync(null); vm.CancelCommand.Execute(null);
             Assert.Equal(0, session.Executions); Assert.False(vm.IsConfirmationPending);
@@ -94,7 +133,7 @@ public sealed class YkDiagnosticToolTests
 
     internal sealed class FakeSession : YkDiagnosticSession
     {
-        private bool _connected;
+        private bool _connected, _controllerConnected;
         public bool FailConnect, BlockExecution, FailDispose;
         public int Executions, Disposals;
         public string LastKey = "", LastJson = "";
@@ -102,13 +141,18 @@ public sealed class YkDiagnosticToolTests
         public ManualResetEventSlim Release { get; } = new(false);
         public override bool IsConnected => _connected;
         public override void ConnectLocal() { if (FailConnect) throw new InvalidOperationException("Runtime unavailable"); _connected = true; }
-        public override void Disconnect() => _connected = false;
+        public override bool IsControllerConnected => _controllerConnected;
+        public override void AttachLocalController() { if (FailConnect) throw new InvalidOperationException("Runtime unavailable"); _controllerConnected = true; }
+        public override void ConnectController(string address, uint port) => AttachLocalController();
+        public override void OpenRuntimeChannel() { if (!_controllerConnected) throw new InvalidOperationException("Controller unavailable"); _connected = true; }
+        public override void CloseRuntimeChannel() => _connected = false;
+        public override void Disconnect() { _connected = false; _controllerConnected = false; }
         public override string Execute(string key, string json)
         {
             Executions++; LastKey = key; LastJson = json; Entered.TrySetResult();
             if (BlockExecution && !Release.Wait(TimeSpan.FromSeconds(5))) throw new TimeoutException("Test release missing");
-            return "{\"position\":12}";
+            return key switch { "System.GetSysVersion" => "66051", "System.GetRuntimeVersion" => "131844", "System.GetThreadID" => "42", _ => "{\"position\":12}" };
         }
-        public override void Dispose() { Disposals++; if (FailDispose) throw new InvalidOperationException("Stop not confirmed"); _connected = false; Release.Dispose(); }
+        public override void Dispose() { Disposals++; if (FailDispose) throw new InvalidOperationException("Stop not confirmed"); _connected = false; _controllerConnected = false; Release.Dispose(); }
     }
 }

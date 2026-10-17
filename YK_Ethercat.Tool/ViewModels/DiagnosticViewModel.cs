@@ -29,7 +29,8 @@ public sealed class DiagnosticViewModel : ObservableObject
     private YkDiagnosticCommand? _selectedCommand;
     private (YkDiagnosticCommand Command, string Json)? _pending;
     private string _search = "", _parameters = "{}", _result = "", _resultTitle = "尚未执行指令";
-    private string _status = "未连接，请选择本机 Runtime 或远程连接。";
+    private string _status = "请先连接控制器，再打开 Runtime 通讯通道。";
+    private string _libraryVersion = "--", _runtimeVersion = "--", _threadId = "--";
     public IReadOnlyList<DiagnosticGroup> Groups { get; } = [new("Axis", "轴指令"), new("Io", "IO 指令"), new("System", "系统指令"), new("Pdo", "PDO 指令"), new("Sdo", "SDO 指令")];
     public IReadOnlyList<DiagnosticGroup> Menus { get; }
     public DiagnosticGroup SelectedMenu
@@ -38,7 +39,7 @@ public sealed class DiagnosticViewModel : ObservableObject
         set
         {
             if (!IsEditable || !Menus.Contains(value) || !SetProperty(ref _selectedMenu, value)) return;
-            // 连接页与测试页共用会话；仅指令菜单改变分类，返回同一分类保留请求草稿。
+            // 系统页与测试页共用会话；仅指令菜单改变分类，返回同一分类保留请求草稿。
             if (value.Id != "Connection") SelectedGroup = Groups.Single(group => group.Id == value.Id);
         }
     }
@@ -46,11 +47,17 @@ public sealed class DiagnosticViewModel : ObservableObject
     public ObservableCollection<YkDiagnosticCommand> VisibleCommands { get; } = [];
     public ReadOnlyObservableCollection<string> Logs { get; }
     public bool IsConnected => _session.IsConnected;
+    public bool IsControllerConnected => _session.IsControllerConnected;
     public bool IsBusy => _busy > 0;
     public bool IsClosing => _closing;
     public bool IsConfirmationPending => _pending.HasValue;
     public bool IsEditable => !IsBusy && !_closing && !IsConfirmationPending;
-    public string ConnectionText => IsConnected ? "已连接" : "未连接";
+    public string ConnectionText => IsConnected ? "Runtime 通道已打开" : IsControllerConnected ? "控制器已连接 · 通道未打开" : "控制器未连接";
+    public string ControllerState => IsControllerConnected ? "已连接" : "未连接";
+    public string RuntimeChannelState => IsConnected ? "已打开" : "未打开";
+    public string LibraryVersion { get => _libraryVersion; private set => SetProperty(ref _libraryVersion, value); }
+    public string RuntimeVersion { get => _runtimeVersion; private set => SetProperty(ref _runtimeVersion, value); }
+    public string ThreadId { get => _threadId; private set => SetProperty(ref _threadId, value); }
     public string CurrentTime => DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
     public string Version => "v" + (Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0");
     public string CommandCount => $"{VisibleCommands.Count} / {Commands.Count} 条指令";
@@ -95,6 +102,11 @@ public sealed class DiagnosticViewModel : ObservableObject
     public AsyncRelayCommand ConnectLocalCommand { get; }
     public AsyncRelayCommand ConnectRemoteCommand { get; }
     public AsyncRelayCommand DisconnectCommand { get; }
+    public AsyncRelayCommand OpenRuntimeChannelCommand { get; }
+    public AsyncRelayCommand ReleaseSystemResourcesCommand { get; }
+    public AsyncRelayCommand GetLibraryVersionCommand { get; }
+    public AsyncRelayCommand GetRuntimeVersionCommand { get; }
+    public AsyncRelayCommand GetThreadIdCommand { get; }
     public AsyncRelayCommand ExecuteCommand { get; }
     public AsyncRelayCommand ConfirmCommand { get; }
     public AsyncRelayCommand StopAxisCommand { get; }
@@ -109,10 +121,16 @@ public sealed class DiagnosticViewModel : ObservableObject
     public DiagnosticViewModel(YkDiagnosticSession? session = null)
     {
         _session = session ?? new(); Logs = new(_logs); _selectedGroup = Groups[0];
-        Menus = [new("Connection", "连接管理"), .. Groups]; _selectedMenu = Menus[0];
-        ConnectLocalCommand = new(_ => RunAsync("连接本机 Runtime", () => { _session.ConnectLocal(); return "本机 Runtime 已连接。"; }), _ => IsEditable && !IsConnected, ReportError);
-        ConnectRemoteCommand = new(_ => ConnectRemoteAsync(), _ => IsEditable && !IsConnected, ReportError);
-        DisconnectCommand = new(_ => RunAsync("断开连接", () => { _session.Disconnect(); return "已断开连接。"; }), _ => IsEditable, ReportError);
+        Menus = [new("Connection", "系统"), .. Groups]; _selectedMenu = Menus[0];
+        ConnectLocalCommand = new(_ => RunAsync("连接本机控制器", () => { _session.AttachLocalController(); return "已选择本机控制器，请打开 Runtime 通讯通道。"; }, completed: _ => ClearRuntimeResults()), _ => IsEditable && !IsControllerConnected, ReportError);
+        ConnectRemoteCommand = new(_ => ConnectRemoteAsync(), _ => IsEditable && !IsControllerConnected, ReportError);
+        // 释放失败时仍允许再次断开，以回收 SDK 保留的句柄。
+        DisconnectCommand = new(_ => RunAsync("断开控制器", () => { _session.Disconnect(); return "控制器已断开，系统资源已释放。"; }, completed: _ => ClearRuntimeResults()), _ => IsEditable, ReportError);
+        OpenRuntimeChannelCommand = new(_ => RunAsync("打开 Runtime 通讯通道", () => { _session.OpenRuntimeChannel(); return "和 Runtime(ProR) 的通讯通道已打开。"; }), _ => IsEditable && IsControllerConnected && !IsConnected, ReportError);
+        ReleaseSystemResourcesCommand = new(_ => RunAsync("释放系统资源", () => { _session.CloseRuntimeChannel(); return "系统资源已释放，控制器连接保留。"; }, completed: _ => ClearRuntimeResults()), _ => IsEditable && IsConnected, ReportError);
+        GetLibraryVersionCommand = new(_ => QuerySystemAsync("System.GetSysVersion", value => LibraryVersion = FormatVersion(value)), _ => IsEditable, ReportError);
+        GetRuntimeVersionCommand = new(_ => QuerySystemAsync("System.GetRuntimeVersion", value => RuntimeVersion = FormatVersion(value)), _ => IsEditable && IsConnected, ReportError);
+        GetThreadIdCommand = new(_ => QuerySystemAsync("System.GetThreadID", value => ThreadId = value), _ => IsEditable && IsConnected, ReportError);
         ExecuteCommand = new(_ => PrepareExecutionAsync(), _ => IsEditable && IsConnected && SelectedCommand is not null, ReportError);
         ConfirmCommand = new(_ => ConfirmAsync(), _ => IsConfirmationPending && !_closing && !IsBusy && IsConnected, ReportError);
         StopAxisCommand = new(_ => StopAsync(), _ => !_closing && IsConnected, ReportError);
@@ -154,7 +172,18 @@ public sealed class DiagnosticViewModel : ObservableObject
         var address = Address;
         if (!uint.TryParse(Port, NumberStyles.None, CultureInfo.InvariantCulture, out var port) || port is 0 or > 65535)
             throw new ArgumentException("端口须为 1～65535 的整数。");
-        return RunAsync($"远程连接 {address}:{port}", () => { _session.Connect(address, port); return "远程控制器已连接。"; });
+        return RunAsync($"远程连接 {address}:{port}", () => { _session.ConnectController(address, port); return "远程控制器已连接，请打开 Runtime 通讯通道。"; }, completed: _ => ClearRuntimeResults());
+    }
+    private Task QuerySystemAsync(string key, Action<string> completed) => RunAsync(key, () => _session.Execute(key, "{}"), completed: completed);
+    private static string FormatVersion(string json)
+    {
+        // SDK 未公开版本位段格式，同时展示原始十进制及十六进制值，避免猜测版本号。
+        var value = System.Text.Json.JsonSerializer.Deserialize<uint>(json);
+        return $"{value} (0x{value:X8})";
+    }
+    private void ClearRuntimeResults()
+    {
+        RuntimeVersion = "--"; ThreadId = "--";
     }
     private Task PrepareExecutionAsync()
     {
@@ -178,14 +207,14 @@ public sealed class DiagnosticViewModel : ObservableObject
             throw new ArgumentException("停止轴号超出控制器范围。");
         return RunAsync($"紧急停止轴 {axis}", () => { _session.StopAxis(axis); return "停止指令已发送，请读取轴状态确认。"; }, interrupt: true);
     }
-    private Task RunAsync(string title, Func<string> operation, bool interrupt = false)
+    private Task RunAsync(string title, Func<string> operation, bool interrupt = false, Action<string>? completed = null)
     {
         if (_closing || !interrupt && IsBusy) return Task.CompletedTask;
-        var task = RunCoreAsync(title, operation); _active.Add(task);
+        var task = RunCoreAsync(title, operation, completed); _active.Add(task);
         return TrackAsync(task);
     }
     private async Task TrackAsync(Task task) { try { await task; } finally { _active.Remove(task); } }
-    private async Task RunCoreAsync(string title, Func<string> operation)
+    private async Task RunCoreAsync(string title, Func<string> operation, Action<string>? completed)
     {
         _busy++; StatusMessage = "正在执行，请等待 SDK 返回…"; AddLog("请求 " + title); Notify();
         try
@@ -193,10 +222,11 @@ public sealed class DiagnosticViewModel : ObservableObject
             // SDK 同步调用可能阻塞，只在此执行边界进入线程池；任务始终跟踪，退出不丢弃句柄。
             var result = await Task.Run(operation);
             ResultTitle = title.Split(' ')[0]; ResultJson = result;
+            completed?.Invoke(result);
             StatusMessage = "调用成功；动作完成情况请以实际回读为准。"; AddLog("返回 " + result);
         }
         catch (Exception error) { ReportError(error); }
-        finally { _busy--; Notify(); }
+        finally { if (!IsConnected) ClearRuntimeResults(); _busy--; Notify(); }
     }
     public void ReportError(Exception error)
     {
@@ -221,8 +251,8 @@ public sealed class DiagnosticViewModel : ObservableObject
     }
     private void Notify()
     {
-        foreach (var name in new[] { nameof(IsBusy), nameof(IsEditable), nameof(IsConnected), nameof(IsClosing), nameof(IsConfirmationPending), nameof(PendingSummary), nameof(ConnectionText), nameof(CanExportLogs) }) OnPropertyChanged(name);
-        foreach (var command in new[] { ConnectLocalCommand, ConnectRemoteCommand, DisconnectCommand, ExecuteCommand, ConfirmCommand, StopAxisCommand, ExportLogsCommand }) command?.RaiseCanExecuteChanged();
+        foreach (var name in new[] { nameof(IsBusy), nameof(IsEditable), nameof(IsConnected), nameof(IsControllerConnected), nameof(ControllerState), nameof(RuntimeChannelState), nameof(IsClosing), nameof(IsConfirmationPending), nameof(PendingSummary), nameof(ConnectionText), nameof(CanExportLogs) }) OnPropertyChanged(name);
+        foreach (var command in new[] { ConnectLocalCommand, ConnectRemoteCommand, DisconnectCommand, OpenRuntimeChannelCommand, ReleaseSystemResourcesCommand, GetLibraryVersionCommand, GetRuntimeVersionCommand, GetThreadIdCommand, ExecuteCommand, ConfirmCommand, StopAxisCommand, ExportLogsCommand }) command?.RaiseCanExecuteChanged();
         foreach (var command in new[] { CancelCommand, RestoreTemplateCommand, ClearSearchCommand, ClearLogsCommand }) command?.RaiseCanExecuteChanged();
     }
     public Task ShutdownAsync()

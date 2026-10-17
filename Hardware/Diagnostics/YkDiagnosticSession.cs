@@ -12,6 +12,7 @@ public class YkDiagnosticSession : IDisposable
 {
     private readonly YkClient _client;
     private volatile bool _connected;
+    private volatile bool _controllerConnected;
     private readonly object _gate = new();
     private readonly HashSet<uint> _movingAxes = [];
     private bool _disposed;
@@ -25,12 +26,55 @@ public class YkDiagnosticSession : IDisposable
     protected YkDiagnosticSession(YkClient client) => _client = client;
     // UI 状态不得取得原生调用锁；只在连接生命周期边界更新快照。
     public virtual bool IsConnected => _connected;
+    public virtual bool IsControllerConnected => _controllerConnected;
+    /// <summary>选择本机控制器句柄，Runtime 通道由系统页单独打开。</summary>
+    public virtual void AttachLocalController()
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            try { _client.AttachLocalController(); } finally { UpdateConnectionState(); }
+        }
+    }
+    /// <summary>仅连接远程控制器，保留通讯句柄供后续打开 Runtime 通道。</summary>
+    public virtual void ConnectController(string address, uint port)
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            try { _client.ConnectController(address, port); } finally { UpdateConnectionState(); }
+        }
+    }
+    /// <summary>打开当前控制器的 Runtime 通讯通道。</summary>
+    public virtual void OpenRuntimeChannel()
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            try { _client.OpenRuntimeChannel(); } finally { UpdateConnectionState(); }
+        }
+    }
+    /// <summary>确认本会话启动的轴已停止，再释放 Runtime 资源；保留控制器供重新打开。</summary>
+    public virtual void CloseRuntimeChannel()
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            try
+            {
+                EnsureOwnedAxesStopped();
+                _client.CloseRuntimeChannel();
+                _movingAxes.Clear();
+            }
+            finally { UpdateConnectionState(); }
+        }
+    }
     public virtual void ConnectLocal()
     {
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            try { _client.ConnectLocal(); } finally { _connected = _client.IsConnected; }
+            try { _client.ConnectLocal(); } finally { UpdateConnectionState(); }
         }
     }
     public virtual void Connect(string address, uint port)
@@ -38,7 +82,7 @@ public class YkDiagnosticSession : IDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            try { _client.Connect(address, port); } finally { _connected = _client.IsConnected; }
+            try { _client.Connect(address, port); } finally { UpdateConnectionState(); }
         }
     }
 
@@ -47,7 +91,8 @@ public class YkDiagnosticSession : IDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (!IsConnected) throw new InvalidOperationException("请先连接优易控 Runtime。");
+            // 库版本由 DLL 本身提供，可以在 Runtime 通道打开之前查询。
+            if (!IsConnected && key != "System.GetSysVersion") throw new InvalidOperationException("请先连接优易控 Runtime。");
             var command = Catalog.SingleOrDefault(item => item.Key == key) ?? throw new ArgumentException("不支持的测试指令：" + key);
             var arguments = command.ParseParameters(json);
             object target = command.Group switch
@@ -76,30 +121,43 @@ public class YkDiagnosticSession : IDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            var errors = new List<Exception>();
-            if (_client.IsConnected)
+            try
             {
-                // 先向所有本工具启动过的轴尝试停止，状态读取失败不能导致漏发停止。
-                foreach (var axis in _movingAxes)
-                    try { StopOwnedAxis(axis); }
-                    catch (Exception error) { errors.Add(new InvalidOperationException($"轴 {axis} 停止失败", error)); }
-                foreach (var axis in _movingAxes)
-                    try
-                    {
-                        var elapsed = Stopwatch.StartNew();
-                        while (IsOwnedAxisMoving(axis))
-                        {
-                            if (elapsed.Elapsed > TimeSpan.FromSeconds(3)) throw new TimeoutException($"轴 {axis} 停止确认超时。");
-                            Thread.Sleep(25); // SDK 同步边界内有界回读，仅状态确认后才认为已停止。
-                        }
-                    }
-                    catch (Exception error) { errors.Add(error); }
+                EnsureOwnedAxesStopped();
+                _client.Disconnect();
+                _movingAxes.Clear();
             }
-            // 停止未确认时保留连接与轴归属，界面可再次停止，不能先释放后才报告失败。
-            if (errors.Count > 0) throw new AggregateException("停止确认失败，连接已保留，请重试停止或关闭。", errors);
-            try { _client.Disconnect(); _movingAxes.Clear(); }
-            finally { _connected = _client.IsConnected; }
+            finally { UpdateConnectionState(); }
         }
+    }
+    private void UpdateConnectionState()
+    {
+        _controllerConnected = _client.IsControllerConnected;
+        _connected = _client.IsConnected;
+    }
+    private void EnsureOwnedAxesStopped()
+    {
+        var errors = new List<Exception>();
+        if (_client.IsConnected)
+        {
+            // 先向所有本工具启动过的轴尝试停止，状态读取失败不能导致漏发停止。
+            foreach (var axis in _movingAxes)
+                try { StopOwnedAxis(axis); }
+                catch (Exception error) { errors.Add(new InvalidOperationException($"轴 {axis} 停止失败", error)); }
+            foreach (var axis in _movingAxes)
+                try
+                {
+                    var elapsed = Stopwatch.StartNew();
+                    while (IsOwnedAxisMoving(axis))
+                    {
+                        if (elapsed.Elapsed > TimeSpan.FromSeconds(3)) throw new TimeoutException($"轴 {axis} 停止确认超时。");
+                        Thread.Sleep(25); // SDK 同步边界内有界回读，仅状态确认后才认为已停止。
+                    }
+                }
+                catch (Exception error) { errors.Add(error); }
+        }
+        // 停止未确认时保留通道与轴归属，不能先释放资源后才报告失败。
+        if (errors.Count > 0) throw new AggregateException("停止确认失败，连接已保留，请重试停止或关闭。", errors);
     }
     protected virtual void StopOwnedAxis(uint axis) => _client.Axis.StopAxis(axis, YKE_STOP_DEC.YKE_STOP_SEL_SMOOTH);
     protected virtual bool IsOwnedAxisMoving(uint axis) => _client.Axis.ReadAxisStatusBase(axis).active != 0;
@@ -109,7 +167,7 @@ public class YkDiagnosticSession : IDisposable
         {
             if (_disposed) return;
             Disconnect();
-            _client.Dispose(); _disposed = true; _connected = false;
+            _client.Dispose(); _disposed = true; _connected = _controllerConnected = false;
         }
     }
 }

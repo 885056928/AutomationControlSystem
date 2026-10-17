@@ -8,10 +8,10 @@ public sealed class YkSystem
     private readonly YkClient _client;
     internal YkSystem(YkClient client) => _client = client;
 
-    /// <summary>获取库文件(YKCAT2.dll)版本。失败抛出 YkException。</summary>
+    /// <summary>获取库文件(YKCAT2.dll)版本；未选控制器时查询本机库，不要求打开 Runtime 通道。失败抛出 YkException。</summary>
     public uint GetSysVersion()
     {
-        return _client.Execute(handle =>
+        return _client.ExecuteLibrary(handle =>
         {
             YkException.Check("YKM_GetSysVersion", ProCon.YKM_GetSysVersion(handle, out var version));
             return version;
@@ -25,6 +25,16 @@ public sealed class YkSystem
         {
             YkException.Check("YKM_GetRuntimeVersion", ProCon.YKM_GetRuntimeVersion(handle, out var version));
             return version;
+        });
+    }
+
+    /// <summary>获取 SDK 返回的线程 ID；封装要求先打开 Runtime 通道。失败抛出 YkException。</summary>
+    public uint GetThreadID()
+    {
+        return _client.Execute(handle =>
+        {
+            YkException.Check("YKM_GetThreadID", ProCon.YKM_GetThreadID(handle, out var id));
+            return id;
         });
     }
 

@@ -6,6 +6,91 @@ namespace Tests;
 public sealed class YouKongWrapperTests
 {
     [Fact]
+    public void StagedOperations_RejectMissingOrRepeatedStagesBeforeNativeCalls()
+    {
+        var api = new FakeConnection(); using var client = new YkClient(api);
+        Assert.Throws<InvalidOperationException>(() => client.OpenRuntimeChannel());
+        Assert.Throws<InvalidOperationException>(() => client.CloseRuntimeChannel());
+        Assert.Throws<InvalidOperationException>(() => client.System.GetThreadID());
+        Assert.Throws<InvalidOperationException>(() => client.System.GetRuntimeVersion());
+        Assert.Empty(api.Calls);
+        client.AttachLocalController();
+        Assert.Throws<InvalidOperationException>(() => client.AttachLocalController());
+        Assert.Throws<InvalidOperationException>(() => client.ConnectController("127.0.0.1"));
+        Assert.Throws<InvalidOperationException>(() => client.CloseRuntimeChannel());
+        client.OpenRuntimeChannel(); client.CloseRuntimeChannel();
+        Assert.Throws<InvalidOperationException>(() => client.CloseRuntimeChannel());
+        Assert.Equal(new[] { "load:0", "unload:0" }, api.Calls);
+    }
+
+    [Fact]
+    public void LibraryExecution_UsesSelectedTransportWithoutOpeningRuntime()
+    {
+        var api = new FakeConnection(); using var client = new YkClient(api);
+        Assert.Equal(0, client.ExecuteLibrary(handle => handle));
+        client.ConnectController("127.0.0.1");
+        Assert.Equal(7, client.ExecuteLibrary(handle => handle));
+        Assert.Throws<InvalidOperationException>(() => client.Execute(handle => handle));
+        client.Disconnect();
+        Assert.Equal(0, client.ExecuteLibrary(handle => handle));
+        Assert.Equal(new[] { "connect", "close:7" }, api.Calls);
+        client.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => client.ExecuteLibrary(handle => handle));
+    }
+
+    [Fact]
+    public void PendingDisconnect_BlocksStagedOperationsUntilOwnedHandleIsReleased()
+    {
+        var api = new FakeConnection { FailClose = true }; var client = new YkClient(api);
+        client.ConnectController("127.0.0.1");
+        Assert.Throws<AggregateException>(() => client.Disconnect());
+        Assert.False(client.IsControllerConnected);
+        Assert.Throws<InvalidOperationException>(() => client.OpenRuntimeChannel());
+        Assert.Throws<InvalidOperationException>(() => client.ExecuteLibrary(handle => handle));
+        api.FailClose = false; client.Disconnect(); client.AttachLocalController(); client.Dispose();
+        Assert.Equal(new[] { "connect", "close:7", "close:7" }, api.Calls);
+    }
+
+    [Fact]
+    public void StagedConnection_SeparatesControllerTransportFromRuntimeResources()
+    {
+        var api = new FakeConnection(); using var client = new YkClient(api);
+        client.ConnectController("127.0.0.1");
+        Assert.True(client.IsControllerConnected); Assert.False(client.IsConnected);
+        Assert.Equal(new[] { "connect" }, api.Calls);
+        client.OpenRuntimeChannel(); Assert.True(client.IsConnected);
+        Assert.Throws<InvalidOperationException>(() => client.OpenRuntimeChannel());
+        client.CloseRuntimeChannel(); Assert.False(client.IsConnected); Assert.True(client.IsControllerConnected);
+        Assert.Equal(new[] { "connect", "load:7", "unload:7" }, api.Calls);
+        client.OpenRuntimeChannel(); client.Disconnect();
+        Assert.Equal(new[] { "connect", "load:7", "unload:7", "load:7", "unload:7", "close:7" }, api.Calls);
+    }
+
+    [Fact]
+    public void LocalControllerSelection_UsesHandleZeroAndDoesNotLoadUntilRequested()
+    {
+        var api = new FakeConnection(); using var client = new YkClient(api);
+        Assert.Equal(0, client.ExecuteLibrary(handle => handle));
+        client.AttachLocalController(); Assert.Empty(api.Calls); Assert.True(client.IsControllerConnected);
+        client.OpenRuntimeChannel(); client.CloseRuntimeChannel(); client.Disconnect();
+        Assert.Equal(new[] { "load:0", "unload:0" }, api.Calls);
+        Assert.False(client.IsControllerConnected);
+    }
+
+    [Fact]
+    public void StagedLoadAndUnloadFailures_RetainOwnershipForRetry()
+    {
+        var api = new FakeConnection { FailLoad = true }; using var client = new YkClient(api);
+        client.ConnectController("127.0.0.1");
+        Assert.Throws<YkException>(() => client.OpenRuntimeChannel());
+        Assert.True(client.IsControllerConnected); Assert.False(client.IsConnected);
+        api.FailLoad = false; client.OpenRuntimeChannel(); api.FailUnload = true;
+        Assert.Throws<YkException>(() => client.CloseRuntimeChannel()); Assert.True(client.IsConnected);
+        api.FailUnload = false; client.CloseRuntimeChannel(); client.Disconnect();
+        Assert.Equal(new[] { "connect", "load:7", "load:7", "unload:7", "unload:7", "close:7" }, api.Calls);
+    }
+
+    [Fact]
     public void Connection_OwnsOneHandleAndReleasesInOrder()
     {
         var api = new FakeConnection();
