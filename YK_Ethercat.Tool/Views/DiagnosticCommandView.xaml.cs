@@ -8,12 +8,13 @@ namespace YK_Ethercat.Tool.Views;
 
 public partial class DiagnosticCommandView : UserControl
 {
-    private MainWindowViewModel? _observed;
     public DiagnosticCommandView()
     {
         InitializeComponent();
         Loaded += OnLoaded; Unloaded += OnUnloaded; DataContextChanged += OnDataContextChanged;
     }
+
+    private MainWindowViewModel? _observed;
     private void OnLoaded(object sender, RoutedEventArgs args) { Attach(); FocusCancellation(); }
     private void OnUnloaded(object sender, RoutedEventArgs args) => Detach();
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs args) { if (IsLoaded) { Attach(); FocusCancellation(); } }

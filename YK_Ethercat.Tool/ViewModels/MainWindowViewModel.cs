@@ -15,6 +15,23 @@ public sealed record DiagnosticGroup(string Id, string Title, string PageTemplat
 /// <summary>主窗口专属视图模型：管理菜单、控制器会话与统一日志，固定请求并在退出时等待真实调用结束。</summary>
 public sealed class MainWindowViewModel : ObservableObject
 {
+    public MainWindowViewModel(YkDiagnosticSession? session = null)
+    {
+        _session = session ?? new(); Logs = new(_logs); _selectedGroup = Groups[0];
+        Menus = [new("Connection", "系统", "SystemPage"), .. Groups]; _selectedMenu = Menus[0];
+        SystemPage = new(this, _session);
+        ExecuteCommand = new(_ => PrepareExecutionAsync(), _ => IsEditable && IsConnected && SelectedCommand is not null, ReportError);
+        ConfirmCommand = new(_ => ConfirmAsync(), _ => IsConfirmationPending && !_closing && !IsBusy && IsConnected, ReportError);
+        StopAxisCommand = new(_ => StopAsync(), _ => !_closing && IsConnected, ReportError);
+        ExportLogsCommand = new(ExportAsync, path => path is string && _logs.Count > 0 && !_closing, ReportError);
+        CancelCommand = new(_ => { _pending = null; StatusMessage = "已取消，未下发指令。"; Notify(); }, _ => IsConfirmationPending && !_closing);
+        RestoreTemplateCommand = new(_ => ParameterJson = SelectedCommand?.ParameterTemplate ?? "{}", _ => IsEditable && SelectedCommand is not null);
+        ClearSearchCommand = new(_ => SearchText = "", _ => IsEditable && SearchText.Length > 0);
+        ClearLogsCommand = new(_ => { _logs.Clear(); OnPropertyChanged(nameof(LogText)); Notify(); }, _ => _logs.Count > 0 && !_closing);
+        FilterCommands();
+        _clock.Tick += OnClockTick; _clock.Start();
+    }
+
     #region 属性
     private readonly YkDiagnosticSession _session;
     private readonly HashSet<Task> _active = [];
@@ -105,22 +122,6 @@ public sealed class MainWindowViewModel : ObservableObject
     #endregion
 
     #region 方法
-    public MainWindowViewModel(YkDiagnosticSession? session = null)
-    {
-        _session = session ?? new(); Logs = new(_logs); _selectedGroup = Groups[0];
-        Menus = [new("Connection", "系统", "SystemPage"), .. Groups]; _selectedMenu = Menus[0];
-        SystemPage = new(this, _session);
-        ExecuteCommand = new(_ => PrepareExecutionAsync(), _ => IsEditable && IsConnected && SelectedCommand is not null, ReportError);
-        ConfirmCommand = new(_ => ConfirmAsync(), _ => IsConfirmationPending && !_closing && !IsBusy && IsConnected, ReportError);
-        StopAxisCommand = new(_ => StopAsync(), _ => !_closing && IsConnected, ReportError);
-        ExportLogsCommand = new(ExportAsync, path => path is string && _logs.Count > 0 && !_closing, ReportError);
-        CancelCommand = new(_ => { _pending = null; StatusMessage = "已取消，未下发指令。"; Notify(); }, _ => IsConfirmationPending && !_closing);
-        RestoreTemplateCommand = new(_ => ParameterJson = SelectedCommand?.ParameterTemplate ?? "{}", _ => IsEditable && SelectedCommand is not null);
-        ClearSearchCommand = new(_ => SearchText = "", _ => IsEditable && SearchText.Length > 0);
-        ClearLogsCommand = new(_ => { _logs.Clear(); OnPropertyChanged(nameof(LogText)); Notify(); }, _ => _logs.Count > 0 && !_closing);
-        FilterCommands();
-        _clock.Tick += OnClockTick; _clock.Start();
-    }
     private void OnClockTick(object? sender, EventArgs args) => OnPropertyChanged(nameof(CurrentTime));
     private void FilterCommands()
     {

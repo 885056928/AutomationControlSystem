@@ -6,13 +6,14 @@ namespace YK_Ethercat.Tool.Views;
 
 public partial class MainWindow : Window
 {
-    private bool _closing, _closed;
     public MainWindow() : this(new MainWindowViewModel()) { }
     public MainWindow(MainWindowViewModel viewModel)
     {
         InitializeComponent(); DataContext = viewModel;
         Closing += OnClosingRequested;
     }
+
+    private bool _closing, _closed;
     private async void OnClosingRequested(object? sender, CancelEventArgs args)
     {
         if (_closed) return;

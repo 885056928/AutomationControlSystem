@@ -211,6 +211,8 @@ SDK 接受全局字节地址，Hardware 扫描 SDK 支持的完整字节范围�
 
 主页面为 `Views/MainWindow.xaml`，后台文件为 `Views/MainWindow.cs`，由 `MainWindowViewModel` 管理菜单、共享会话、日志和退出生命周期。系统页为 `Views/SystemView.xaml`、`Views/SystemView.cs`，使用专属 `SystemViewModel` 管理连接操作、查询及输入参数，切页保留其状态，执行任务仍由主窗口统一跟踪。
 
+YK_Ethercat.Tool 的显式构造函数集中放在类体最上方；ViewModel 在构造函数之后依次组织“属性、命令、方法”区域，构造函数不放入方法区域。
+
 YK_Ethercat.Tool 主窗口使用左侧功能菜单、右侧页面容器：系统、轴指令、IO 指令、系统指令、PDO 指令、SDO 指令六个菜单按标识切换，指令选择与全局搜索移入右侧测试页。中间容器绑定 MainWindowViewModel.CurrentPage，按菜单的 PageTemplateKey 选择模板，支持接入其他页面；默认进入系统页，无页面数据时不显示固定指令页。页面共享连接、结果和日志，忙碌或待确认时冻结菜单；切换页面不触发硬件指令。页面上方的标题、连接状态和停止轴操作整行已移除，连接状态改在底栏版本号后显示，页面容器与日志区向上扩展。右侧常驻统一日志栏，各页面操作集中显示，提供清除与导出当前日志，分隔条可调整日志栏宽度；窄窗口中的请求参数与返回值改为上下排列并独立滚动。
 
 YK_Ethercat.Tool 首个“系统”页提供本机/远程连接控制器、独立打开 Runtime(ProR) 通讯通道、获取库版本/Runtime 版本/SDK 线程 ID、释放系统资源与断开控制器；分别展示控制器及通道状态和实际结果。释放 Runtime 资源前停止并确认本工具启动的轴，保留控制器连接供重新打开。Main 原有的登录后自动连接流程不变。

@@ -7,6 +7,20 @@ namespace YK_Ethercat.Tool.ViewModels;
 /// <summary>系统页视图模型：管理连接操作、版本查询与参数；会话及任务生命周期由主窗口统一拥有。</summary>
 public sealed class SystemViewModel : ObservableObject
 {
+    internal SystemViewModel(MainWindowViewModel owner, YkDiagnosticSession session)
+    {
+        _owner = owner; _session = session;
+        ConnectLocalCommand = new(_ => _owner.RunAsync("连接本机控制器", () => { _session.AttachLocalController(); return "已选择本机控制器，请打开 Runtime 通讯通道。"; }, completed: _ => ClearRuntimeResults()), _ => IsEditable && !IsControllerConnected, _owner.ReportError);
+        ConnectRemoteCommand = new(_ => ConnectRemoteAsync(), _ => IsEditable && !IsControllerConnected, _owner.ReportError);
+        // 释放失败时仍允许再次断开，以回收 SDK 保留的句柄。
+        DisconnectCommand = new(_ => _owner.RunAsync("断开控制器", () => { _session.Disconnect(); return "控制器已断开，系统资源已释放。"; }, completed: _ => ClearRuntimeResults()), _ => IsEditable, _owner.ReportError);
+        OpenRuntimeChannelCommand = new(_ => _owner.RunAsync("打开 Runtime 通讯通道", () => { _session.OpenRuntimeChannel(); return "和 Runtime(ProR) 的通讯通道已打开。"; }), _ => IsEditable && IsControllerConnected && !IsConnected, _owner.ReportError);
+        ReleaseSystemResourcesCommand = new(_ => _owner.RunAsync("释放系统资源", () => { _session.CloseRuntimeChannel(); return "系统资源已释放，控制器连接保留。"; }, completed: _ => ClearRuntimeResults()), _ => IsEditable && IsConnected, _owner.ReportError);
+        GetLibraryVersionCommand = new(_ => QuerySystemAsync("System.GetSysVersion", value => LibraryVersion = FormatVersion(value)), _ => IsEditable, _owner.ReportError);
+        GetRuntimeVersionCommand = new(_ => QuerySystemAsync("System.GetRuntimeVersion", value => RuntimeVersion = FormatVersion(value)), _ => IsEditable && IsConnected, _owner.ReportError);
+        GetThreadIdCommand = new(_ => QuerySystemAsync("System.GetThreadID", value => ThreadId = value), _ => IsEditable && IsConnected, _owner.ReportError);
+    }
+
     #region 属性
     private readonly MainWindowViewModel _owner;
     private readonly YkDiagnosticSession _session;
@@ -38,19 +52,6 @@ public sealed class SystemViewModel : ObservableObject
     #endregion
 
     #region 方法
-    internal SystemViewModel(MainWindowViewModel owner, YkDiagnosticSession session)
-    {
-        _owner = owner; _session = session;
-        ConnectLocalCommand = new(_ => _owner.RunAsync("连接本机控制器", () => { _session.AttachLocalController(); return "已选择本机控制器，请打开 Runtime 通讯通道。"; }, completed: _ => ClearRuntimeResults()), _ => IsEditable && !IsControllerConnected, _owner.ReportError);
-        ConnectRemoteCommand = new(_ => ConnectRemoteAsync(), _ => IsEditable && !IsControllerConnected, _owner.ReportError);
-        // 释放失败时仍允许再次断开，以回收 SDK 保留的句柄。
-        DisconnectCommand = new(_ => _owner.RunAsync("断开控制器", () => { _session.Disconnect(); return "控制器已断开，系统资源已释放。"; }, completed: _ => ClearRuntimeResults()), _ => IsEditable, _owner.ReportError);
-        OpenRuntimeChannelCommand = new(_ => _owner.RunAsync("打开 Runtime 通讯通道", () => { _session.OpenRuntimeChannel(); return "和 Runtime(ProR) 的通讯通道已打开。"; }), _ => IsEditable && IsControllerConnected && !IsConnected, _owner.ReportError);
-        ReleaseSystemResourcesCommand = new(_ => _owner.RunAsync("释放系统资源", () => { _session.CloseRuntimeChannel(); return "系统资源已释放，控制器连接保留。"; }, completed: _ => ClearRuntimeResults()), _ => IsEditable && IsConnected, _owner.ReportError);
-        GetLibraryVersionCommand = new(_ => QuerySystemAsync("System.GetSysVersion", value => LibraryVersion = FormatVersion(value)), _ => IsEditable, _owner.ReportError);
-        GetRuntimeVersionCommand = new(_ => QuerySystemAsync("System.GetRuntimeVersion", value => RuntimeVersion = FormatVersion(value)), _ => IsEditable && IsConnected, _owner.ReportError);
-        GetThreadIdCommand = new(_ => QuerySystemAsync("System.GetThreadID", value => ThreadId = value), _ => IsEditable && IsConnected, _owner.ReportError);
-    }
     /// <summary>由主窗口在公共操作状态变化后同步通知，避免切页时重复订阅或创建控制器连接。</summary>
     internal void RefreshState()
     {
