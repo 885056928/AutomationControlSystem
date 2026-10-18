@@ -6,6 +6,12 @@ namespace Tool.ViewModels;
 /// <summary>保留原始输入文本，保存时解析，防止无效数值静默保留旧参数。</summary>
 public sealed class SpeedParameterViewModel : ObservableObject
 {
+    internal SpeedParameterViewModel(string group, string key, string title, string value,
+        Action<AxisSpeedConfiguration, string> apply, bool isBoolean = false)
+    {
+        Group = group; Key = key; Title = title; _value = value; _apply = apply; IsBoolean = isBoolean;
+    }
+
     #region 属性
     private string _value;
     private readonly Action<AxisSpeedConfiguration, string> _apply;
@@ -25,11 +31,6 @@ public sealed class SpeedParameterViewModel : ObservableObject
     #region 命令
     #endregion
     #region 方法
-    internal SpeedParameterViewModel(string group, string key, string title, string value,
-        Action<AxisSpeedConfiguration, string> apply, bool isBoolean = false)
-    {
-        Group = group; Key = key; Title = title; _value = value; _apply = apply; IsBoolean = isBoolean;
-    }
     internal void Apply(AxisSpeedConfiguration target) => _apply(target, Value);
     #endregion
 }

@@ -10,6 +10,21 @@ namespace BasicConfig.ViewModels;
 
 public sealed class DeviceParametersViewModel : ObservableObject, IDisposable
 {
+    public DeviceParametersViewModel(BasicConfigService configService, IUserService? users = null)
+    {
+        _users = users;
+        _configService = configService ?? throw new ArgumentNullException(nameof(configService));
+        RefreshCommand = new RelayCommand(
+            ExecuteRefresh);
+        SaveCommand = new RelayCommand(
+            ExecuteSave,
+            CanExecuteSave);
+        CancelCommand = new RelayCommand(
+            ExecuteCancel);
+        LoadParameters();
+        LanguageManager.LanguageChanged += OnLanguageChanged;
+    }
+
     #region 属性
 
     private readonly BasicConfigService _configService;
@@ -68,16 +83,15 @@ public sealed class DeviceParametersViewModel : ObservableObject, IDisposable
 
     #region 方法
 
-    public DeviceParametersViewModel(BasicConfigService configService, IUserService? users = null)
+    private void ExecuteRefresh(object? parameter) => LoadParameters();
+
+    private bool CanExecuteSave(object? parameter)
     {
-        _users = users;
-        _configService = configService ?? throw new ArgumentNullException(nameof(configService));
-        RefreshCommand = new RelayCommand(_ => LoadParameters());
-        SaveCommand = new RelayCommand(_ => Save(), _ => _draft is not null && (_users is null || _users.HasPermission("DeviceParameters")));
-        CancelCommand = new RelayCommand(_ => CloseRequested?.Invoke(false));
-        LoadParameters();
-        LanguageManager.LanguageChanged += OnLanguageChanged;
+        return _draft is not null && (_users is null || _users.HasPermission("DeviceParameters"));
     }
+
+    private void ExecuteCancel(object? parameter) => CloseRequested?.Invoke(false);
+
     private void SetInformation(string key, string value, string propertyName)
     {
         if (_draft is null) return;
@@ -92,7 +106,7 @@ public sealed class DeviceParametersViewModel : ObservableObject, IDisposable
         OnPropertyChanged(propertyName);
     }
 
-    private void Save()
+    private void ExecuteSave(object? parameter)
     {
         if (_users is not null && !_users.HasPermission("DeviceParameters"))
         {

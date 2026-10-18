@@ -6,6 +6,13 @@ namespace Pages.ViewModels;
 
 public sealed class PermissionItemViewModel : ObservableObject
 {
+    public PermissionItemViewModel(FeaturePermission feature, bool allowed, bool canGrant)
+    {
+        Feature = feature;
+        _isAllowed = allowed;
+        CanGrant = canGrant;
+    }
+
     #region 属性
 
     private bool _isAllowed;
@@ -35,12 +42,6 @@ public sealed class PermissionItemViewModel : ObservableObject
 
     #region 方法
 
-    public PermissionItemViewModel(FeaturePermission feature, bool allowed, bool canGrant)
-    {
-        Feature = feature;
-        _isAllowed = allowed;
-        CanGrant = canGrant;
-    }
     public void RefreshAccess(bool canGrant)
     {
         CanGrant = canGrant;

@@ -13,6 +13,61 @@ namespace Tool.ViewModels;
 
 public sealed class DatabaseViewModel : ObservableObject
 {
+    public DatabaseViewModel()
+    {
+        BrowseCommand = new RelayCommand(
+            ExecuteBrowse,
+            CanBrowse);
+        OpenCommand = new RelayCommand(
+            ExecuteOpen,
+            CanOpen);
+        RefreshCommand = new RelayCommand(
+            ExecuteRefresh,
+            CanRefresh);
+        PreviousCommand = new RelayCommand(
+            ExecutePrevious,
+            CanPrevious);
+        NextCommand = new RelayCommand(
+            ExecuteNext,
+            CanNext);
+        NewCommand = new RelayCommand(
+            ExecuteNew,
+            CanNew);
+        EditCommand = new RelayCommand(
+            ExecuteEdit,
+            CanEdit);
+        SaveCommand = new RelayCommand(
+            ExecuteSave,
+            CanSave);
+        CancelCommand = new RelayCommand(
+            ExecuteCancel,
+            CanCancel);
+        DeleteCommand = new RelayCommand(
+            ExecuteDelete,
+            CanDelete);
+        ConfirmDeleteCommand = new RelayCommand(
+            ExecuteConfirmDelete,
+            CanConfirmDelete);
+        CancelDeleteCommand = new RelayCommand(
+            ExecuteCancelDelete,
+            CanCancelDelete);
+
+        _commands.AddRange([
+            (RelayCommand)BrowseCommand,
+            (RelayCommand)OpenCommand,
+            (RelayCommand)RefreshCommand,
+            (RelayCommand)PreviousCommand,
+            (RelayCommand)NextCommand,
+            (RelayCommand)NewCommand,
+            (RelayCommand)EditCommand,
+            (RelayCommand)SaveCommand,
+            (RelayCommand)CancelCommand,
+            (RelayCommand)DeleteCommand,
+            (RelayCommand)ConfirmDeleteCommand,
+            (RelayCommand)CancelDeleteCommand,
+        ]);
+    }
+
     #region 属性
     private SqliteDatabaseService? _service;
     private DatabaseTablePage? _page;
@@ -76,26 +131,108 @@ public sealed class DatabaseViewModel : ObservableObject
     public ICommand CancelDeleteCommand { get; }
     #endregion
     #region 方法
-    public DatabaseViewModel()
+    // RelayCommand.Execute 不会自动检查可用条件，直接调用命令时也要保持原有的状态限制。
+    private void ExecuteBrowse(object? parameter)
     {
-        BrowseCommand = Add(Browse, () => CanNavigate);
-        OpenCommand = Add(OpenDatabase, () => CanNavigate);
-        RefreshCommand = Add(RefreshTables, () => CanNavigate && _service is not null);
-        PreviousCommand = Add(() => LoadPage(Math.Max(0, _page!.Offset - SqliteDatabaseService.PageSize)), () => CanNavigate && _page?.Offset > 0);
-        NextCommand = Add(() => LoadPage(_page!.Offset + SqliteDatabaseService.PageSize), () => CanNavigate && _page?.HasNext == true);
-        NewCommand = Add(() => BeginEdit(true), () => CanNavigate && _page is not null);
-        EditCommand = Add(() => BeginEdit(false), () => CanMutate);
-        SaveCommand = Add(Save, () => IsEditing);
-        CancelCommand = Add(Cancel, () => IsEditing);
-        DeleteCommand = Add(RequestDelete, () => CanMutate);
-        ConfirmDeleteCommand = Add(ConfirmDelete, () => IsDeletePending);
-        CancelDeleteCommand = Add(CancelDelete, () => IsDeletePending);
+        if (!CanBrowse(parameter)) return;
+        Run(Browse);
     }
-    private RelayCommand Add(Action execute, Func<bool> available)
+
+    private bool CanBrowse(object? parameter) => CanNavigate;
+
+    private void ExecuteOpen(object? parameter)
     {
-        var command = new RelayCommand(_ => { if (available()) Run(execute); }, _ => available());
-        _commands.Add(command);return command;
+        if (!CanOpen(parameter)) return;
+        Run(OpenDatabase);
     }
+
+    private bool CanOpen(object? parameter) => CanNavigate;
+
+    private void ExecuteRefresh(object? parameter)
+    {
+        if (!CanRefresh(parameter)) return;
+        Run(RefreshTables);
+    }
+
+    private bool CanRefresh(object? parameter) => CanNavigate && _service is not null;
+
+    private void ExecutePrevious(object? parameter)
+    {
+        if (!CanPrevious(parameter)) return;
+        Run(LoadPreviousPage);
+    }
+
+    private bool CanPrevious(object? parameter) => CanNavigate && _page?.Offset > 0;
+
+    private void ExecuteNext(object? parameter)
+    {
+        if (!CanNext(parameter)) return;
+        Run(LoadNextPage);
+    }
+
+    private bool CanNext(object? parameter) => CanNavigate && _page?.HasNext == true;
+
+    private void ExecuteNew(object? parameter)
+    {
+        if (!CanNew(parameter)) return;
+        Run(BeginNew);
+    }
+
+    private bool CanNew(object? parameter) => CanNavigate && _page is not null;
+
+    private void ExecuteEdit(object? parameter)
+    {
+        if (!CanEdit(parameter)) return;
+        Run(BeginEditSelected);
+    }
+
+    private bool CanEdit(object? parameter) => CanMutate;
+
+    private void ExecuteSave(object? parameter)
+    {
+        if (!CanSave(parameter)) return;
+        Run(Save);
+    }
+
+    private bool CanSave(object? parameter) => IsEditing;
+
+    private void ExecuteCancel(object? parameter)
+    {
+        if (!CanCancel(parameter)) return;
+        Run(Cancel);
+    }
+
+    private bool CanCancel(object? parameter) => IsEditing;
+
+    private void ExecuteDelete(object? parameter)
+    {
+        if (!CanDelete(parameter)) return;
+        Run(RequestDelete);
+    }
+
+    private bool CanDelete(object? parameter) => CanMutate;
+
+    private void ExecuteConfirmDelete(object? parameter)
+    {
+        if (!CanConfirmDelete(parameter)) return;
+        Run(ConfirmDelete);
+    }
+
+    private bool CanConfirmDelete(object? parameter) => IsDeletePending;
+
+    private void ExecuteCancelDelete(object? parameter)
+    {
+        if (!CanCancelDelete(parameter)) return;
+        Run(CancelDelete);
+    }
+
+    private bool CanCancelDelete(object? parameter) => IsDeletePending;
+
+    private void LoadPreviousPage() => LoadPage(Math.Max(0, _page!.Offset - SqliteDatabaseService.PageSize));
+    private void LoadNextPage() => LoadPage(_page!.Offset + SqliteDatabaseService.PageSize);
+    private void BeginNew() => BeginEdit(true);
+    private void BeginEditSelected() => BeginEdit(false);
+
     private void Run(Action action)
     {
         try { action(); }
@@ -106,6 +243,7 @@ public sealed class DatabaseViewModel : ObservableObject
         }
         finally { RefreshCommands(); }
     }
+
     private void Browse()
     {
         var dialog = new OpenFileDialog { Filter = "SQLite 数据库|*.db;*.sqlite;*.sqlite3|所有文件|*.*", CheckFileExists = true };

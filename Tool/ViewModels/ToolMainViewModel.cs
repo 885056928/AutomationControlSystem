@@ -9,6 +9,23 @@ namespace Tool.ViewModels;
 
 public sealed class ToolMainViewModel : ObservableObject, IDisposable
 {
+    public ToolMainViewModel(AppMenuConfigService? menuConfigService = null)
+    {
+        var service = menuConfigService ?? new AppMenuConfigService();
+        var config = service.Load();
+        MainMenuConfig = new MainMenuConfigViewModel(toolConfigPath:service.ConfigPath);
+        MenuItems = config.Menus.Where(menu => menu.IsVisible).ToList();
+        SelectedMenu = MenuItems.FirstOrDefault();
+        SpeedConfig.PropertyChanged += OnDatabaseChanged;
+        AxisConfig.PropertyChanged += OnDatabaseChanged;
+        IoConfig.PropertyChanged += OnDatabaseChanged;
+        Database.PropertyChanged += OnDatabaseChanged;
+        MainMenuConfig.PropertyChanged += OnDatabaseChanged;
+        // 状态栏时钟在 UI 线程通知，退出时解除订阅。
+        _clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _clockTimer.Tick += OnClockTick;_clockTimer.Start();
+    }
+
     #region 属性
     private readonly DispatcherTimer _clockTimer;
     private AppMenuItem? _selectedMenu;
@@ -42,22 +59,6 @@ public sealed class ToolMainViewModel : ObservableObject, IDisposable
     #region 命令
     #endregion
     #region 方法
-    public ToolMainViewModel(AppMenuConfigService? menuConfigService = null)
-    {
-        var service = menuConfigService ?? new AppMenuConfigService();
-        var config = service.Load();
-        MainMenuConfig = new MainMenuConfigViewModel(toolConfigPath:service.ConfigPath);
-        MenuItems = config.Menus.Where(menu => menu.IsVisible).ToList();
-        SelectedMenu = MenuItems.FirstOrDefault();
-        SpeedConfig.PropertyChanged += OnDatabaseChanged;
-        AxisConfig.PropertyChanged += OnDatabaseChanged;
-        IoConfig.PropertyChanged += OnDatabaseChanged;
-        Database.PropertyChanged += OnDatabaseChanged;
-        MainMenuConfig.PropertyChanged += OnDatabaseChanged;
-        // 状态栏时钟在 UI 线程通知，退出时解除订阅。
-        _clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _clockTimer.Tick += OnClockTick;_clockTimer.Start();
-    }
     private void OnDatabaseChanged(object? sender, PropertyChangedEventArgs args)
     {
         if (args.PropertyName == nameof(Database.StatusMessage)) OnPropertyChanged(nameof(StatusMessage));

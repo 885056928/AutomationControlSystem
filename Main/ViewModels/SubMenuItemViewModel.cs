@@ -6,6 +6,19 @@ namespace Main.ViewModels;
 
 public sealed class SubMenuItemViewModel : ObservableObject
 {
+    public SubMenuItemViewModel(string titleKey, string descriptionKey, string pageKey)
+    {
+        Configuration = new AppMenuItem { Title = titleKey, Name = pageKey, Remark = descriptionKey };
+        TitleKey = titleKey;
+        DescriptionKey = descriptionKey;
+        PageKey = pageKey;
+    }
+
+    public SubMenuItemViewModel(AppMenuItem menu) : this(menu.Title, menu.Remark, menu.Name)
+    {
+        Configuration = menu;
+    }
+
     #region 属性
 
     public AppMenuItem Configuration { get; }
@@ -27,19 +40,6 @@ public sealed class SubMenuItemViewModel : ObservableObject
     #endregion
 
     #region 方法
-
-    public SubMenuItemViewModel(string titleKey, string descriptionKey, string pageKey)
-    {
-        Configuration = new AppMenuItem { Title = titleKey, Name = pageKey, Remark = descriptionKey };
-        TitleKey = titleKey;
-        DescriptionKey = descriptionKey;
-        PageKey = pageKey;
-    }
-
-    public SubMenuItemViewModel(AppMenuItem menu) : this(menu.Title, menu.Remark, menu.Name)
-    {
-        Configuration = menu;
-    }
 
     public void RefreshLocalization()
     {

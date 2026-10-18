@@ -10,6 +10,37 @@ namespace Pages.ViewModels;
 
 public sealed class UserManagementViewModel : ObservableObject
 {
+    public UserManagementViewModel(IUserService userService, string currentLoginName, ILogService? logService = null)
+    {
+        _userService = userService;
+        _logService = logService;
+        _currentLoginName = currentLoginName;
+        RoleOptions = new List<UserRoleOption>
+        {
+            new UserRoleOption(UserRole.Developer),
+            new UserRoleOption(UserRole.Administrator),
+            new UserRoleOption(UserRole.Engineer),
+            new UserRoleOption(UserRole.Operator)
+        }.Where(option => _userService.CanManageRole(option.Role)).ToList();
+        _selectedRole = RoleOptions.LastOrDefault();
+
+        NewUserCommand = new RelayCommand(
+            ClearEditor,
+            CanExecuteNewUser);
+        AddUserCommand = new RelayCommand(
+            AddUser,
+            CanExecuteAddUser);
+        UpdateUserCommand = new RelayCommand(
+            UpdateUser,
+            CanExecuteUpdateUser);
+        DeleteUserCommand = new RelayCommand(
+            DeleteUser,
+            CanExecuteDeleteUser);
+
+        ReloadUsers();
+        LanguageManager.LanguageChanged += OnLanguageChanged;
+    }
+
     #region 属性
 
     private readonly IUserService _userService;
@@ -97,28 +128,13 @@ public sealed class UserManagementViewModel : ObservableObject
 
     #region 方法
 
-    public UserManagementViewModel(IUserService userService, string currentLoginName, ILogService? logService = null)
-    {
-        _userService = userService;
-        _logService = logService;
-        _currentLoginName = currentLoginName;
-        RoleOptions = new List<UserRoleOption>
-        {
-            new UserRoleOption(UserRole.Developer),
-            new UserRoleOption(UserRole.Administrator),
-            new UserRoleOption(UserRole.Engineer),
-            new UserRoleOption(UserRole.Operator)
-        }.Where(option => _userService.CanManageRole(option.Role)).ToList();
-        _selectedRole = RoleOptions.LastOrDefault();
+    private bool CanExecuteNewUser(object? parameter) => CanManageUsers;
 
-        NewUserCommand = new RelayCommand(_ => ClearEditor(), _ => CanManageUsers);
-        AddUserCommand = new RelayCommand(_ => AddUser(), _ => SelectedRole is { } role && _userService.CanManageRole(role.Role));
-        UpdateUserCommand = new RelayCommand(_ => UpdateUser(), _ => CanEditSelected);
-        DeleteUserCommand = new RelayCommand(_ => DeleteUser(), _ => CanEditSelected && SelectedUser?.Account.Id != _userService.CurrentUser?.Id);
+    private bool CanExecuteAddUser(object? parameter) => SelectedRole is { } role && _userService.CanManageRole(role.Role);
 
-        ReloadUsers();
-        LanguageManager.LanguageChanged += OnLanguageChanged;
-    }
+    private bool CanExecuteUpdateUser(object? parameter) => CanEditSelected;
+
+    private bool CanExecuteDeleteUser(object? parameter) => CanEditSelected && SelectedUser?.Account.Id != _userService.CurrentUser?.Id;
 
     public void RefreshAccess()
     {
@@ -155,7 +171,7 @@ public sealed class UserManagementViewModel : ObservableObject
         LanguageManager.LanguageChanged -= OnLanguageChanged;
     }
 
-    private void AddUser()
+    private void AddUser(object? parameter)
     {
         try
         {
@@ -172,7 +188,7 @@ public sealed class UserManagementViewModel : ObservableObject
         }
     }
 
-    private void UpdateUser()
+    private void UpdateUser(object? parameter)
     {
         try
         {
@@ -203,7 +219,7 @@ public sealed class UserManagementViewModel : ObservableObject
         }
     }
 
-    private void DeleteUser()
+    private void DeleteUser(object? parameter)
     {
         try
         {
@@ -256,7 +272,7 @@ public sealed class UserManagementViewModel : ObservableObject
         Password = string.Empty;
     }
 
-    private void ClearEditor()
+    private void ClearEditor(object? parameter = null)
     {
         SelectedUser = null;
         LoginName = string.Empty;

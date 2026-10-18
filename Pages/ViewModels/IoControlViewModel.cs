@@ -13,6 +13,46 @@ namespace Pages.ViewModels;
 
 public sealed class IoControlViewModel : ObservableObject, IDisposable
 {
+    public IoControlViewModel(MotionControlSessionViewModel session, IoConfigService? configuration = null)
+    {
+        Session = session;
+        _configuration = configuration ?? new IoConfigService();
+        ClearSearchCommand = new RelayCommand(
+            ClearSearch,
+            CanExecuteClearSearch);
+        ConnectCommand = new AsyncRelayCommand(
+            ExecuteConnectAsync,
+            CanExecuteConnect,
+            Session.ReportError);
+        DisconnectCommand = new AsyncRelayCommand(
+            ExecuteDisconnectAsync,
+            CanExecuteDisconnect,
+            Session.ReportError);
+        RefreshCommand = new AsyncRelayCommand(
+            ExecuteRefreshAsync,
+            CanExecuteNormalOperation,
+            Session.ReportError);
+        SetOutputOnCommand = new AsyncRelayCommand(
+            ExecuteSetOutputOnAsync,
+            CanExecuteWriteOutput,
+            Session.ReportError);
+        SetOutputOffCommand = new AsyncRelayCommand(
+            ExecuteSetOutputOffAsync,
+            CanExecuteWriteOutput,
+            Session.ReportError);
+        ToggleOutputCommand = new AsyncRelayCommand(
+            ToggleOutputAsync,
+            CanExecuteToggleOutput,
+            ReportToggleOutputError);
+        EmergencyStopCommand = new AsyncRelayCommand(
+            ExecuteEmergencyStopAsync,
+            CanExecuteEmergencyStop,
+            Session.ReportError);
+        Session.PropertyChanged += OnSessionChanged;
+        LanguageManager.LanguageChanged += OnLanguageChanged;
+        LoadConfiguration();
+    }
+
     #region 属性
     private const string Permission = "IOControl";
     private readonly IoConfigService _configuration;
@@ -71,29 +111,50 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
     #endregion
 
     #region 方法
-    public IoControlViewModel(MotionControlSessionViewModel session, IoConfigService? configuration = null)
+    private void ClearSearch(object? parameter) => SearchText = string.Empty;
+
+    private bool CanExecuteClearSearch(object? parameter) => !string.IsNullOrEmpty(SearchText);
+
+    private bool CanExecuteNormalOperation(object? parameter) => Session.NormalAvailable(Permission);
+
+    private bool CanExecuteConnect(object? parameter) => Session.NormalAvailable(Permission) && !Session.IsConnected;
+
+    private bool CanExecuteDisconnect(object? parameter) => Session.NormalAvailable(Permission) && Session.IsConnected;
+
+    private bool CanExecuteWriteOutput(object? parameter) => Session.NormalAvailable(Permission) && CanWrite;
+
+    private bool CanExecuteEmergencyStop(object? parameter) => Session.HasAccess(Permission) && Session.IsConnected;
+
+    private bool CanExecuteToggleOutput(object? parameter) => Session.NormalAvailable(Permission) &&
+        parameter is ConfiguredIoPoint point && CanWritePoint(point);
+
+    private Task ExecuteConnectAsync(object? parameter) => Session.ExecuteAsync(Permission, Session.Manager.ConnectAsync);
+
+    private Task ExecuteDisconnectAsync(object? parameter) => Session.ExecuteAsync(Permission, Session.Manager.DisconnectAsync);
+
+    private Task ExecuteRefreshAsync(object? parameter) => Session.ExecuteAsync(Permission, RefreshRuntimeDataAsync);
+
+    private Task ExecuteSetOutputOnAsync(object? parameter) => Session.ExecuteAsync(Permission, SetOutputOnAsync);
+
+    private Task ExecuteSetOutputOffAsync(object? parameter) => Session.ExecuteAsync(Permission, SetOutputOffAsync);
+
+    private Task ExecuteEmergencyStopAsync(object? parameter) => Session.ExecuteAsync(Permission, Session.Manager.EmergencyStopAsync, true);
+
+    private async Task<MotionOperationResult> RefreshRuntimeDataAsync(CancellationToken token)
     {
-        Session = session;
-        _configuration = configuration ?? new IoConfigService();
-        ClearSearchCommand = new RelayCommand(_ => SearchText = string.Empty, _ => !string.IsNullOrEmpty(SearchText));
-        ConnectCommand = Session.CreateCommand(Permission, token => Session.Manager.ConnectAsync(token), () => !Session.IsConnected);
-        DisconnectCommand = Session.CreateCommand(Permission, token => Session.Manager.DisconnectAsync(token), () => Session.IsConnected);
-        RefreshCommand = Session.CreateCommand(Permission, async token =>
-        {
-            if (!LoadConfiguration()) return MotionOperationResult.Failed(ConfigurationMessage);
-            await Session.Manager.RefreshRuntimeDataAsync(token);
-            return MotionOperationResult.Ok("Refreshed");
-        });
-        SetOutputOnCommand = Session.CreateCommand(Permission, token => Session.Manager.WriteDigitalOutputAsync(SelectedOutput!.RuntimePointId!, !SelectedOutput.Configuration.Reverse, token), () => CanWrite);
-        SetOutputOffCommand = Session.CreateCommand(Permission, token => Session.Manager.WriteDigitalOutputAsync(SelectedOutput!.RuntimePointId!, SelectedOutput.Configuration.Reverse, token), () => CanWrite);
-        ToggleOutputCommand = new AsyncRelayCommand(ToggleOutputAsync,
-            parameter => Session.NormalAvailable(Permission) && parameter is ConfiguredIoPoint point && CanWritePoint(point),
-            _ => Session.SetStatus("Motion_Failed"));
-        EmergencyStopCommand = Session.CreateCommand(Permission, token => Session.Manager.EmergencyStopAsync(token), () => Session.IsConnected, true);
-        Session.PropertyChanged += OnSessionChanged;
-        LanguageManager.LanguageChanged += OnLanguageChanged;
-        LoadConfiguration();
+        if (!LoadConfiguration()) return MotionOperationResult.Failed(ConfigurationMessage);
+        await Session.Manager.RefreshRuntimeDataAsync(token);
+        return MotionOperationResult.Ok("Refreshed");
     }
+
+    private Task<MotionOperationResult> SetOutputOnAsync(CancellationToken token) =>
+        Session.Manager.WriteDigitalOutputAsync(SelectedOutput!.RuntimePointId!, !SelectedOutput.Configuration.Reverse, token);
+
+    private Task<MotionOperationResult> SetOutputOffAsync(CancellationToken token) =>
+        Session.Manager.WriteDigitalOutputAsync(SelectedOutput!.RuntimePointId!, SelectedOutput.Configuration.Reverse, token);
+
+    private void ReportToggleOutputError(Exception error) => Session.SetStatus("Motion_Failed");
+
     private void OnSessionChanged(object? sender, PropertyChangedEventArgs args)
     {
         if (args.PropertyName is nameof(Session.Snapshot) or nameof(Session.IsStateConfirmed)) ReloadIo();
@@ -150,7 +211,10 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
         // 捕获点击行的地址与逻辑值，不用当前选中行推断目标，也不提前显示请求值。
         var logicalValue = !point.Value!.Value;
         var physicalValue = logicalValue != point.Configuration.Reverse;
-        await Session.ExecuteAsync(Permission, token => Session.Manager.WriteDigitalOutputAsync(point.RuntimePointId!, physicalValue, token));
+        await Session.ExecuteAsync(Permission, WriteClickedOutputAsync);
+
+        Task<MotionOperationResult> WriteClickedOutputAsync(CancellationToken token) =>
+            Session.Manager.WriteDigitalOutputAsync(point.RuntimePointId!, physicalValue, token);
     }
 
     private bool LoadConfiguration()

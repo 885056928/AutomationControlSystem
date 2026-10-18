@@ -12,6 +12,34 @@ namespace Tool.ViewModels;
 /// <summary>按轴名称维护独立速度文件，草稿保存前不影响文件或设备。</summary>
 public sealed class SpeedConfigViewModel : ObservableObject
 {
+    public SpeedConfigViewModel(string? machineDirectory = null)
+    {
+        _configFilePath = Path.Combine(machineDirectory ?? ToolConfigPaths.MachineDirectory, "AxisConfig.json");
+        BrowseCommand = new RelayCommand(
+            ExecuteBrowse,
+            CanBrowse);
+        LoadCommand = new RelayCommand(
+            ExecuteLoad,
+            CanLoad);
+        EditCommand = new RelayCommand(
+            ExecuteEdit,
+            CanEdit);
+        SaveCommand = new RelayCommand(
+            ExecuteSave,
+            CanSave);
+        CancelCommand = new RelayCommand(
+            ExecuteCancel,
+            CanCancel);
+
+        _commands.AddRange([
+            BrowseCommand,
+            LoadCommand,
+            EditCommand,
+            SaveCommand,
+            CancelCommand,
+        ]);
+    }
+
     #region 属性
     private readonly List<RelayCommand> _commands = [];
     private AxisSpeedConfigService? _service;
@@ -58,31 +86,72 @@ public sealed class SpeedConfigViewModel : ObservableObject
     #endregion
 
     #region 方法
-    public SpeedConfigViewModel(string? machineDirectory = null)
-    {
-        _configFilePath = Path.Combine(machineDirectory ?? ToolConfigPaths.MachineDirectory, "AxisConfig.json");
-        BrowseCommand = Command(Browse, () => CanNavigate);
-        LoadCommand = Command(Load, () => CanNavigate && !string.IsNullOrWhiteSpace(ConfigFilePath));
-        EditCommand = Command(() => { SetEditing(true); StatusMessage = "编辑全部参数组后保存；空白数值表示未配置。"; }, () => CanNavigate && _canEdit);
-        SaveCommand = Command(Save, () => IsEditing);
-        CancelCommand = Command(() => { SetEditing(false); LoadAxis(); StatusMessage = _canEdit ? "已取消编辑，文件未修改。" : StatusMessage; }, () => IsEditing);
-    }
     public void LoadExisting()
     {
         // 重新进入时读取磁盘最新参数；正在编辑时保留草稿，不能被后台文件覆盖。
         if (CanNavigate) LoadCommand.Execute(null);
     }
-    private RelayCommand Command(Action action, Func<bool> available)
+    // RelayCommand.Execute 不会自动检查可用条件，直接调用命令时也要保持原有的状态限制。
+    private void ExecuteBrowse(object? parameter)
     {
-        var command = new RelayCommand(_ => { if (available()) Attempt(action); }, _ => available());
-        _commands.Add(command); return command;
+        if (!CanBrowse(parameter)) return;
+        Attempt(Browse);
     }
+
+    private bool CanBrowse(object? parameter) => CanNavigate;
+
+    private void ExecuteLoad(object? parameter)
+    {
+        if (!CanLoad(parameter)) return;
+        Attempt(Load);
+    }
+
+    private bool CanLoad(object? parameter) => CanNavigate && !string.IsNullOrWhiteSpace(ConfigFilePath);
+
+    private void ExecuteEdit(object? parameter)
+    {
+        if (!CanEdit(parameter)) return;
+        Attempt(BeginEdit);
+    }
+
+    private bool CanEdit(object? parameter) => CanNavigate && _canEdit;
+
+    private void ExecuteSave(object? parameter)
+    {
+        if (!CanSave(parameter)) return;
+        Attempt(Save);
+    }
+
+    private bool CanSave(object? parameter) => IsEditing;
+
+    private void ExecuteCancel(object? parameter)
+    {
+        if (!CanCancel(parameter)) return;
+        Attempt(Cancel);
+    }
+
+    private bool CanCancel(object? parameter) => IsEditing;
+
+    private void BeginEdit()
+    {
+        SetEditing(true);
+        StatusMessage = "编辑全部参数组后保存；空白数值表示未配置。";
+    }
+
+    private void Cancel()
+    {
+        SetEditing(false);
+        LoadAxis();
+        StatusMessage = _canEdit ? "已取消编辑，文件未修改。" : StatusMessage;
+    }
+
     private void Attempt(Action action)
     {
         try { action(); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         { StatusMessage = "操作失败：" + error.Message; }
     }
+
     private void Browse()
     {
         var dialog = new OpenFileDialog { Title = "选择轴清单文件", Filter = "轴清单 (*.json)|*.json", CheckFileExists = true,

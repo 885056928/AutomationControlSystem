@@ -6,6 +6,17 @@ namespace Tool.ViewModels;
 
 public sealed class DatabaseFieldViewModel : ObservableObject
 {
+    public DatabaseFieldViewModel(DatabaseColumn column, object? value, bool creating)
+    {
+        _column = column;
+        _existingText = !creating && value is string;
+        _value = value is byte[] blob ? Convert.ToHexString(blob) : value is null or DBNull ? "" : Convert.ToString(value, CultureInfo.CurrentCulture) ?? "";
+        _initialValue = _value;_originalValue = value;
+        _isNull = value is null or DBNull && column.IsNullable;
+        CanUseDefault = creating && !column.IsGenerated && column.DefaultValue is not null;
+        _useDefault = CanUseDefault;
+    }
+
     #region 属性
     private readonly DatabaseColumn _column;
     private readonly bool _existingText;
@@ -27,16 +38,6 @@ public sealed class DatabaseFieldViewModel : ObservableObject
     #region 命令
     #endregion
     #region 方法
-    public DatabaseFieldViewModel(DatabaseColumn column, object? value, bool creating)
-    {
-        _column = column;
-        _existingText = !creating && value is string;
-        _value = value is byte[] blob ? Convert.ToHexString(blob) : value is null or DBNull ? "" : Convert.ToString(value, CultureInfo.CurrentCulture) ?? "";
-        _initialValue = _value;_originalValue = value;
-        _isNull = value is null or DBNull && column.IsNullable;
-        CanUseDefault = creating && !column.IsGenerated && column.DefaultValue is not null;
-        _useDefault = CanUseDefault;
-    }
     public object? ParseValue()
     {
         // NULL 与空字符串不同，显式保留；SQLite 已有混合存储类型的文本不强制转换。

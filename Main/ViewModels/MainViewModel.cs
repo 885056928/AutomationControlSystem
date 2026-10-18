@@ -18,6 +18,69 @@ namespace Main.ViewModels;
 
 public sealed class MainViewModel : ObservableObject, IDisposable
 {
+    public MainViewModel(string username, IUserService userService)
+        : this(username, userService, null, null)
+    {
+    }
+
+    public MainViewModel(string username, IUserService userService, RecipeConfigService? recipeConfigService)
+        : this(username, userService, recipeConfigService, null)
+    {
+    }
+
+    public MainViewModel(
+        string username,
+        IUserService userService,
+        RecipeConfigService? recipeConfigService,
+        ILogService? logService)
+        : this(username, userService, recipeConfigService, logService, null)
+    {
+    }
+
+    public MainViewModel(
+        string username,
+        IUserService userService,
+        RecipeConfigService? recipeConfigService,
+        ILogService? logService,
+        AppConfigService? appConfigService,
+        MotionControlManager? motionManager = null,
+        AppMenuConfigService? menuConfigService = null)
+    {
+        // 配置先加载并校验，失败时不创建后续订阅和运控资源；菜单显示不能扩大用户权限。
+        _allMenuItems = (menuConfigService ?? new AppMenuConfigService(defaultFactory: AppMenuDefaults.CreateMain)).Load().Menus;
+        _logService = logService;
+        _userService = userService;
+        _motionSession = new MotionControlSessionViewModel(
+            motionManager ?? new MotionControlManager(new ConfiguredMotionController(new MotionStartupConfiguration().CreateDefaultRegistrations), new RuntimeDataStore()), userService, logService);
+        AxisControl = new AxisControlViewModel(_motionSession);
+        IoControl = new IoControlViewModel(_motionSession);
+        _recipeConfigService = recipeConfigService;
+        if (recipeConfigService is not null) RefreshCurrentRecipeName(recipeConfigService);
+        Username = string.IsNullOrWhiteSpace(username) ? "operator" : username.Trim();
+        WelcomeMessage = $"欢迎回来，{Username}";
+        UserManagement = new UserManagementViewModel(userService, Username, _logService);
+        LogManagement = new LogManagementViewModel(_logService, appConfigService, userService);
+        PermissionManagement = new PermissionManagementViewModel(userService, _logService);
+        PathManagement = new PathManagementViewModel(appConfigService, userService, _logService);
+        PathManagement.PathsSaved += OnPathsSaved;
+        ReloginCommand = new RelayCommand(
+            ExecuteRelogin);
+        SpecialActionCommand = new RelayCommand(
+            ExecuteSpecialAction,
+            CanExecuteSpecialAction);
+
+        RefreshAccess();
+        _userService.AccessChanged += OnAccessChanged;
+
+        _clockTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(1)
+        };
+        _clockTimer.Tick += OnClockTick;
+        _clockTimer.Start();
+        LanguageManager.LanguageChanged += OnLanguageChanged;
+    }
+
     #region 属性
 
     private readonly MotionControlSessionViewModel _motionSession;
@@ -159,72 +222,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     #region 方法
 
-    public MainViewModel(string username, IUserService userService)
-        : this(username, userService, null, null)
-    {
-    }
-
-    public MainViewModel(string username, IUserService userService, RecipeConfigService? recipeConfigService)
-        : this(username, userService, recipeConfigService, null)
-    {
-    }
-
-    public MainViewModel(
-        string username,
-        IUserService userService,
-        RecipeConfigService? recipeConfigService,
-        ILogService? logService)
-        : this(username, userService, recipeConfigService, logService, null)
-    {
-    }
-
-    public MainViewModel(
-        string username,
-        IUserService userService,
-        RecipeConfigService? recipeConfigService,
-        ILogService? logService,
-        AppConfigService? appConfigService,
-        MotionControlManager? motionManager = null,
-        AppMenuConfigService? menuConfigService = null)
-    {
-        // 配置先加载并校验，失败时不创建后续订阅和运控资源；菜单显示不能扩大用户权限。
-        _allMenuItems = (menuConfigService ?? new AppMenuConfigService(defaultFactory: AppMenuDefaults.CreateMain)).Load().Menus;
-        _logService = logService;
-        _userService = userService;
-        _motionSession = new MotionControlSessionViewModel(
-            motionManager ?? new MotionControlManager(new ConfiguredMotionController(new MotionStartupConfiguration().CreateDefaultRegistrations), new RuntimeDataStore()), userService, logService);
-        AxisControl = new AxisControlViewModel(_motionSession);
-        IoControl = new IoControlViewModel(_motionSession);
-        _recipeConfigService = recipeConfigService;
-        if (recipeConfigService is not null) RefreshCurrentRecipeName(recipeConfigService);
-        Username = string.IsNullOrWhiteSpace(username) ? "operator" : username.Trim();
-        WelcomeMessage = $"欢迎回来，{Username}";
-        UserManagement = new UserManagementViewModel(userService, Username, _logService);
-        LogManagement = new LogManagementViewModel(_logService, appConfigService, userService);
-        PermissionManagement = new PermissionManagementViewModel(userService, _logService);
-        PathManagement = new PathManagementViewModel(appConfigService, userService, _logService);
-        PathManagement.PathsSaved += OnPathsSaved;
-        ReloginCommand = new RelayCommand(_ =>
-        {
-            if (!CanLeaveSession()) return;
-            _sessionEnded = true;
-            _logService?.Operation("触发重新登录", "MainWindow");
-            ReloginRequested?.Invoke(this, EventArgs.Empty);
-        });
-        SpecialActionCommand = new RelayCommand(ExecuteSpecialAction, parameter => CanAccess(parameter?.ToString() ?? string.Empty));
-
-        RefreshAccess();
-        _userService.AccessChanged += OnAccessChanged;
-
-        _clockTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromSeconds(1)
-        };
-        _clockTimer.Tick += OnClockTick;
-        _clockTimer.Start();
-        LanguageManager.LanguageChanged += OnLanguageChanged;
-    }
-
     private void NotifyRecipeSelection()
     {
         OnPropertyChanged(nameof(SelectedRecipe));
@@ -337,6 +334,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         _logService?.Operation(action, "MainWindow");
     }
+    private void ExecuteRelogin(object? parameter)
+    {
+        if (!CanLeaveSession()) return;
+        _sessionEnded = true;
+        _logService?.Operation("触发重新登录", "MainWindow");
+        ReloginRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private bool CanExecuteSpecialAction(object? parameter)
+    {
+        return CanAccess(parameter?.ToString() ?? string.Empty);
+    }
+
     private void ExecuteSpecialAction(object? parameter)
     {
         var action = parameter?.ToString() ?? "Unknown";

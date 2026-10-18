@@ -6,6 +6,25 @@ namespace Main.ViewModels;
 
 public sealed class MenuItemViewModel : ObservableObject
 {
+    public MenuItemViewModel(
+        string titleKey,
+        string descriptionKey,
+        string iconData,
+        IReadOnlyList<SubMenuItemViewModel> subMenuItems)
+    {
+        Configuration = new AppMenuItem { Title = titleKey, Name = titleKey, Remark = descriptionKey, IconData = iconData };
+        TitleKey = titleKey;
+        DescriptionKey = descriptionKey;
+        IconData = iconData;
+        SubMenuItems = subMenuItems;
+    }
+
+    public MenuItemViewModel(AppMenuItem menu, IReadOnlyList<SubMenuItemViewModel> subMenuItems)
+        : this(menu.Title, menu.Remark, menu.IconData, subMenuItems)
+    {
+        Configuration = menu;
+    }
+
     #region 属性
 
     public AppMenuItem Configuration { get; }
@@ -31,25 +50,6 @@ public sealed class MenuItemViewModel : ObservableObject
     #endregion
 
     #region 方法
-
-    public MenuItemViewModel(
-        string titleKey,
-        string descriptionKey,
-        string iconData,
-        IReadOnlyList<SubMenuItemViewModel> subMenuItems)
-    {
-        Configuration = new AppMenuItem { Title = titleKey, Name = titleKey, Remark = descriptionKey, IconData = iconData };
-        TitleKey = titleKey;
-        DescriptionKey = descriptionKey;
-        IconData = iconData;
-        SubMenuItems = subMenuItems;
-    }
-
-    public MenuItemViewModel(AppMenuItem menu, IReadOnlyList<SubMenuItemViewModel> subMenuItems)
-        : this(menu.Title, menu.Remark, menu.IconData, subMenuItems)
-    {
-        Configuration = menu;
-    }
 
     public void RefreshLocalization()
     {

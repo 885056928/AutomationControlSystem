@@ -11,6 +11,15 @@ namespace Pages.ViewModels;
 
 public sealed class MotionControlSessionViewModel : ObservableObject
 {
+    public MotionControlSessionViewModel(MotionControlManager manager, IUserService users, ILogService? logs)
+    {
+        _manager = manager;
+        _users = users;
+        _logs = logs;
+        _manager.RuntimeDataStore.SnapshotChanged += OnSnapshotChanged;
+        LanguageManager.LanguageChanged += OnLanguageChanged;
+    }
+
     #region 属性
     private readonly MotionControlManager _manager;
     private readonly IUserService _users;
@@ -39,20 +48,20 @@ public sealed class MotionControlSessionViewModel : ObservableObject
     #endregion
 
     #region 方法
-    public MotionControlSessionViewModel(MotionControlManager manager, IUserService users, ILogService? logs)
-    {
-        _manager = manager;
-        _users = users;
-        _logs = logs;
-        _manager.RuntimeDataStore.SnapshotChanged += OnSnapshotChanged;
-        LanguageManager.LanguageChanged += OnLanguageChanged;
-    }
     public bool HasAccess(string permission) => !_closing && _users.HasPermission(permission);
     public bool NormalAvailable(string permission) => HasAccess(permission) && !IsBusy;
     public AsyncRelayCommand CreateCommand(string permission, Func<CancellationToken, Task<MotionOperationResult>> operation,
         Func<bool>? canExecute = null, bool interrupt = false)
-        => new(_ => ExecuteAsync(permission, operation, interrupt),
-            _ => HasAccess(permission) && (interrupt || !IsBusy) && (canExecute?.Invoke() ?? true), ReportError);
+    {
+        return new AsyncRelayCommand(
+            ExecuteCommandAsync,
+            CanExecuteCommand,
+            ReportError);
+
+        // 保留公共工厂的动态权限、操作和可执行条件，在每次调用时读取最新会话状态。
+        Task ExecuteCommandAsync(object? parameter) => ExecuteAsync(permission, operation, interrupt);
+        bool CanExecuteCommand(object? parameter) => HasAccess(permission) && (interrupt || !IsBusy) && (canExecute?.Invoke() ?? true);
+    }
 
     public Task ExecuteAsync(string permission, Func<CancellationToken, Task<MotionOperationResult>> operation, bool interrupt = false)
     {
@@ -112,13 +121,14 @@ public sealed class MotionControlSessionViewModel : ObservableObject
         catch (Exception exception) { IsStateConfirmed = false; ReportError(exception); }
         finally { if (!interrupt) _busy = false; Notify(); }
     }
-    public Task RefreshAsync(string permission) => ExecuteAsync(permission, async token =>
+    public Task RefreshAsync(string permission) => ExecuteAsync(permission, RefreshRuntimeDataAsync);
+    private async Task<MotionOperationResult> RefreshRuntimeDataAsync(CancellationToken token)
     {
         await _manager.RefreshRuntimeDataAsync(token);
         return MotionOperationResult.Ok("Refreshed");
-    });
+    }
     public void SetStatus(string key) { _statusKey = key; _statusVersion++; OnPropertyChanged(nameof(StatusMessage)); }
-    private void ReportError(Exception exception)
+    internal void ReportError(Exception exception)
     {
         _logs?.Alarm("运控操作失败", "MotionControl", exception: exception);
         SetStatus("Motion_Failed");

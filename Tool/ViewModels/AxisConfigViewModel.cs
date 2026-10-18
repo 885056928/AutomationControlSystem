@@ -14,6 +14,56 @@ namespace Tool.ViewModels;
 /// <summary>轴配置文件维护；列表仅显示已保存值，编辑草稿不会提前写入配置。</summary>
 public sealed class AxisConfigViewModel : ObservableObject
 {
+    public AxisConfigViewModel(string? machineDirectory = null)
+    {
+        _configFilePath = Path.Combine(machineDirectory ?? ToolConfigPaths.MachineDirectory, "AxisConfig.json");
+        // 仅过滤显示视图，保存和删除仍使用完整 Axes 集合，避免遗漏未匹配的轴。
+        AxesView = new ListCollectionView(Axes) { Filter = MatchesSearch };
+        ClearSearchCommand = new RelayCommand(
+            ExecuteClearSearch,
+            CanClearSearch);
+        BrowseCommand = new RelayCommand(
+            ExecuteBrowse,
+            CanBrowse);
+        LoadCommand = new RelayCommand(
+            ExecuteLoad,
+            CanLoad);
+        AddCommand = new RelayCommand(
+            ExecuteAdd,
+            CanAdd);
+        EditCommand = new RelayCommand(
+            ExecuteEdit,
+            CanEdit);
+        SaveCommand = new RelayCommand(
+            ExecuteSave,
+            CanSave);
+        CancelCommand = new RelayCommand(
+            ExecuteCancel,
+            CanCancel);
+        DeleteCommand = new RelayCommand(
+            ExecuteDelete,
+            CanDelete);
+        ConfirmDeleteCommand = new RelayCommand(
+            ExecuteConfirmDelete,
+            CanConfirmDelete);
+        CancelDeleteCommand = new RelayCommand(
+            ExecuteCancelDelete,
+            CanCancelDelete);
+
+        _commands.AddRange([
+            ClearSearchCommand,
+            BrowseCommand,
+            LoadCommand,
+            AddCommand,
+            EditCommand,
+            SaveCommand,
+            CancelCommand,
+            DeleteCommand,
+            ConfirmDeleteCommand,
+            CancelDeleteCommand,
+        ]);
+    }
+
     #region 属性
     private readonly List<RelayCommand> _commands = [];
     private AxisConfigService? _service;
@@ -63,23 +113,6 @@ public sealed class AxisConfigViewModel : ObservableObject
     #endregion
 
     #region 方法
-    public AxisConfigViewModel(string? machineDirectory = null)
-    {
-        _configFilePath = Path.Combine(machineDirectory ?? ToolConfigPaths.MachineDirectory, "AxisConfig.json");
-        // 仅过滤显示视图，保存和删除仍使用完整 Axes 集合，避免遗漏未匹配的轴。
-        AxesView = new ListCollectionView(Axes) { Filter = MatchesSearch };
-        ClearSearchCommand = Command(() => SearchText = string.Empty, () => CanNavigate && !string.IsNullOrEmpty(SearchText));
-        BrowseCommand = Command(Browse, () => CanNavigate);
-        LoadCommand = Command(Load, () => CanNavigate && !string.IsNullOrWhiteSpace(ConfigFilePath));
-        AddCommand = Command(() => BeginEdit(true), () => CanNavigate && _service is not null);
-        EditCommand = Command(() => BeginEdit(false), () => CanNavigate && SelectedAxis is not null);
-        SaveCommand = Command(Save, () => IsEditing);
-        CancelCommand = Command(Cancel, () => IsEditing);
-        DeleteCommand = Command(() => { _deletePending = true; NotifyMode(); StatusMessage = "确认删除当前轴？确认后写入当前轴配置文件。"; }, () => CanNavigate && SelectedAxis is not null);
-        ConfirmDeleteCommand = Command(Delete, () => IsDeletePending);
-        CancelDeleteCommand = Command(() => { _deletePending = false; NotifyMode(); StatusMessage = "已取消删除。"; }, () => IsDeletePending);
-    }
-
     public void LoadExisting()
     {
         if (_service is not null || !CanNavigate || string.IsNullOrWhiteSpace(ConfigFilePath)) return;
@@ -88,17 +121,110 @@ public sealed class AxisConfigViewModel : ObservableObject
         else StatusMessage = "当前文件不存在；点击加载可创建默认配置，或选择其他配置文件。";
     }
 
-    private RelayCommand Command(Action action, Func<bool> available)
+    // RelayCommand.Execute 不会自动检查可用条件，直接调用命令时也要保持原有的状态限制。
+    private void ExecuteClearSearch(object? parameter)
     {
-        var command = new RelayCommand(_ =>
-        {
-            if (!available()) return;
-            try { action(); }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-            { StatusMessage = "操作失败：" + exception.Message; }
-        }, _ => available());
-        _commands.Add(command);
-        return command;
+        if (!CanClearSearch(parameter)) return;
+        Run(ClearSearch);
+    }
+
+    private bool CanClearSearch(object? parameter) => CanNavigate && !string.IsNullOrEmpty(SearchText);
+
+    private void ExecuteBrowse(object? parameter)
+    {
+        if (!CanBrowse(parameter)) return;
+        Run(Browse);
+    }
+
+    private bool CanBrowse(object? parameter) => CanNavigate;
+
+    private void ExecuteLoad(object? parameter)
+    {
+        if (!CanLoad(parameter)) return;
+        Run(Load);
+    }
+
+    private bool CanLoad(object? parameter) => CanNavigate && !string.IsNullOrWhiteSpace(ConfigFilePath);
+
+    private void ExecuteAdd(object? parameter)
+    {
+        if (!CanAdd(parameter)) return;
+        Run(BeginAdd);
+    }
+
+    private bool CanAdd(object? parameter) => CanNavigate && _service is not null;
+
+    private void ExecuteEdit(object? parameter)
+    {
+        if (!CanEdit(parameter)) return;
+        Run(BeginEditSelected);
+    }
+
+    private bool CanEdit(object? parameter) => CanNavigate && SelectedAxis is not null;
+
+    private void ExecuteSave(object? parameter)
+    {
+        if (!CanSave(parameter)) return;
+        Run(Save);
+    }
+
+    private bool CanSave(object? parameter) => IsEditing;
+
+    private void ExecuteCancel(object? parameter)
+    {
+        if (!CanCancel(parameter)) return;
+        Run(Cancel);
+    }
+
+    private bool CanCancel(object? parameter) => IsEditing;
+
+    private void ExecuteDelete(object? parameter)
+    {
+        if (!CanDelete(parameter)) return;
+        Run(RequestDelete);
+    }
+
+    private bool CanDelete(object? parameter) => CanNavigate && SelectedAxis is not null;
+
+    private void ExecuteConfirmDelete(object? parameter)
+    {
+        if (!CanConfirmDelete(parameter)) return;
+        Run(Delete);
+    }
+
+    private bool CanConfirmDelete(object? parameter) => IsDeletePending;
+
+    private void ExecuteCancelDelete(object? parameter)
+    {
+        if (!CanCancelDelete(parameter)) return;
+        Run(CancelDelete);
+    }
+
+    private bool CanCancelDelete(object? parameter) => IsDeletePending;
+
+    private void Run(Action action)
+    {
+        try { action(); }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        { StatusMessage = "操作失败：" + exception.Message; }
+    }
+
+    private void ClearSearch() => SearchText = string.Empty;
+    private void BeginAdd() => BeginEdit(true);
+    private void BeginEditSelected() => BeginEdit(false);
+
+    private void RequestDelete()
+    {
+        _deletePending = true;
+        NotifyMode();
+        StatusMessage = "确认删除当前轴？确认后写入当前轴配置文件。";
+    }
+
+    private void CancelDelete()
+    {
+        _deletePending = false;
+        NotifyMode();
+        StatusMessage = "已取消删除。";
     }
 
     private void Browse()

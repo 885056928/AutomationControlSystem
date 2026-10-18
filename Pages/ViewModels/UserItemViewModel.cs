@@ -6,6 +6,11 @@ namespace Pages.ViewModels;
 
 public sealed class UserItemViewModel : ObservableObject
 {
+    public UserItemViewModel(UserAccount account)
+    {
+        Account = account;
+    }
+
     #region 属性
 
     public UserAccount Account { get; }
@@ -21,11 +26,6 @@ public sealed class UserItemViewModel : ObservableObject
     #endregion
 
     #region 方法
-
-    public UserItemViewModel(UserAccount account)
-    {
-        Account = account;
-    }
 
     public void RefreshLocalization()
     {

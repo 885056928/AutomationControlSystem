@@ -11,6 +11,35 @@ namespace Pages.ViewModels;
 
 public sealed class LogManagementViewModel : ObservableObject, IDisposable
 {
+    public LogManagementViewModel(ILogService? logService, AppConfigService? appConfigService = null, IUserService? users = null)
+    {
+        _users = users;
+        _logService = logService;
+        _appConfigService = appConfigService;
+        Categories =
+        [
+            new LogCategoryOption(LogCategory.Operation),
+            new LogCategoryOption(LogCategory.Alarm),
+            new LogCategoryOption(LogCategory.Debug),
+            new LogCategoryOption(LogCategory.Communication),
+            new LogCategoryOption(LogCategory.Process)
+        ];
+
+        _selectedCategory = Categories[0];
+        RefreshCommand = new RelayCommand(
+            Refresh,
+            CanExecuteViewLogs);
+        OpenLogFolderCommand = new RelayCommand(
+            OpenLogFolder,
+            CanExecuteViewLogs);
+        SaveSettingsCommand = new RelayCommand(
+            SaveSettings,
+            CanExecuteSaveSettings);
+        LoadSettings();
+        LanguageManager.LanguageChanged += OnLanguageChanged;
+        Refresh();
+    }
+
     #region 属性
 
     private readonly ILogService? _logService;
@@ -93,28 +122,9 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
 
     #region 方法
 
-    public LogManagementViewModel(ILogService? logService, AppConfigService? appConfigService = null, IUserService? users = null)
-    {
-        _users = users;
-        _logService = logService;
-        _appConfigService = appConfigService;
-        Categories =
-        [
-            new LogCategoryOption(LogCategory.Operation),
-            new LogCategoryOption(LogCategory.Alarm),
-            new LogCategoryOption(LogCategory.Debug),
-            new LogCategoryOption(LogCategory.Communication),
-            new LogCategoryOption(LogCategory.Process)
-        ];
+    private bool CanExecuteViewLogs(object? parameter) => CanViewLogs;
 
-        _selectedCategory = Categories[0];
-        RefreshCommand = new RelayCommand(_ => Refresh(), _ => CanViewLogs);
-        OpenLogFolderCommand = new RelayCommand(_ => OpenLogFolder(), _ => CanViewLogs);
-        SaveSettingsCommand = new RelayCommand(_ => SaveSettings(), _ => CanEditSettings);
-        LoadSettings();
-        LanguageManager.LanguageChanged += OnLanguageChanged;
-        Refresh();
-    }
+    private bool CanExecuteSaveSettings(object? parameter) => CanEditSettings;
 
     public void RefreshAccess()
     {
@@ -152,7 +162,7 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
             ? logDirectory
             : Path.Combine(AppContext.BaseDirectory, logDirectory));
     }
-    private void SaveSettings()
+    private void SaveSettings(object? parameter)
     {
         if (!CanEditSettings) { StatusMessage = LanguageManager.GetString("Permission_Denied"); return; }
         if (_appConfigService is null || _logService is null)
@@ -198,7 +208,7 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void Refresh()
+    private void Refresh(object? parameter = null)
     {
         Logs.Clear();
         if (!CanViewLogs) return;
@@ -221,7 +231,7 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
             Logs.Count);
     }
 
-    private void OpenLogFolder()
+    private void OpenLogFolder(object? parameter)
     {
         if (!CanViewLogs) return;
         if (_logService is null)

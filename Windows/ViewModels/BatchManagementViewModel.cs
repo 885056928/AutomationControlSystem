@@ -8,6 +8,28 @@ namespace Windows.ViewModels;
 
 public sealed class BatchManagementViewModel : ObservableObject, IDisposable
 {
+    public BatchManagementViewModel(BasicConfigService configuration, IUserService users)
+    {
+        _configuration = configuration;
+        _users = users;
+        CreateBatchCommand = new RelayCommand(
+            ExecuteCreateBatch,
+            CanExecuteCreateBatch);
+        CloseCommand = new RelayCommand(
+            ExecuteClose);
+        try
+        {
+            if (!_users.HasPermission("DeviceParametersView")) _statusKey = "Permission_Denied";
+            else CurrentBatchNumber = configuration.Load().Parameters.Single(p => p.Key == "BatchNumber").Value;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _statusKey = "Parameter_LoadFailed";
+        }
+        _users.AccessChanged += OnAccessChanged;
+        LanguageManager.LanguageChanged += OnLanguageChanged;
+    }
+
     #region 属性
 
     private readonly BasicConfigService _configuration;
@@ -37,27 +59,15 @@ public sealed class BatchManagementViewModel : ObservableObject, IDisposable
 
     #region 方法
 
-    public BatchManagementViewModel(BasicConfigService configuration, IUserService users)
+    private bool CanExecuteCreateBatch(object? parameter)
     {
-        _configuration = configuration;
-        _users = users;
-        CreateBatchCommand = new RelayCommand(_ => CreateBatch(), _ =>
-            _users.HasPermission("DeviceParametersView") && _users.HasPermission("DeviceParameters") && string.IsNullOrWhiteSpace(CurrentBatchNumber) && !string.IsNullOrWhiteSpace(NewBatchNumber));
-        CloseCommand = new RelayCommand(_ => CloseRequested?.Invoke(false));
-        try
-        {
-            if (!_users.HasPermission("DeviceParametersView")) _statusKey = "Permission_Denied";
-            else CurrentBatchNumber = configuration.Load().Parameters.Single(p => p.Key == "BatchNumber").Value;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            _statusKey = "Parameter_LoadFailed";
-        }
-        _users.AccessChanged += OnAccessChanged;
-        LanguageManager.LanguageChanged += OnLanguageChanged;
+        return _users.HasPermission("DeviceParametersView") && _users.HasPermission("DeviceParameters")
+            && string.IsNullOrWhiteSpace(CurrentBatchNumber) && !string.IsNullOrWhiteSpace(NewBatchNumber);
     }
 
-    private void CreateBatch()
+    private void ExecuteClose(object? parameter) => CloseRequested?.Invoke(false);
+
+    private void ExecuteCreateBatch(object? parameter)
     {
         if (!_users.HasPermission("DeviceParametersView") || !_users.HasPermission("DeviceParameters")) { ShowStatus("Permission_Denied"); return; }
         if (string.IsNullOrWhiteSpace(NewBatchNumber)) { ShowStatus("Batch_NumberRequired"); return; }

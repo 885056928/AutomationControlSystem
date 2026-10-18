@@ -8,6 +8,12 @@ namespace Tool.ViewModels;
 /// <summary>Main 菜单的编辑草稿；编辑期间不直接修改配置文件。</summary>
 public sealed class MainMenuEntryViewModel : ObservableObject
 {
+    public MainMenuEntryViewModel(AppMenuItem item)
+    {
+        _title = item.Title;_name = item.Name;_isVisible = item.IsVisible;_remark = item.Remark;_iconData = item.IconData;
+        foreach (var child in item.Children) Children.Add(new MainMenuEntryViewModel(child));
+    }
+
     #region 属性
     private bool _isSelected;
     public bool IsSelected { get => _isSelected; set => SetProperty(ref _isSelected,value); }
@@ -27,11 +33,6 @@ public sealed class MainMenuEntryViewModel : ObservableObject
     #region 命令
     #endregion
     #region 方法
-    public MainMenuEntryViewModel(AppMenuItem item)
-    {
-        _title = item.Title;_name = item.Name;_isVisible = item.IsVisible;_remark = item.Remark;_iconData = item.IconData;
-        foreach (var child in item.Children) Children.Add(new MainMenuEntryViewModel(child));
-    }
     public AppMenuItem ToConfig() => new()
     {
         Title = Title, Name = Name, IsVisible = IsVisible, Remark = Remark, IconData = IconData,

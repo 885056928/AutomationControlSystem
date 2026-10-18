@@ -11,6 +11,26 @@ namespace Pages.ViewModels;
 
 public sealed class PermissionManagementViewModel : ObservableObject, IDisposable
 {
+    public PermissionManagementViewModel(IUserService users, ILogService? log = null)
+    {
+        _users = users;
+        _log = log;
+        Roles = new ObservableCollection<UserRoleOption>(new[] { UserRole.Administrator, UserRole.Engineer, UserRole.Operator }
+            .Where(users.CanConfigureRole).Select(role => new UserRoleOption(role)));
+        SaveCommand = new RelayCommand(
+            RequestSave,
+            CanExecuteSave);
+        ConfirmSaveCommand = new RelayCommand(
+            Save,
+            CanExecuteConfirmSave);
+        CancelSaveCommand = new RelayCommand(CancelSave);
+        DiscardCommand = new RelayCommand(
+            Discard,
+            CanExecuteDiscard);
+        SelectedRole = Roles.FirstOrDefault();
+        LanguageManager.LanguageChanged += OnLanguageChanged;
+    }
+
     #region 属性
 
     private readonly IUserService _users;
@@ -62,19 +82,15 @@ public sealed class PermissionManagementViewModel : ObservableObject, IDisposabl
 
     #region 方法
 
-    public PermissionManagementViewModel(IUserService users, ILogService? log = null)
-    {
-        _users = users;
-        _log = log;
-        Roles = new ObservableCollection<UserRoleOption>(new[] { UserRole.Administrator, UserRole.Engineer, UserRole.Operator }
-            .Where(users.CanConfigureRole).Select(role => new UserRoleOption(role)));
-        SaveCommand = new RelayCommand(_ => IsConfirming = true, _ => CanSave);
-        ConfirmSaveCommand = new RelayCommand(_ => Save(), _ => IsConfirming && CanSave);
-        CancelSaveCommand = new RelayCommand(_ => IsConfirming = false);
-        DiscardCommand = new RelayCommand(_ => Discard(), _ => SelectedRole is not null && HasChanges);
-        SelectedRole = Roles.FirstOrDefault();
-        LanguageManager.LanguageChanged += OnLanguageChanged;
-    }
+    private void RequestSave(object? parameter) => IsConfirming = true;
+
+    private bool CanExecuteSave(object? parameter) => CanSave;
+
+    private bool CanExecuteConfirmSave(object? parameter) => IsConfirming && CanSave;
+
+    private void CancelSave(object? parameter) => IsConfirming = false;
+
+    private bool CanExecuteDiscard(object? parameter) => SelectedRole is not null && HasChanges;
 
     public void ShowUnsavedWarning()
     {
@@ -133,7 +149,7 @@ public sealed class PermissionManagementViewModel : ObservableObject, IDisposabl
         NotifyChanges();
     }
 
-    private void Save()
+    private void Save(object? parameter)
     {
         if (!IsConfirming || !CanSave || SelectedRole is null) return;
         try
@@ -163,7 +179,7 @@ public sealed class PermissionManagementViewModel : ObservableObject, IDisposabl
         finally { IsConfirming = false; NotifyChanges(); }
     }
 
-    private void Discard()
+    private void Discard(object? parameter)
     {
         if (SelectedRole is null) return;
         RemoveDraft(SelectedRole.Role);

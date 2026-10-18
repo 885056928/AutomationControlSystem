@@ -10,6 +10,21 @@ namespace RecipeConfig.ViewModels;
 
 public sealed class RecipeParametersViewModel : ObservableObject, IDisposable
 {
+    public RecipeParametersViewModel(RecipeConfigService configService, IUserService? users = null)
+    {
+        _users = users;
+        _configService = configService ?? throw new ArgumentNullException(nameof(configService));
+        RefreshCommand = new RelayCommand(
+            ExecuteRefresh);
+        SaveCommand = new RelayCommand(
+            ExecuteSave,
+            CanExecuteSave);
+        CancelCommand = new RelayCommand(
+            ExecuteCancel);
+        LoadRecipes();
+        LanguageManager.LanguageChanged += OnLanguageChanged;
+    }
+
     #region 属性
 
     private readonly RecipeConfigService _configService;
@@ -50,18 +65,16 @@ public sealed class RecipeParametersViewModel : ObservableObject, IDisposable
 
     #region 方法
 
-    public RecipeParametersViewModel(RecipeConfigService configService, IUserService? users = null)
+    private void ExecuteRefresh(object? parameter) => LoadRecipes();
+
+    private bool CanExecuteSave(object? parameter)
     {
-        _users = users;
-        _configService = configService ?? throw new ArgumentNullException(nameof(configService));
-        RefreshCommand = new RelayCommand(_ => LoadRecipes());
-        SaveCommand = new RelayCommand(_ => Save(), _ => _draft is not null && Recipes.Count > 0 && (_users is null || _users.HasPermission("RecipeParameters")));
-        CancelCommand = new RelayCommand(_ => CloseRequested?.Invoke(false));
-        LoadRecipes();
-        LanguageManager.LanguageChanged += OnLanguageChanged;
+        return _draft is not null && Recipes.Count > 0 && (_users is null || _users.HasPermission("RecipeParameters"));
     }
 
-    private void Save()
+    private void ExecuteCancel(object? parameter) => CloseRequested?.Invoke(false);
+
+    private void ExecuteSave(object? parameter)
     {
         if (_users is not null && !_users.HasPermission("RecipeParameters"))
         {

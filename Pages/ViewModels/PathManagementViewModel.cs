@@ -8,6 +8,22 @@ namespace Pages.ViewModels;
 
 public sealed class PathManagementViewModel : ObservableObject, IDisposable
 {
+    public PathManagementViewModel(AppConfigService? config, IUserService users, ILogService? logs = null)
+    {
+        _config = config;
+        _users = users;
+        _logs = logs;
+        SaveCommand = new RelayCommand(
+            Save,
+            CanExecuteEdit);
+        CancelCommand = new RelayCommand(Cancel);
+        BrowseCommand = new RelayCommand(
+            Browse,
+            CanExecuteEdit);
+        Reload();
+        LanguageManager.LanguageChanged += OnLanguageChanged;
+    }
+
     #region 属性
 
     private readonly AppConfigService? _config;
@@ -39,16 +55,13 @@ public sealed class PathManagementViewModel : ObservableObject, IDisposable
 
     #region 方法
 
-    public PathManagementViewModel(AppConfigService? config, IUserService users, ILogService? logs = null)
+    private bool CanExecuteEdit(object? parameter) => CanEdit;
+
+    private void Cancel(object? parameter)
     {
-        _config = config;
-        _users = users;
-        _logs = logs;
-        SaveCommand = new RelayCommand(_ => Save(), _ => CanEdit);
-        CancelCommand = new RelayCommand(_ => { Reload(); _statusKey = "Path_Cancelled"; NotifyStatus(); });
-        BrowseCommand = new RelayCommand(Browse, _ => CanEdit);
         Reload();
-        LanguageManager.LanguageChanged += OnLanguageChanged;
+        _statusKey = "Path_Cancelled";
+        NotifyStatus();
     }
 
     private void Reload()
@@ -59,7 +72,7 @@ public sealed class PathManagementViewModel : ObservableObject, IDisposable
         LogPath = _config is null ? string.Empty : AppConfigService.ResolvePath(_config.Current.LogDirectory);
     }
 
-    private void Save()
+    private void Save(object? parameter)
     {
         if (!CanEdit) { _statusKey = "Permission_Denied"; NotifyStatus(); return; }
         var previousLogOptions = _logs?.Options;

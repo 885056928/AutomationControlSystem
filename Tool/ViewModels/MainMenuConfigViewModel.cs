@@ -12,6 +12,43 @@ namespace Tool.ViewModels;
 /// <summary>按读取文件匹配 Main 或 Tool 的菜单，复用公共配置校验与原子保存。</summary>
 public sealed class MainMenuConfigViewModel : ObservableObject
 {
+    public MainMenuConfigViewModel(string? configPath = null, string? toolConfigPath = null)
+    {
+        _configPath = configPath ?? FindMainConfig();
+        _toolConfigPath = Path.GetFullPath(toolConfigPath ?? Path.Combine(AppContext.BaseDirectory,"Config","App","AppMenuConfig.json"));
+        BrowseCommand = new RelayCommand(
+            ExecuteBrowse,
+            CanBrowse);
+        LoadCommand = new RelayCommand(
+            ExecuteLoad,
+            CanLoad);
+        AddPrimaryCommand = new RelayCommand(
+            ExecuteAddPrimary,
+            CanAddPrimary);
+        AddSecondaryCommand = new RelayCommand(
+            ExecuteAddSecondary,
+            CanAddSecondary);
+        MoveCommand = new RelayCommand(
+            ExecuteMove,
+            CanMove);
+        SaveCommand = new RelayCommand(
+            ExecuteSave,
+            CanSave);
+        CancelCommand = new RelayCommand(
+            ExecuteCancel,
+            CanCancel);
+
+        _commands.AddRange([
+            (RelayCommand)BrowseCommand,
+            (RelayCommand)LoadCommand,
+            (RelayCommand)AddPrimaryCommand,
+            (RelayCommand)AddSecondaryCommand,
+            (RelayCommand)MoveCommand,
+            (RelayCommand)SaveCommand,
+            (RelayCommand)CancelCommand,
+        ]);
+    }
+
     #region 属性
     private readonly string _toolConfigPath;
     private readonly List<RelayCommand> _commands = [];
@@ -56,27 +93,68 @@ public sealed class MainMenuConfigViewModel : ObservableObject
     public ICommand CancelCommand { get; }
     #endregion
     #region 方法
-    public MainMenuConfigViewModel(string? configPath = null, string? toolConfigPath = null)
-    {
-        _configPath = configPath ?? FindMainConfig();
-        _toolConfigPath = Path.GetFullPath(toolConfigPath ?? Path.Combine(AppContext.BaseDirectory,"Config","App","AppMenuConfig.json"));
-        BrowseCommand = Add(Browse, () => true);
-        LoadCommand = Add(Load, () => !string.IsNullOrWhiteSpace(ConfigPath));
-        AddPrimaryCommand = Add(AddPrimary, () => IsLoaded && (!IsToolConfig || SelectedPage is not null));
-        AddSecondaryCommand = Add(AddSecondary, () => IsLoaded && IsMainConfig && SelectedMenu is not null && SelectedPage is not null);
-        MoveCommand = Add(Move, () => IsSecondary && TargetGroup is not null && Menus.Contains(TargetGroup) && !ReferenceEquals(TargetGroup,ParentOf(SelectedMenu)));
-        SaveCommand = Add(Save, () => IsLoaded);
-        CancelCommand = Add(Cancel, () => IsLoaded);
-    }
     /// <summary>首次切入页面时读取现有文件；不在 Tool 启动时生成 Main 配置。</summary>
     public void LoadExisting()
     {
         if (!IsLoaded && File.Exists(ConfigPath)) Run(Load);
     }
-    private RelayCommand Add(Action action, Func<bool> available)
+    // RelayCommand.Execute 不会自动检查可用条件，直接调用命令时也要保持原有的状态限制。
+    private void ExecuteBrowse(object? parameter)
     {
-        var command = new RelayCommand(_ => { if (available()) Run(action); }, _ => available());_commands.Add(command);return command;
+        if (!CanBrowse(parameter)) return;
+        Run(Browse);
     }
+
+    private bool CanBrowse(object? parameter) => true;
+
+    private void ExecuteLoad(object? parameter)
+    {
+        if (!CanLoad(parameter)) return;
+        Run(Load);
+    }
+
+    private bool CanLoad(object? parameter) => !string.IsNullOrWhiteSpace(ConfigPath);
+
+    private void ExecuteAddPrimary(object? parameter)
+    {
+        if (!CanAddPrimary(parameter)) return;
+        Run(AddPrimary);
+    }
+
+    private bool CanAddPrimary(object? parameter) => IsLoaded && (!IsToolConfig || SelectedPage is not null);
+
+    private void ExecuteAddSecondary(object? parameter)
+    {
+        if (!CanAddSecondary(parameter)) return;
+        Run(AddSecondary);
+    }
+
+    private bool CanAddSecondary(object? parameter) => IsLoaded && IsMainConfig && SelectedMenu is not null && SelectedPage is not null;
+
+    private void ExecuteMove(object? parameter)
+    {
+        if (!CanMove(parameter)) return;
+        Run(Move);
+    }
+
+    private bool CanMove(object? parameter) => IsSecondary && TargetGroup is not null && Menus.Contains(TargetGroup) && !ReferenceEquals(TargetGroup,ParentOf(SelectedMenu));
+
+    private void ExecuteSave(object? parameter)
+    {
+        if (!CanSave(parameter)) return;
+        Run(Save);
+    }
+
+    private bool CanSave(object? parameter) => IsLoaded;
+
+    private void ExecuteCancel(object? parameter)
+    {
+        if (!CanCancel(parameter)) return;
+        Run(Cancel);
+    }
+
+    private bool CanCancel(object? parameter) => IsLoaded;
+
     private void Run(Action action)
     {
         try { action(); }
@@ -84,6 +162,7 @@ public sealed class MainMenuConfigViewModel : ObservableObject
         { StatusMessage = "操作失败：" + exception.Message; }
         finally { RefreshCommands(); }
     }
+
     private void Browse()
     {
         var dialog = new OpenFileDialog { Filter="程序或菜单配置|Main.exe;Tool.exe;AppMenuConfig.json|所有文件|*.*",CheckFileExists=true };
