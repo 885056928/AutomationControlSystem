@@ -38,6 +38,7 @@ public sealed class DatabaseFieldViewModel : ObservableObject
     #region 命令
     #endregion
     #region 方法
+    /// <summary>将字段草稿转换为数据库值，保留显式 NULL、未改原值及已有文本的存储语义。</summary>
     public object? ParseValue()
     {
         // NULL 与空字符串不同，显式保留；SQLite 已有混合存储类型的文本不强制转换。
@@ -53,6 +54,7 @@ public sealed class DatabaseFieldViewModel : ObservableObject
         if (!double.IsFinite(number)) throw new FormatException($"字段 {Name} 必须是有限数值。");
         return number;
     }
+    /// <summary>通知空值和默认值选择引起的字段编辑权限变化。</summary>
     private void NotifyEditor()
     {
         OnPropertyChanged(nameof(CanEditValue));OnPropertyChanged(nameof(CanSetNull));

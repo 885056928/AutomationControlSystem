@@ -59,14 +59,17 @@ public sealed class BatchManagementViewModel : ObservableObject, IDisposable
 
     #region 方法
 
+    /// <summary>仅在具备查看和编辑权限、当前无批次且已填写新批次号时允许创建。</summary>
     private bool CanExecuteCreateBatch(object? parameter)
     {
         return _users.HasPermission("DeviceParametersView") && _users.HasPermission("DeviceParameters")
             && string.IsNullOrWhiteSpace(CurrentBatchNumber) && !string.IsNullOrWhiteSpace(NewBatchNumber);
     }
 
+    /// <summary>通知窗口取消批次创建并关闭。</summary>
     private void ExecuteClose(object? parameter) => CloseRequested?.Invoke(false);
 
+    /// <summary>校验权限和新批次号，重新读取配置确认尚无批次后保存，并通知窗口创建成功。</summary>
     private void ExecuteCreateBatch(object? parameter)
     {
         if (!_users.HasPermission("DeviceParametersView") || !_users.HasPermission("DeviceParameters")) { ShowStatus("Permission_Denied"); return; }
@@ -90,9 +93,13 @@ public sealed class BatchManagementViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>保存批次操作状态的语言资源键，并刷新状态提示。</summary>
     private void ShowStatus(string key) { _statusKey = key; OnPropertyChanged(nameof(StatusMessage)); }
+    /// <summary>权限变化时重新判断创建批次命令是否可用。</summary>
     private void OnAccessChanged(object? sender, EventArgs args) => CreateBatchCommand.RaiseCanExecuteChanged();
+    /// <summary>语言切换后刷新批次操作的状态提示。</summary>
     private void OnLanguageChanged(object? sender, EventArgs args) => OnPropertyChanged(nameof(StatusMessage));
+    /// <summary>解除权限和语言变化订阅，结束批次管理页面的通知监听。</summary>
     public void Dispose()
     {
         _users.AccessChanged -= OnAccessChanged;

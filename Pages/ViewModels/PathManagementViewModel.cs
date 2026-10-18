@@ -55,8 +55,10 @@ public sealed class PathManagementViewModel : ObservableObject, IDisposable
 
     #region 方法
 
+    /// <summary>配置服务可用且当前用户具备路径管理权限时才允许保存或浏览路径。</summary>
     private bool CanExecuteEdit(object? parameter) => CanEdit;
 
+    /// <summary>恢复已保存的路径并显示取消编辑的状态提示。</summary>
     private void Cancel(object? parameter)
     {
         Reload();
@@ -64,6 +66,7 @@ public sealed class PathManagementViewModel : ObservableObject, IDisposable
         NotifyStatus();
     }
 
+    /// <summary>从当前配置加载软件、设备、配方和日志路径到编辑区。</summary>
     private void Reload()
     {
         SoftwarePath = _config?.ConfigPath ?? string.Empty;
@@ -72,6 +75,7 @@ public sealed class PathManagementViewModel : ObservableObject, IDisposable
         LogPath = _config is null ? string.Empty : AppConfigService.ResolvePath(_config.Current.LogDirectory);
     }
 
+    /// <summary>校验并保存路径，先切换日志目录；持久化失败时尝试回滚，成功后通知订阅方。</summary>
     private void Save(object? parameter)
     {
         if (!CanEdit) { _statusKey = "Permission_Denied"; NotifyStatus(); return; }
@@ -111,6 +115,7 @@ public sealed class PathManagementViewModel : ObservableObject, IDisposable
         PathsSaved?.Invoke();
     }
 
+    /// <summary>按命令参数选择日志目录或相应 JSON 文件，并仅更新对应的路径输入。</summary>
     private void Browse(object? parameter)
     {
         if (!CanEdit) return;
@@ -137,6 +142,7 @@ public sealed class PathManagementViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>刷新编辑权限及命令状态，失去权限时恢复已保存路径并显示提示。</summary>
     public void RefreshAccess()
     {
         OnPropertyChanged(nameof(CanEdit));
@@ -145,8 +151,11 @@ public sealed class PathManagementViewModel : ObservableObject, IDisposable
         if (!CanEdit) { Reload(); _statusKey = "Permission_Denied"; NotifyStatus(); }
     }
 
+    /// <summary>通知界面重新读取当前状态资源键对应的提示。</summary>
     private void NotifyStatus() => OnPropertyChanged(nameof(StatusMessage));
+    /// <summary>语言切换后更新当前路径操作的状态提示。</summary>
     private void OnLanguageChanged(object? sender, EventArgs args) => NotifyStatus();
+    /// <summary>解除语言变化订阅，避免已退出页面继续响应更新。</summary>
     public void Dispose() => LanguageManager.LanguageChanged -= OnLanguageChanged;
 
     #endregion

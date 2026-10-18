@@ -48,8 +48,11 @@ public sealed class MotionControlSessionViewModel : ObservableObject
     #endregion
 
     #region 方法
+    /// <summary>会话未进入关闭流程且当前用户具备指定权限时才允许访问。</summary>
     public bool HasAccess(string permission) => !_closing && _users.HasPermission(permission);
+    /// <summary>在指定权限有效且会话空闲时允许普通操作。</summary>
     public bool NormalAvailable(string permission) => HasAccess(permission) && !IsBusy;
+    /// <summary>创建共用会话鉴权、忙碌限制及异常反馈的异步命令。</summary>
     public AsyncRelayCommand CreateCommand(string permission, Func<CancellationToken, Task<MotionOperationResult>> operation,
         Func<bool>? canExecute = null, bool interrupt = false)
     {
@@ -59,10 +62,13 @@ public sealed class MotionControlSessionViewModel : ObservableObject
             ReportError);
 
         // 保留公共工厂的动态权限、操作和可执行条件，在每次调用时读取最新会话状态。
+        // 将工厂创建命令的操作提交到会话统一执行和跟踪。
         Task ExecuteCommandAsync(object? parameter) => ExecuteAsync(permission, operation, interrupt);
+        // 按最新权限、忙碌状态和调用方条件判断命令是否可执行。
         bool CanExecuteCommand(object? parameter) => HasAccess(permission) && (interrupt || !IsBusy) && (canExecute?.Invoke() ?? true);
     }
 
+    /// <summary>执行前重新鉴权并检查忙碌限制，通过后启动受会话跟踪的操作。</summary>
     public Task ExecuteAsync(string permission, Func<CancellationToken, Task<MotionOperationResult>> operation, bool interrupt = false)
     {
         // 执行前再次鉴权；不能仅依赖按钮上一次计算的可用状态。
@@ -72,6 +78,7 @@ public sealed class MotionControlSessionViewModel : ObservableObject
     }
     /// <summary>主窗口首次显示后执行系统连接；独立于手动运控权限，但仍受登录、关闭及任务回收约束。</summary>
     public Task InitializeAsync() => _initializationTask ??= InitializeCoreAsync();
+    /// <summary>确认仍处于登录状态，等待已有任务结束后发起启动连接并保留失败原因。</summary>
     private async Task InitializeCoreAsync()
     {
         if (_closing || _users.CurrentUser is null) return;
@@ -93,6 +100,7 @@ public sealed class MotionControlSessionViewModel : ObservableObject
             catch (Exception error) { InitializationError = error.Message; throw; }
         }, false);
     }
+    /// <summary>普通操作先标记忙碌，再启动并登记任务以供关闭流程等待。</summary>
     private Task StartTrackedAsync(Func<CancellationToken, Task<MotionOperationResult>> operation, bool interrupt)
     {
         if (!interrupt) _busy = true;
@@ -101,11 +109,13 @@ public sealed class MotionControlSessionViewModel : ObservableObject
         _tasks.Add(task);
         return TrackAsync(task);
     }
+    /// <summary>等待操作结束，并确保成功或失败后均从会话跟踪集合移除任务。</summary>
     private async Task TrackAsync(Task task)
     {
         try { await task; }
         finally { _tasks.Remove(task); }
     }
+    /// <summary>使用会话取消标记执行操作，统一反馈结果、处理异常并恢复普通操作的空闲状态。</summary>
     private async Task ExecuteCoreAsync(Func<CancellationToken, Task<MotionOperationResult>> operation, bool interrupt)
     {
         try
@@ -121,26 +131,35 @@ public sealed class MotionControlSessionViewModel : ObservableObject
         catch (Exception exception) { IsStateConfirmed = false; ReportError(exception); }
         finally { if (!interrupt) _busy = false; Notify(); }
     }
+    /// <summary>在指定权限和普通操作限制下刷新控制器运行状态。</summary>
     public Task RefreshAsync(string permission) => ExecuteAsync(permission, RefreshRuntimeDataAsync);
+    /// <summary>等待管理器回读运行状态后返回刷新成功结果。</summary>
     private async Task<MotionOperationResult> RefreshRuntimeDataAsync(CancellationToken token)
     {
         await _manager.RefreshRuntimeDataAsync(token);
         return MotionOperationResult.Ok("Refreshed");
     }
+    /// <summary>更新状态资源键及版本，防止后续通用结果覆盖本次明确反馈。</summary>
     public void SetStatus(string key) { _statusKey = key; _statusVersion++; OnPropertyChanged(nameof(StatusMessage)); }
+    /// <summary>记录运控异常并将会话状态设为操作失败。</summary>
     internal void ReportError(Exception exception)
     {
         _logs?.Alarm("运控操作失败", "MotionControl", exception: exception);
         SetStatus("Motion_Failed");
     }
+    /// <summary>收到新快照后在界面线程确认状态有效，并通知快照和会话属性更新。</summary>
     private void OnSnapshotChanged(object? sender, MotionRuntimeSnapshotChangedEventArgs args)
     {
+        // 在界面线程标记快照已确认，并通知会话状态和快照绑定更新。
         void Apply() { IsStateConfirmed = true; Notify(); OnPropertyChanged(nameof(Snapshot)); }
         if (_dispatcher is not null && !_dispatcher.CheckAccess()) _dispatcher.Invoke(Apply);
         else Apply();
     }
+    /// <summary>语言变化后通知连接文本和会话状态等绑定重新读取。</summary>
     private void OnLanguageChanged(object? sender, EventArgs args) => Notify();
+    /// <summary>权限变化后通知会话状态绑定更新，供页面重新评估操作权限。</summary>
     public void RefreshAccess() => Notify();
+    /// <summary>统一通知连接、忙碌、状态确认及本地化提示相关的属性绑定。</summary>
     private void Notify()
     {
         OnPropertyChanged(nameof(IsConnected));
@@ -155,7 +174,9 @@ public sealed class MotionControlSessionViewModel : ObservableObject
         _manager.RuntimeDataStore.SnapshotChanged -= OnSnapshotChanged;
         LanguageManager.LanguageChanged -= OnLanguageChanged;
     }
+    /// <summary>复用唯一的关闭任务，避免重复取消、释放管理器和会话资源。</summary>
     public Task ShutdownAsync() => _shutdownTask ??= ShutdownCoreAsync();
+    /// <summary>阻止新操作并取消会话任务，等待全部任务结束后释放管理器、事件订阅及取消资源。</summary>
     private async Task ShutdownCoreAsync()
     {
         _closing = true;

@@ -142,26 +142,31 @@ public sealed class MainWindowViewModel : ObservableObject
     #endregion
 
     #region 方法
+    /// <summary>仅在连接可用、已选择指令且页面可编辑时允许创建执行请求。</summary>
     private bool CanExecuteSelectedCommand(object? parameter)
     {
         return IsEditable && IsConnected && SelectedCommand is not null;
     }
 
+    /// <summary>待确认请求存在且连接可用、未关闭、未忙碌时允许确认下发。</summary>
     private bool CanConfirmExecution(object? parameter)
     {
         return IsConfirmationPending && !_closing && !IsBusy && IsConnected;
     }
 
+    /// <summary>连接可用且未开始关闭时允许停止轴，忙碌状态不阻止停止请求。</summary>
     private bool CanStopAxis(object? parameter)
     {
         return !_closing && IsConnected;
     }
 
+    /// <summary>导出参数必须为路径字符串，且当前存在日志并未进入关闭流程。</summary>
     private bool CanExportLogsToPath(object? parameter)
     {
         return parameter is string && _logs.Count > 0 && !_closing;
     }
 
+    /// <summary>丢弃尚未下发的确认请求，并同步提示及命令状态。</summary>
     private void ExecuteCancel(object? parameter)
     {
         _pending = null;
@@ -169,31 +174,37 @@ public sealed class MainWindowViewModel : ObservableObject
         Notify();
     }
 
+    /// <summary>仅在存在待确认请求且窗口尚未关闭时允许取消请求。</summary>
     private bool CanCancel(object? parameter)
     {
         return IsConfirmationPending && !_closing;
     }
 
+    /// <summary>用当前指令的参数模板替换编辑内容，未选指令时恢复为空 JSON 对象。</summary>
     private void ExecuteRestoreTemplate(object? parameter)
     {
         ParameterJson = SelectedCommand?.ParameterTemplate ?? "{}";
     }
 
+    /// <summary>仅在页面可编辑且已选择指令时允许恢复参数模板。</summary>
     private bool CanRestoreTemplate(object? parameter)
     {
         return IsEditable && SelectedCommand is not null;
     }
 
+    /// <summary>清空搜索文本，由绑定属性触发指令列表重新筛选。</summary>
     private void ExecuteClearSearch(object? parameter)
     {
         SearchText = "";
     }
 
+    /// <summary>页面可编辑且搜索文本非空时允许清除筛选条件。</summary>
     private bool CanClearSearch(object? parameter)
     {
         return IsEditable && SearchText.Length > 0;
     }
 
+    /// <summary>清除当前窗口缓存的日志，并刷新导出及清除按钮状态。</summary>
     private void ExecuteClearLogs(object? parameter)
     {
         _logs.Clear();
@@ -201,24 +212,28 @@ public sealed class MainWindowViewModel : ObservableObject
         Notify();
     }
 
+    /// <summary>窗口尚未进入关闭流程且存在日志时允许清除显示内容。</summary>
     private bool CanClearLogs(object? parameter)
     {
         return _logs.Count > 0 && !_closing;
     }
 
-    // 调用方的单表达式闭包只保留已捕获的请求参数，实际业务操作统一在此执行。
+    /// <summary>下发已捕获的指令与参数，避免后台操作重新读取可变界面输入。</summary>
     private string ExecuteDiagnosticCommand(YkDiagnosticCommand command, string json)
     {
         return _session.Execute(command.Key, json);
     }
 
+    /// <summary>下发指定轴的停止请求；返回成功仅表示调用返回，需回读确认轴状态。</summary>
     private string StopAxis(uint axis)
     {
         _session.StopAxis(axis);
         return "停止指令已发送，请读取轴状态确认。";
     }
 
+    /// <summary>通知底栏时间刷新，不参与控制器通讯或运行状态判断。</summary>
     private void OnClockTick(object? sender, EventArgs args) => OnPropertyChanged(nameof(CurrentTime));
+    /// <summary>搜索有内容时跨分类匹配指令，否则按所选分类筛选，并尽量保留当前选择。</summary>
     private void FilterCommands()
     {
         var search = SearchText.Trim(); var selected = SelectedCommand;
@@ -243,6 +258,7 @@ public sealed class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectedCommand));
         OnPropertyChanged(nameof(CommandCount)); ClearSearchCommand?.RaiseCanExecuteChanged();
     }
+    /// <summary>校验并固定指令与参数；需要确认的请求暂存，其他请求交给统一执行入口。</summary>
     private Task ExecuteSelectedCommand(object? parameter)
     {
         var command = SelectedCommand!; var json = ParameterJson;
@@ -256,6 +272,7 @@ public sealed class MainWindowViewModel : ObservableObject
             command.Key + " " + json,
             () => ExecuteDiagnosticCommand(command, json));
     }
+    /// <summary>下发此前暂存的指令与参数快照，并清除待确认状态。</summary>
     private Task ConfirmExecution(object? parameter)
     {
         var request = _pending!.Value; _pending = null; Notify();
@@ -263,6 +280,7 @@ public sealed class MainWindowViewModel : ObservableObject
             request.Command.Key + " " + request.Json,
             () => ExecuteDiagnosticCommand(request.Command, request.Json));
     }
+    /// <summary>校验并固定停止轴号，允许在其他调用忙碌时提交停止请求。</summary>
     private Task ExecuteStopAxis(object? parameter)
     {
         if (!uint.TryParse(StopAxisIndex, NumberStyles.None, CultureInfo.InvariantCulture, out var axis) || axis >= YkEthercatHardware.AxisCapacity)
@@ -273,13 +291,20 @@ public sealed class MainWindowViewModel : ObservableObject
             interrupt: true);
     }
     /// <summary>统一执行各页面操作并跟踪至真实返回，供忙碌门控、日志及关闭等待复用。</summary>
+    /// <param name="title">用于请求日志及结果标题的操作说明。</param>
+    /// <param name="operation">返回原始结果文本的同步 SDK 调用，由统一边界安排执行。</param>
+    /// <param name="interrupt">是否允许在已有操作忙碌时提交请求，例如停止轴。</param>
+    /// <param name="completed">SDK 成功返回后在界面线程更新页面结果的回调。</param>
+    /// <returns>覆盖实际调用及完成回调的跟踪任务；关闭或忙碌拦截时返回已完成任务。</returns>
     internal Task RunAsync(string title, Func<string> operation, bool interrupt = false, Action<string>? completed = null)
     {
         if (_closing || !interrupt && IsBusy) return Task.CompletedTask;
         var task = RunCoreAsync(title, operation, completed); _active.Add(task);
         return TrackAsync(task);
     }
+    /// <summary>等待任务真实结束，并在成功或失败后移除跟踪记录，供关闭流程正确等待。</summary>
     private async Task TrackAsync(Task task) { try { await task; } finally { _active.Remove(task); } }
+    /// <summary>统一维护调用期间的忙碌状态、请求与返回日志，并在 UI 上应用结果和完成回调。</summary>
     private async Task RunCoreAsync(string title, Func<string> operation, Action<string>? completed)
     {
         _busy++; StatusMessage = "正在执行，请等待 SDK 返回…"; AddLog("请求 " + title); Notify();
@@ -294,27 +319,32 @@ public sealed class MainWindowViewModel : ObservableObject
         catch (Exception error) { ReportError(error); }
         finally { _busy--; Notify(); }
     }
+    /// <summary>将操作异常显示为状态和完整失败详情，并记录到当前窗口日志。</summary>
     public void ReportError(Exception error)
     {
         StatusMessage = "操作失败：" + error.Message;
         ResultTitle = "失败详情"; ResultJson = error.ToString(); AddLog(StatusMessage);
     }
+    /// <summary>为消息附加时间并保留最近 500 条，随后刷新日志显示和相关命令状态。</summary>
     private void AddLog(string message)
     {
         _logs.Add($"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}  {message}");
         while (_logs.Count > 500) _logs.RemoveAt(0);
         OnPropertyChanged(nameof(LogText)); Notify();
     }
+    /// <summary>固定当前窗口的日志文本并跟踪写入任务，避免导出期间的新日志改变导出内容。</summary>
     private Task ExportAsync(object? path)
     {
         var task = WriteLogsAsync((string)path!, LogText); _active.Add(task);
         return TrackAsync(task);
     }
+    /// <summary>以无 BOM 的 UTF-8 将日志快照写入目标文件，完成后更新导出提示。</summary>
     private async Task WriteLogsAsync(string path, string snapshot)
     {
         await File.WriteAllTextAsync(path, snapshot, new UTF8Encoding(false));
         StatusMessage = "当前窗口日志已导出。";
     }
+    /// <summary>统一刷新共享会话状态与命令可用性，并将变化同步到系统页。</summary>
     private void Notify()
     {
         foreach (var name in new[] { nameof(IsBusy), nameof(IsEditable), nameof(IsConnected), nameof(IsControllerConnected), nameof(IsClosing), nameof(IsConfirmationPending), nameof(PendingSummary), nameof(ConnectionText), nameof(CanExportLogs) }) OnPropertyChanged(name);
@@ -322,12 +352,14 @@ public sealed class MainWindowViewModel : ObservableObject
         foreach (var command in new[] { CancelCommand, RestoreTemplateCommand, ClearSearchCommand, ClearLogsCommand }) command?.RaiseCanExecuteChanged();
         SystemPage.RefreshState();
     }
+    /// <summary>复用当前关闭任务；上次关闭失败或取消后允许重新尝试释放资源。</summary>
     public Task ShutdownAsync()
     {
         // 即使后台释放极快地失败，也不能把已失败任务永久缓存，下一次关闭仍应重试。
         if (_shutdown is { IsFaulted: true } or { IsCanceled: true }) _shutdown = null;
         return _shutdown ??= ShutdownCoreAsync();
     }
+    /// <summary>阻止新请求，等待已跟踪操作结束后释放会话并停止时钟；失败时恢复可重试状态。</summary>
     private async Task ShutdownCoreAsync()
     {
         _closing = true; _pending = null; Notify();

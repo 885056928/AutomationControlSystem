@@ -113,6 +113,7 @@ public sealed class AxisConfigViewModel : ObservableObject
     #endregion
 
     #region 方法
+    /// <summary>首次进入且允许导航时加载已有轴配置；文件不存在时提示用户选择或创建。</summary>
     public void LoadExisting()
     {
         if (_service is not null || !CanNavigate || string.IsNullOrWhiteSpace(ConfigFilePath)) return;
@@ -122,86 +123,107 @@ public sealed class AxisConfigViewModel : ObservableObject
     }
 
     // RelayCommand.Execute 不会自动检查可用条件，直接调用命令时也要保持原有的状态限制。
+    /// <summary>允许导航时清空筛选条件，并统一报告操作错误。</summary>
     private void ExecuteClearSearch(object? parameter)
     {
         if (!CanClearSearch(parameter)) return;
         Run(ClearSearch);
     }
 
+    /// <summary>判断当前可导航且存在需要清空的筛选文本。</summary>
     private bool CanClearSearch(object? parameter) => CanNavigate && !string.IsNullOrEmpty(SearchText);
 
+    /// <summary>确认当前允许选择文件后打开文件选择入口。</summary>
     private void ExecuteBrowse(object? parameter)
     {
         if (!CanBrowse(parameter)) return;
         Run(Browse);
     }
 
+    /// <summary>判断当前是否允许切换配置文件。</summary>
     private bool CanBrowse(object? parameter) => CanNavigate;
 
+    /// <summary>确认路径及页面状态允许后加载配置。</summary>
     private void ExecuteLoad(object? parameter)
     {
         if (!CanLoad(parameter)) return;
         Run(Load);
     }
 
+    /// <summary>判断当前可导航且已填写配置文件路径。</summary>
     private bool CanLoad(object? parameter) => CanNavigate && !string.IsNullOrWhiteSpace(ConfigFilePath);
 
+    /// <summary>确认已加载配置且可导航后创建新增草稿。</summary>
     private void ExecuteAdd(object? parameter)
     {
         if (!CanAdd(parameter)) return;
         Run(BeginAdd);
     }
 
+    /// <summary>判断当前已加载配置且没有编辑或删除确认。</summary>
     private bool CanAdd(object? parameter) => CanNavigate && _service is not null;
 
+    /// <summary>确认当前允许修改后创建所选项的编辑草稿。</summary>
     private void ExecuteEdit(object? parameter)
     {
         if (!CanEdit(parameter)) return;
         Run(BeginEditSelected);
     }
 
+    /// <summary>判断当前可导航且已选中可编辑项。</summary>
     private bool CanEdit(object? parameter) => CanNavigate && SelectedAxis is not null;
 
+    /// <summary>仅在编辑期间执行校验和保存，并统一报告操作错误。</summary>
     private void ExecuteSave(object? parameter)
     {
         if (!CanSave(parameter)) return;
         Run(Save);
     }
 
+    /// <summary>判断当前是否存在正在编辑的草稿。</summary>
     private bool CanSave(object? parameter) => IsEditing;
 
+    /// <summary>仅在编辑期间放弃草稿并恢复浏览状态。</summary>
     private void ExecuteCancel(object? parameter)
     {
         if (!CanCancel(parameter)) return;
         Run(Cancel);
     }
 
+    /// <summary>判断当前是否允许取消编辑。</summary>
     private bool CanCancel(object? parameter) => IsEditing;
 
+    /// <summary>确认所选项可删除后进入删除确认状态。</summary>
     private void ExecuteDelete(object? parameter)
     {
         if (!CanDelete(parameter)) return;
         Run(RequestDelete);
     }
 
+    /// <summary>判断当前可导航且存在可删除的所选项。</summary>
     private bool CanDelete(object? parameter) => CanNavigate && SelectedAxis is not null;
 
+    /// <summary>仅在等待删除确认时执行删除并写入文件。</summary>
     private void ExecuteConfirmDelete(object? parameter)
     {
         if (!CanConfirmDelete(parameter)) return;
         Run(Delete);
     }
 
+    /// <summary>判断当前是否正在等待删除确认。</summary>
     private bool CanConfirmDelete(object? parameter) => IsDeletePending;
 
+    /// <summary>仅在等待删除确认时撤销删除请求。</summary>
     private void ExecuteCancelDelete(object? parameter)
     {
         if (!CanCancelDelete(parameter)) return;
         Run(CancelDelete);
     }
 
+    /// <summary>判断当前是否存在可撤销的删除请求。</summary>
     private bool CanCancelDelete(object? parameter) => IsDeletePending;
 
+    /// <summary>执行维护操作，将预期的文件或输入错误显示为状态消息。</summary>
     private void Run(Action action)
     {
         try { action(); }
@@ -209,10 +231,14 @@ public sealed class AxisConfigViewModel : ObservableObject
         { StatusMessage = "操作失败：" + exception.Message; }
     }
 
+    /// <summary>清空筛选文本，触发列表视图和选中项更新。</summary>
     private void ClearSearch() => SearchText = string.Empty;
+    /// <summary>创建新增项草稿，进入编辑状态。</summary>
     private void BeginAdd() => BeginEdit(true);
+    /// <summary>复制当前所选项作为编辑草稿，保留列表中的已保存值。</summary>
     private void BeginEditSelected() => BeginEdit(false);
 
+    /// <summary>冻结导航并提示确认删除当前轴，此时尚未写入文件。</summary>
     private void RequestDelete()
     {
         _deletePending = true;
@@ -220,6 +246,7 @@ public sealed class AxisConfigViewModel : ObservableObject
         StatusMessage = "确认删除当前轴？确认后写入当前轴配置文件。";
     }
 
+    /// <summary>退出删除确认状态，保留当前文件内容。</summary>
     private void CancelDelete()
     {
         _deletePending = false;
@@ -227,6 +254,7 @@ public sealed class AxisConfigViewModel : ObservableObject
         StatusMessage = "已取消删除。";
     }
 
+    /// <summary>选择已有轴配置文件，确认后立即加载所选文件。</summary>
     private void Browse()
     {
         var dialog = new OpenFileDialog
@@ -237,6 +265,7 @@ public sealed class AxisConfigViewModel : ObservableObject
         if (dialog.ShowDialog() == true) { ConfigFilePath = dialog.FileName; Load(); }
     }
 
+    /// <summary>清空旧列表后加载并校验轴配置，同时记录文件内容以检测后续外部修改。</summary>
     private void Load()
     {
         ClearLoaded();
@@ -255,12 +284,14 @@ public sealed class AxisConfigViewModel : ObservableObject
         StatusMessage = $"已加载 {Path.GetFileName(path)}，共 {Axes.Count} 个轴。";
     }
 
+    /// <summary>清除已加载的轴、当前选择及文件服务，更新列表和命令状态。</summary>
     private void ClearLoaded()
     {
         _service = null; _selectedAxis = null; Axes.Clear();
         OnPropertyChanged(nameof(SelectedAxis)); OnPropertyChanged(nameof(LoadedPath)); OnPropertyChanged(nameof(SearchSummary)); RefreshCommands();
     }
 
+    /// <summary>按轴标识、名称及相关描述字段执行忽略大小写的包含筛选。</summary>
     private bool MatchesSearch(object item)
     {
         var query = SearchText.Trim();
@@ -270,6 +301,7 @@ public sealed class AxisConfigViewModel : ObservableObject
             .Any(value => value?.Contains(query, StringComparison.OrdinalIgnoreCase) == true);
     }
 
+    /// <summary>刷新轴筛选视图，将选择调整到可见项并更新结果摘要。</summary>
     private void RefreshSearch()
     {
         AxesView.Refresh();
@@ -280,6 +312,7 @@ public sealed class AxisConfigViewModel : ObservableObject
         RefreshCommands();
     }
 
+    /// <summary>创建或复制轴草稿，进入编辑状态而不修改已保存列表。</summary>
     private void BeginEdit(bool creating)
     {
         _creating = creating;
@@ -288,6 +321,7 @@ public sealed class AxisConfigViewModel : ObservableObject
         NotifyMode(); StatusMessage = "填写轴字段后保存，取消则丢弃草稿。";
     }
 
+    /// <summary>校验轴编号、必填字段和唯一性，保存完整候选列表后退出编辑并回读配置。</summary>
     private void Save()
     {
         var draft = Clone(Draft!);
@@ -308,12 +342,14 @@ public sealed class AxisConfigViewModel : ObservableObject
         Draft = null; NotifyMode(); ConfigFilePath = LoadedPath; Load(); StatusMessage = "轴配置已保存。";
     }
 
+    /// <summary>从完整列表移除所选轴并保存，成功后退出确认状态并回读配置。</summary>
     private void Delete()
     {
         Persist(Axes.Where(p => !ReferenceEquals(p, SelectedAxis)).Select(Clone).ToList());
         _deletePending = false; NotifyMode(); ConfigFilePath = LoadedPath; Load(); StatusMessage = "轴已删除。";
     }
 
+    /// <summary>确认已加载文件未被外部修改后保存完整轴列表，冲突时保留编辑状态。</summary>
     private void Persist(List<AxisConfiguration> axes)
     {
         // 保存只写已加载的文件；外部修改后拒绝覆盖，编辑内容保留供核对。
@@ -321,12 +357,16 @@ public sealed class AxisConfigViewModel : ObservableObject
         _service!.Save(axes);
     }
 
+    /// <summary>丢弃轴编辑草稿并恢复浏览状态，不写入配置文件。</summary>
     private void Cancel() { Draft = null; NotifyMode(); StatusMessage = "已取消编辑，文件未修改。"; }
+    /// <summary>通知编辑、删除确认和导航状态变化，并更新命令可用性。</summary>
     private void NotifyMode()
     {
         OnPropertyChanged(nameof(IsEditing)); OnPropertyChanged(nameof(IsDeletePending)); OnPropertyChanged(nameof(CanNavigate)); RefreshCommands();
     }
+    /// <summary>通知所有维护命令重新计算可执行状态。</summary>
     private void RefreshCommands() { foreach (var command in _commands) command.RaiseCanExecuteChanged(); }
+    /// <summary>复制轴配置字段，隔离编辑草稿与列表中的已保存对象。</summary>
     private static AxisConfiguration Clone(AxisConfiguration p) => new()
     { ControllerId = p.ControllerId, AxisNo = p.AxisNo, AxisName = p.AxisName, Description = p.Description, Group = p.Group, Type = p.Type };
     #endregion

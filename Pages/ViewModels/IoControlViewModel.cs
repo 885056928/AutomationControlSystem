@@ -111,35 +111,50 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
     #endregion
 
     #region 方法
+    /// <summary>清空 IO 搜索条件，并由属性更新触发列表筛选。</summary>
     private void ClearSearch(object? parameter) => SearchText = string.Empty;
 
+    /// <summary>搜索条件非空时才允许清空搜索。</summary>
     private bool CanExecuteClearSearch(object? parameter) => !string.IsNullOrEmpty(SearchText);
 
+    /// <summary>具备 IO 控制权限且会话空闲时才允许普通操作。</summary>
     private bool CanExecuteNormalOperation(object? parameter) => Session.NormalAvailable(Permission);
 
+    /// <summary>具备权限、会话空闲且尚未连接时才允许连接控制器。</summary>
     private bool CanExecuteConnect(object? parameter) => Session.NormalAvailable(Permission) && !Session.IsConnected;
 
+    /// <summary>具备权限、会话空闲且已经连接时才允许断开控制器。</summary>
     private bool CanExecuteDisconnect(object? parameter) => Session.NormalAvailable(Permission) && Session.IsConnected;
 
+    /// <summary>会话允许普通操作且所选输出点可写时才允许置位或复位。</summary>
     private bool CanExecuteWriteOutput(object? parameter) => Session.NormalAvailable(Permission) && CanWrite;
 
+    /// <summary>具备 IO 控制权限且已连接时允许急停，不受普通操作忙碌状态限制。</summary>
     private bool CanExecuteEmergencyStop(object? parameter) => Session.HasAccess(Permission) && Session.IsConnected;
 
+    /// <summary>会话允许普通操作且命令参数对应的输出点可写时才允许切换。</summary>
     private bool CanExecuteToggleOutput(object? parameter) => Session.NormalAvailable(Permission) &&
         parameter is ConfiguredIoPoint point && CanWritePoint(point);
 
+    /// <summary>通过会话统一鉴权并执行控制器连接。</summary>
     private Task ExecuteConnectAsync(object? parameter) => Session.ExecuteAsync(Permission, Session.Manager.ConnectAsync);
 
+    /// <summary>通过会话统一鉴权并断开控制器连接。</summary>
     private Task ExecuteDisconnectAsync(object? parameter) => Session.ExecuteAsync(Permission, Session.Manager.DisconnectAsync);
 
+    /// <summary>通过会话重新读取 IO 配置与控制器运行状态。</summary>
     private Task ExecuteRefreshAsync(object? parameter) => Session.ExecuteAsync(Permission, RefreshRuntimeDataAsync);
 
+    /// <summary>通过会话将所选输出点设为逻辑开启状态。</summary>
     private Task ExecuteSetOutputOnAsync(object? parameter) => Session.ExecuteAsync(Permission, SetOutputOnAsync);
 
+    /// <summary>通过会话将所选输出点设为逻辑关闭状态。</summary>
     private Task ExecuteSetOutputOffAsync(object? parameter) => Session.ExecuteAsync(Permission, SetOutputOffAsync);
 
+    /// <summary>以中断操作方式执行急停，允许在普通操作忙碌时下发。</summary>
     private Task ExecuteEmergencyStopAsync(object? parameter) => Session.ExecuteAsync(Permission, Session.Manager.EmergencyStopAsync, true);
 
+    /// <summary>先加载并校验 IO 配置，成功后才回读控制器运行状态。</summary>
     private async Task<MotionOperationResult> RefreshRuntimeDataAsync(CancellationToken token)
     {
         if (!LoadConfiguration()) return MotionOperationResult.Failed(ConfigurationMessage);
@@ -147,19 +162,24 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
         return MotionOperationResult.Ok("Refreshed");
     }
 
+    /// <summary>按所选输出点的反相配置，将逻辑开启转换为物理电平后下发。</summary>
     private Task<MotionOperationResult> SetOutputOnAsync(CancellationToken token) =>
         Session.Manager.WriteDigitalOutputAsync(SelectedOutput!.RuntimePointId!, !SelectedOutput.Configuration.Reverse, token);
 
+    /// <summary>按所选输出点的反相配置，将逻辑关闭转换为物理电平后下发。</summary>
     private Task<MotionOperationResult> SetOutputOffAsync(CancellationToken token) =>
         Session.Manager.WriteDigitalOutputAsync(SelectedOutput!.RuntimePointId!, SelectedOutput.Configuration.Reverse, token);
 
+    /// <summary>将输出切换命令的异常反馈为会话操作失败状态。</summary>
     private void ReportToggleOutputError(Exception error) => Session.SetStatus("Motion_Failed");
 
+    /// <summary>快照或状态确认标记变化时重建 IO 行，并刷新所有操作命令状态。</summary>
     private void OnSessionChanged(object? sender, PropertyChangedEventArgs args)
     {
         if (args.PropertyName is nameof(Session.Snapshot) or nameof(Session.IsStateConfirmed)) ReloadIo();
         RefreshAccess();
     }
+    /// <summary>根据配置和当前快照重建输入、输出点映射，再应用页面筛选。</summary>
     private void ReloadIo()
     {
         _allInputs.Clear(); _allOutputs.Clear();
@@ -168,6 +188,7 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
         ApplyFilters();
         OnPropertyChanged(nameof(IsIoSupported));
     }
+    /// <summary>从输入输出配置重建本地化分组，并尽量保留原选中分组。</summary>
     private void RebuildGroups()
     {
         var selected = SelectedGroup.Value;
@@ -178,7 +199,9 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
         _selectedGroup = Groups.FirstOrDefault(group => string.Equals(group.Value, selected, StringComparison.OrdinalIgnoreCase)) ?? Groups[0];
         OnPropertyChanged(nameof(SelectedGroup));
     }
+    /// <summary>将空白分组统一为空字符串，供未分组展示和筛选使用。</summary>
     private static string NormalizeGroup(string? group) => string.IsNullOrWhiteSpace(group) ? string.Empty : group;
+    /// <summary>搜索非空时跨分组匹配点位信息，否则按所选分组筛选。</summary>
     private bool MatchesFilter(ConfiguredIoPoint point)
     {
         var query = SearchText.Trim();
@@ -188,6 +211,7 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
                 .Any(value => value?.Contains(query, StringComparison.OrdinalIgnoreCase) == true);
         return SelectedGroup.Value is null || string.Equals(NormalizeGroup(point.Configuration.Group), SelectedGroup.Value, StringComparison.OrdinalIgnoreCase);
     }
+    /// <summary>重建可见 IO 列表，保留仍可见的输出选择并更新数量及空列表提示。</summary>
     private void ApplyFilters()
     {
         var id = SelectedOutput?.PointId;
@@ -200,11 +224,14 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(FilterSummary)); OnPropertyChanged(nameof(InputEmptyMessage)); OnPropertyChanged(nameof(OutputEmptyMessage));
         RefreshAccess();
     }
+    /// <summary>语言切换后重建分组标题并刷新筛选结果中的提示。</summary>
     private void OnLanguageChanged(object? sender, EventArgs args) { RebuildGroups(); ApplyFilters(); }
+    /// <summary>确认点位位于当前输出列表、配置启用且映射和状态有效，同时控制器已连接并未急停。</summary>
     private bool CanWritePoint(ConfiguredIoPoint? point) => Session.IsConnected && Session.IsStateConfirmed && IsIoSupported &&
         point is { Direction: DigitalIoDirection.Output, IsMapped: true, Configuration.IsEnabled: true, Value: not null } &&
         Outputs.Contains(point) && !Session.Snapshot.EmergencyStopActive;
 
+    /// <summary>校验点击的输出行，固定其地址和目标物理电平后通过会话执行切换。</summary>
     private async Task ToggleOutputAsync(object? parameter)
     {
         if (parameter is not ConfiguredIoPoint point || !CanWritePoint(point)) return;
@@ -213,10 +240,12 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
         var physicalValue = logicalValue != point.Configuration.Reverse;
         await Session.ExecuteAsync(Permission, WriteClickedOutputAsync);
 
+        // 向本次点击行的固定运行地址写入已换算的物理电平。
         Task<MotionOperationResult> WriteClickedOutputAsync(CancellationToken token) =>
             Session.Manager.WriteDigitalOutputAsync(point.RuntimePointId!, physicalValue, token);
     }
 
+    /// <summary>读取并校验现场 IO 配置，失败时清空页面配置并显示原因。</summary>
     private bool LoadConfiguration()
     {
         try
@@ -240,12 +269,14 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
             return false;
         }
     }
+    /// <summary>校验点位及编号非空且编号唯一，不满足要求时抛出配置读取异常。</summary>
     private static void ValidateConfiguration(List<IoPointConfiguration> points)
     {
         if (points.Any(point => point is null || string.IsNullOrWhiteSpace(point.Id)) ||
             points.Select(point => point.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count() != points.Count)
             throw new IOException("IO 配置包含空点位、空编号或重复编号。");
     }
+    /// <summary>按方向、编号和控制器唯一关联配置与运行点，仅在状态可信时显示逻辑值。</summary>
     private void AddConfiguredPoints(IEnumerable<IoPointConfiguration> configurations, DigitalIoDirection direction,
         ICollection<ConfiguredIoPoint> target)
     {
@@ -266,7 +297,9 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
             });
         }
     }
+    /// <summary>根据当前会话和点位状态重新评估 IO 操作命令的可用性。</summary>
     public void RefreshAccess() { foreach (var command in Commands) command.RaiseCanExecuteChanged(); }
+    /// <summary>解除会话与语言事件订阅，避免已退出页面继续响应更新。</summary>
     public void Dispose()
     {
         Session.PropertyChanged -= OnSessionChanged;

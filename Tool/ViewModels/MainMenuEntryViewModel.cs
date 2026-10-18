@@ -33,6 +33,7 @@ public sealed class MainMenuEntryViewModel : ObservableObject
     #region 命令
     #endregion
     #region 方法
+    /// <summary>递归将菜单及子项草稿转换为独立配置对象，供校验和保存使用。</summary>
     public AppMenuItem ToConfig() => new()
     {
         Title = Title, Name = Name, IsVisible = IsVisible, Remark = Remark, IconData = IconData,

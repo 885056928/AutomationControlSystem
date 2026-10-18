@@ -65,15 +65,19 @@ public sealed class RecipeParametersViewModel : ObservableObject, IDisposable
 
     #region 方法
 
+    /// <summary>重新加载已保存的配方，替换当前编辑草稿。</summary>
     private void ExecuteRefresh(object? parameter) => LoadRecipes();
 
+    /// <summary>仅在草稿包含配方且具备编辑权限时允许保存。</summary>
     private bool CanExecuteSave(object? parameter)
     {
         return _draft is not null && Recipes.Count > 0 && (_users is null || _users.HasPermission("RecipeParameters"));
     }
 
+    /// <summary>通知窗口取消编辑并关闭，不保存当前配方草稿。</summary>
     private void ExecuteCancel(object? parameter) => CloseRequested?.Invoke(false);
 
+    /// <summary>核对配方编辑权限及各配方必填信息，保存草稿成功后通知窗口确认关闭。</summary>
     private void ExecuteSave(object? parameter)
     {
         if (_users is not null && !_users.HasPermission("RecipeParameters"))
@@ -103,6 +107,7 @@ public sealed class RecipeParametersViewModel : ObservableObject, IDisposable
         CloseRequested?.Invoke(true);
     }
 
+    /// <summary>刷新查看权限并加载配方草稿，优先恢复原选中配方，读取失败时更新状态。</summary>
     private void LoadRecipes()
     {
         var selectedId = SelectedRecipe?.Id;
@@ -132,7 +137,9 @@ public sealed class RecipeParametersViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(StatusMessage));
     }
 
+    /// <summary>语言切换后更新配方数量或操作结果的状态提示。</summary>
     private void OnLanguageChanged(object? sender, EventArgs args) => OnPropertyChanged(nameof(StatusMessage));
+    /// <summary>解除语言变化订阅，结束配方参数页面的通知监听。</summary>
     public void Dispose() => LanguageManager.LanguageChanged -= OnLanguageChanged;
 
     #endregion

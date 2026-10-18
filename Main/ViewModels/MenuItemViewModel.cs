@@ -51,6 +51,7 @@ public sealed class MenuItemViewModel : ObservableObject
 
     #region 方法
 
+    /// <summary>刷新一级菜单标题和说明，并通知所有子菜单更新本地化显示。</summary>
     public void RefreshLocalization()
     {
         OnPropertyChanged(nameof(Title));

@@ -31,6 +31,7 @@ public sealed class SpeedParameterViewModel : ObservableObject
     #region 命令
     #endregion
     #region 方法
+    /// <summary>按字段绑定的解析规则将当前输入写入候选速度配置，校验失败时向调用方抛出错误。</summary>
     internal void Apply(AxisSpeedConfiguration target) => _apply(target, Value);
     #endregion
 }

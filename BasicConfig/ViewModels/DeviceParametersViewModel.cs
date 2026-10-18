@@ -83,15 +83,19 @@ public sealed class DeviceParametersViewModel : ObservableObject, IDisposable
 
     #region 方法
 
+    /// <summary>重新加载已保存的设备参数，替换当前编辑草稿。</summary>
     private void ExecuteRefresh(object? parameter) => LoadParameters();
 
+    /// <summary>仅在设备参数草稿已加载且具备编辑权限时允许保存。</summary>
     private bool CanExecuteSave(object? parameter)
     {
         return _draft is not null && (_users is null || _users.HasPermission("DeviceParameters"));
     }
 
+    /// <summary>通知窗口取消编辑并关闭，不保存当前草稿。</summary>
     private void ExecuteCancel(object? parameter) => CloseRequested?.Invoke(false);
 
+    /// <summary>更新草稿中的基础信息或追溯编号，缺少对应参数时补入草稿及显示集合。</summary>
     private void SetInformation(string key, string value, string propertyName)
     {
         if (_draft is null) return;
@@ -106,6 +110,7 @@ public sealed class DeviceParametersViewModel : ObservableObject, IDisposable
         OnPropertyChanged(propertyName);
     }
 
+    /// <summary>核对编辑权限和设备必填信息，保存草稿成功后通知窗口确认关闭。</summary>
     private void ExecuteSave(object? parameter)
     {
         if (_users is not null && !_users.HasPermission("DeviceParameters"))
@@ -134,6 +139,7 @@ public sealed class DeviceParametersViewModel : ObservableObject, IDisposable
         CloseRequested?.Invoke(true);
     }
 
+    /// <summary>刷新访问权限并读取设备参数草稿，拒绝访问或读取失败时显示对应状态。</summary>
     private void LoadParameters()
     {
         _draft = null;
@@ -159,6 +165,7 @@ public sealed class DeviceParametersViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>同步基础信息、追溯编号及状态显示，并重新判断保存命令是否可用。</summary>
     private void NotifyContent()
     {
         SaveCommand.RaiseCanExecuteChanged();
@@ -171,11 +178,13 @@ public sealed class DeviceParametersViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(StatusMessage));
     }
 
+    /// <summary>语言切换后刷新设备参数页面的状态及相关绑定。</summary>
     private void OnLanguageChanged(object? sender, EventArgs args)
     {
         NotifyContent();
     }
 
+    /// <summary>解除语言变化订阅，结束设备参数页面的通知监听。</summary>
     public void Dispose() => LanguageManager.LanguageChanged -= OnLanguageChanged;
 
     #endregion

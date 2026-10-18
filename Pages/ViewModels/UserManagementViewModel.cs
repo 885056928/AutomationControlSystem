@@ -128,14 +128,19 @@ public sealed class UserManagementViewModel : ObservableObject
 
     #region 方法
 
+    /// <summary>具备用户管理权限时才允许清空编辑区以新增用户。</summary>
     private bool CanExecuteNewUser(object? parameter) => CanManageUsers;
 
+    /// <summary>已选中且允许管理目标角色时才允许新增用户。</summary>
     private bool CanExecuteAddUser(object? parameter) => SelectedRole is { } role && _userService.CanManageRole(role.Role);
 
+    /// <summary>所选用户及目标角色都处于当前用户可管理范围时才允许修改。</summary>
     private bool CanExecuteUpdateUser(object? parameter) => CanEditSelected;
 
+    /// <summary>所选用户可管理且不是当前登录账号时才允许删除。</summary>
     private bool CanExecuteDeleteUser(object? parameter) => CanEditSelected && SelectedUser?.Account.Id != _userService.CurrentUser?.Id;
 
+    /// <summary>更新用户编辑权限和命令状态，不允许编辑密码时立即清空密码输入。</summary>
     public void RefreshAccess()
     {
         OnPropertyChanged(nameof(CanManageUsers));
@@ -147,6 +152,7 @@ public sealed class UserManagementViewModel : ObservableObject
             (command as RelayCommand)?.RaiseCanExecuteChanged();
     }
 
+    /// <summary>按最新授权重建角色和用户列表，保留仍可管理用户的未保存输入。</summary>
     public void RefreshAuthorization()
     {
         var previousRole = _selectedRole?.Role;
@@ -166,11 +172,13 @@ public sealed class UserManagementViewModel : ObservableObject
         RefreshAccess();
     }
 
+    /// <summary>解除语言变化订阅，避免已退出页面继续加载用户列表。</summary>
     public void Dispose()
     {
         LanguageManager.LanguageChanged -= OnLanguageChanged;
     }
 
+    /// <summary>按编辑区输入新增用户并记录操作，成功后刷新列表并清空编辑区。</summary>
     private void AddUser(object? parameter)
     {
         try
@@ -188,6 +196,7 @@ public sealed class UserManagementViewModel : ObservableObject
         }
     }
 
+    /// <summary>保存所选用户的编辑内容并记录操作，重新选中更新后的账号并清空密码。</summary>
     private void UpdateUser(object? parameter)
     {
         try
@@ -219,6 +228,7 @@ public sealed class UserManagementViewModel : ObservableObject
         }
     }
 
+    /// <summary>禁止删除当前登录账号，删除所选用户成功后记录操作并清空编辑区。</summary>
     private void DeleteUser(object? parameter)
     {
         try
@@ -249,6 +259,7 @@ public sealed class UserManagementViewModel : ObservableObject
         }
     }
 
+    /// <summary>重新加载当前用户有权管理的账号到用户列表。</summary>
     private void ReloadUsers()
     {
         Users.Clear();
@@ -258,6 +269,7 @@ public sealed class UserManagementViewModel : ObservableObject
         }
     }
 
+    /// <summary>将选中账号的信息填入编辑区，密码始终以空输入开始。</summary>
     private void PopulateEditor(UserItemViewModel? user)
     {
         if (user is null)
@@ -272,6 +284,7 @@ public sealed class UserManagementViewModel : ObservableObject
         Password = string.Empty;
     }
 
+    /// <summary>清空账号选择和编辑输入，恢复默认可管理角色与启用状态。</summary>
     private void ClearEditor(object? parameter = null)
     {
         SelectedUser = null;
@@ -282,6 +295,7 @@ public sealed class UserManagementViewModel : ObservableObject
         IsEnabled = true;
     }
 
+    /// <summary>设置用户操作状态资源键，并通知状态内容及可见性更新。</summary>
     private void SetStatus(string statusKey)
     {
         _statusKey = statusKey;
@@ -289,6 +303,7 @@ public sealed class UserManagementViewModel : ObservableObject
         OnPropertyChanged(nameof(HasStatus));
     }
 
+    /// <summary>刷新可选角色的本地化名称、用户列表和操作状态提示。</summary>
     private void OnLanguageChanged(object? sender, EventArgs eventArgs)
     {
         foreach (var option in RoleOptions)

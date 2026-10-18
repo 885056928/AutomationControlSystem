@@ -106,6 +106,7 @@ public sealed class LoginViewModel : ObservableObject
 
     #region 方法
 
+    /// <summary>加载可用登录账户并默认选择首项，读取失败时显示登录错误。</summary>
     private void LoadUsers()
     {
         try
@@ -125,6 +126,7 @@ public sealed class LoginViewModel : ObservableObject
         }
     }
 
+    /// <summary>校验所选账户和密码，通过认证后记录当前用户并通知登录成功。</summary>
     private void ExecuteLogin(object? parameter)
     {
         ErrorMessage = string.Empty;
@@ -152,6 +154,7 @@ public sealed class LoginViewModel : ObservableObject
     /// <summary>主界面配置无法加载时保持登录页可恢复，并显示配置错误原因。</summary>
     public void ShowConfigurationError(string message) => ErrorMessage = message;
 
+    /// <summary>用户修改登录信息时清除已有错误提示。</summary>
     private void ClearError()
     {
         if (HasError)

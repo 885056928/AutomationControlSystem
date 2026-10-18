@@ -82,22 +82,29 @@ public sealed class PermissionManagementViewModel : ObservableObject, IDisposabl
 
     #region 方法
 
+    /// <summary>进入当前角色权限草稿的保存确认状态。</summary>
     private void RequestSave(object? parameter) => IsConfirming = true;
 
+    /// <summary>当前角色可配置且草稿存在修改时才允许请求保存。</summary>
     private bool CanExecuteSave(object? parameter) => CanSave;
 
+    /// <summary>仍处于确认状态且当前草稿可保存时才允许提交。</summary>
     private bool CanExecuteConfirmSave(object? parameter) => IsConfirming && CanSave;
 
+    /// <summary>退出保存确认状态，保留当前权限草稿。</summary>
     private void CancelSave(object? parameter) => IsConfirming = false;
 
+    /// <summary>已选中角色且当前角色草稿存在修改时才允许放弃。</summary>
     private bool CanExecuteDiscard(object? parameter) => SelectedRole is not null && HasChanges;
 
+    /// <summary>显示存在未保存权限修改的提示。</summary>
     public void ShowUnsavedWarning()
     {
         _statusKey = "Permission_Unsaved";
         OnPropertyChanged(nameof(StatusMessage));
     }
 
+    /// <summary>按最新授权更新可配置角色与可授予权限，移除失去管理权限的草稿。</summary>
     public void RefreshAccess()
     {
         foreach (var role in Roles.Where(role => !_users.CanConfigureRole(role.Role)).ToList())
@@ -113,6 +120,7 @@ public sealed class PermissionManagementViewModel : ObservableObject, IDisposabl
         NotifyChanges();
     }
 
+    /// <summary>载入所选角色的独立权限草稿，首次读取时保存原值并订阅条目变化。</summary>
     private void LoadDraft()
     {
         Permissions.Clear();
@@ -141,6 +149,7 @@ public sealed class PermissionManagementViewModel : ObservableObject, IDisposabl
         NotifyChanges();
     }
 
+    /// <summary>权限勾选变化后退出保存确认，清除旧反馈并更新修改状态。</summary>
     private void OnPermissionChanged(object? sender, PropertyChangedEventArgs args)
     {
         if (args.PropertyName != nameof(PermissionItemViewModel.IsAllowed)) return;
@@ -149,6 +158,7 @@ public sealed class PermissionManagementViewModel : ObservableObject, IDisposabl
         NotifyChanges();
     }
 
+    /// <summary>确认修改项未被其他会话改变后保存当前角色权限，成功后重载草稿并记录操作。</summary>
     private void Save(object? parameter)
     {
         if (!IsConfirming || !CanSave || SelectedRole is null) return;
@@ -179,6 +189,7 @@ public sealed class PermissionManagementViewModel : ObservableObject, IDisposabl
         finally { IsConfirming = false; NotifyChanges(); }
     }
 
+    /// <summary>移除所选角色草稿并重新读取已保存权限，退出保存确认状态。</summary>
     private void Discard(object? parameter)
     {
         if (SelectedRole is null) return;
@@ -187,6 +198,7 @@ public sealed class PermissionManagementViewModel : ObservableObject, IDisposabl
         LoadDraft();
     }
 
+    /// <summary>移除指定角色的草稿，并解除旧权限条目的变化订阅。</summary>
     private void RemoveDraft(UserRole role)
     {
         if (!_drafts.Remove(role, out var draft)) return;
@@ -194,6 +206,7 @@ public sealed class PermissionManagementViewModel : ObservableObject, IDisposabl
         foreach (var item in draft.Items) item.PropertyChanged -= OnPermissionChanged;
     }
 
+    /// <summary>更新未保存修改、保存条件和状态提示的绑定及相关命令状态。</summary>
     private void NotifyChanges()
     {
         OnPropertyChanged(nameof(HasChanges));
@@ -205,6 +218,7 @@ public sealed class PermissionManagementViewModel : ObservableObject, IDisposabl
         DiscardCommand.RaiseCanExecuteChanged();
     }
 
+    /// <summary>刷新角色和所有草稿条目的本地化内容，以及当前角色名称和状态提示。</summary>
     private void OnLanguageChanged(object? sender, EventArgs args)
     {
         foreach (var role in Roles) role.RefreshLocalization();
@@ -214,6 +228,7 @@ public sealed class PermissionManagementViewModel : ObservableObject, IDisposabl
         OnPropertyChanged(nameof(StatusMessage));
     }
 
+    /// <summary>解除语言订阅并清除所有草稿条目的事件订阅。</summary>
     public void Dispose()
     {
         LanguageManager.LanguageChanged -= OnLanguageChanged;

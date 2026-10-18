@@ -41,6 +41,7 @@ public sealed class SubMenuItemViewModel : ObservableObject
 
     #region 方法
 
+    /// <summary>通知子菜单标题和说明按当前语言重新显示。</summary>
     public void RefreshLocalization()
     {
         OnPropertyChanged(nameof(Title));

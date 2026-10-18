@@ -59,11 +59,14 @@ public sealed class ToolMainViewModel : ObservableObject, IDisposable
     #region 命令
     #endregion
     #region 方法
+    /// <summary>子页面状态消息变化时通知主窗口刷新当前页面的状态栏文本。</summary>
     private void OnDatabaseChanged(object? sender, PropertyChangedEventArgs args)
     {
         if (args.PropertyName == nameof(Database.StatusMessage)) OnPropertyChanged(nameof(StatusMessage));
     }
+    /// <summary>在界面时钟触发时通知状态栏刷新当前时间。</summary>
     private void OnClockTick(object? sender, EventArgs args) => OnPropertyChanged(nameof(CurrentTime));
+    /// <summary>停止界面时钟并解除时钟和各维护页面的事件订阅，释放主窗口持有的回调。</summary>
     public void Dispose()
     {
         _clockTimer.Stop();_clockTimer.Tick -= OnClockTick;

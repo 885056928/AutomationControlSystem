@@ -42,6 +42,7 @@ public sealed class PermissionItemViewModel : ObservableObject
 
     #region 方法
 
+    /// <summary>更新当前权限是否可授予，并通知勾选项重新评估可编辑状态。</summary>
     public void RefreshAccess(bool canGrant)
     {
         CanGrant = canGrant;
@@ -49,6 +50,7 @@ public sealed class PermissionItemViewModel : ObservableObject
         OnPropertyChanged(nameof(CanEdit));
     }
 
+    /// <summary>通知权限标题和分组标题按当前语言重新显示。</summary>
     public void RefreshLocalization()
     {
         OnPropertyChanged(nameof(Title));

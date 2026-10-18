@@ -122,10 +122,13 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
 
     #region 方法
 
+    /// <summary>具备日志查看权限时才允许刷新记录或打开日志目录。</summary>
     private bool CanExecuteViewLogs(object? parameter) => CanViewLogs;
 
+    /// <summary>同时具备日志查看与存储设置权限时才允许保存配置。</summary>
     private bool CanExecuteSaveSettings(object? parameter) => CanEditSettings;
 
+    /// <summary>刷新日志及设置权限的绑定与命令状态，失去查看权限时清空已显示日志。</summary>
     public void RefreshAccess()
     {
         OnPropertyChanged(nameof(CanViewLogs));
@@ -136,13 +139,16 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
     }
 
 
+    /// <summary>解除语言变化订阅，避免已退出页面继续加载日志。</summary>
     public void Dispose()
     {
         LanguageManager.LanguageChanged -= OnLanguageChanged;
     }
 
+    /// <summary>重新加载日志存储配置，再按当前日期和类别刷新记录。</summary>
     public void ReloadSettings() { LoadSettings(); Refresh(); }
 
+    /// <summary>从配置和日志服务加载当前存储选项，并更新实际日志目录的显示。</summary>
     private void LoadSettings()
     {
         if (_appConfigService is not null)
@@ -156,12 +162,14 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ResolvedLogDirectory));
     }
 
+    /// <summary>将日志目录解析为绝对路径，相对路径以程序目录为基准。</summary>
     private static string ResolveLogDirectory(string logDirectory)
     {
         return Path.GetFullPath(Path.IsPathRooted(logDirectory)
             ? logDirectory
             : Path.Combine(AppContext.BaseDirectory, logDirectory));
     }
+    /// <summary>校验权限后应用并持久化日志存储选项，持久化失败时恢复原运行选项。</summary>
     private void SaveSettings(object? parameter)
     {
         if (!CanEditSettings) { StatusMessage = LanguageManager.GetString("Permission_Denied"); return; }
@@ -208,6 +216,7 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>清空旧记录后按所选日期和类别查询日志，并显示本次加载结果。</summary>
     private void Refresh(object? parameter = null)
     {
         Logs.Clear();
@@ -231,6 +240,7 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
             Logs.Count);
     }
 
+    /// <summary>在具备查看权限时创建并打开所选日期对应的日志目录。</summary>
     private void OpenLogFolder(object? parameter)
     {
         if (!CanViewLogs) return;
@@ -252,6 +262,7 @@ public sealed class LogManagementViewModel : ObservableObject, IDisposable
         });
     }
 
+    /// <summary>更新日志类别的本地化名称，并重新加载当前查询结果和状态提示。</summary>
     private void OnLanguageChanged(object? sender, EventArgs eventArgs)
     {
         foreach (var category in Categories)

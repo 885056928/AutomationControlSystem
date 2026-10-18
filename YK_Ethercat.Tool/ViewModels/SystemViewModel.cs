@@ -75,6 +75,7 @@ public sealed class SystemViewModel : ObservableObject
     #endregion
 
     #region 方法
+    /// <summary>通过主窗口跟踪本机控制器选择任务，成功后清除上次 Runtime 查询结果。</summary>
     private Task ExecuteConnectLocalController(object? parameter)
     {
         return _owner.RunAsync(
@@ -83,17 +84,20 @@ public sealed class SystemViewModel : ObservableObject
             completed: ClearRuntimeResultsAfterConnectionChange);
     }
 
+    /// <summary>仅在页面可编辑且尚未选择控制器时允许发起连接。</summary>
     private bool CanConnectController(object? parameter)
     {
         return IsEditable && !IsControllerConnected;
     }
 
+    /// <summary>选择本机控制器；Runtime 通讯通道仍需单独打开。</summary>
     private string AttachLocalController()
     {
         _session.AttachLocalController();
         return "已选择本机控制器，请打开 Runtime 通讯通道。";
     }
 
+    /// <summary>校验远程端口并固定地址与端口，连接成功后清除旧查询结果。</summary>
     private Task ExecuteConnectRemoteController(object? parameter)
     {
         var address = Address;
@@ -107,12 +111,14 @@ public sealed class SystemViewModel : ObservableObject
             completed: ClearRuntimeResultsAfterConnectionChange);
     }
 
+    /// <summary>使用本次请求的地址和端口连接远程控制器，保留单独打开通道的操作步骤。</summary>
     private string ConnectRemoteController(string address, uint port)
     {
         _session.ConnectController(address, port);
         return "远程控制器已连接，请打开 Runtime 通讯通道。";
     }
 
+    /// <summary>通过共享任务入口断开控制器，成功后清除失效的 Runtime 查询结果。</summary>
     private Task ExecuteDisconnectController(object? parameter)
     {
         return _owner.RunAsync(
@@ -121,18 +127,21 @@ public sealed class SystemViewModel : ObservableObject
             completed: ClearRuntimeResultsAfterConnectionChange);
     }
 
+    /// <summary>页面可编辑时允许断开，包括资源释放失败后再次尝试回收句柄。</summary>
     private bool CanDisconnectController(object? parameter)
     {
         // 释放失败时仍允许再次断开，以回收 SDK 保留的句柄。
         return IsEditable;
     }
 
+    /// <summary>断开控制器并释放其系统资源，返回供统一结果与日志显示的说明。</summary>
     private string DisconnectController()
     {
         _session.Disconnect();
         return "控制器已断开，系统资源已释放。";
     }
 
+    /// <summary>通过主窗口执行并跟踪 Runtime 通道打开操作。</summary>
     private Task ExecuteOpenRuntimeChannel(object? parameter)
     {
         return _owner.RunAsync(
@@ -140,17 +149,20 @@ public sealed class SystemViewModel : ObservableObject
             OpenRuntimeChannel);
     }
 
+    /// <summary>仅在控制器已连接、通道未打开且页面可编辑时允许打开通道。</summary>
     private bool CanOpenRuntimeChannel(object? parameter)
     {
         return IsEditable && IsControllerConnected && !IsConnected;
     }
 
+    /// <summary>打开当前控制器与 Runtime 的通讯通道，并返回操作说明。</summary>
     private string OpenRuntimeChannel()
     {
         _session.OpenRuntimeChannel();
         return "和 Runtime(ProR) 的通讯通道已打开。";
     }
 
+    /// <summary>执行 Runtime 资源释放，成功后清除通道相关查询结果。</summary>
     private Task ExecuteReleaseSystemResources(object? parameter)
     {
         return _owner.RunAsync(
@@ -159,22 +171,26 @@ public sealed class SystemViewModel : ObservableObject
             completed: ClearRuntimeResultsAfterConnectionChange);
     }
 
+    /// <summary>仅在页面可编辑且 Runtime 通道已打开时允许释放其资源。</summary>
     private bool CanReleaseSystemResources(object? parameter)
     {
         return IsEditable && IsConnected;
     }
 
+    /// <summary>关闭 Runtime 通道并释放资源，同时保留控制器连接。</summary>
     private string ReleaseSystemResources()
     {
         _session.CloseRuntimeChannel();
         return "系统资源已释放，控制器连接保留。";
     }
 
+    /// <summary>连接或资源操作成功后清除旧结果，避免继续展示上一通道的数据。</summary>
     private void ClearRuntimeResultsAfterConnectionChange(string result)
     {
         ClearRuntimeResults();
     }
 
+    /// <summary>查询 SDK 库版本，并在任务完成后更新版本显示。</summary>
     private Task ExecuteGetLibraryVersion(object? parameter)
     {
         return _owner.RunAsync(
@@ -183,21 +199,25 @@ public sealed class SystemViewModel : ObservableObject
             completed: UpdateLibraryVersion);
     }
 
+    /// <summary>页面可编辑时即可查询本机库版本，无须先打开 Runtime 通道。</summary>
     private bool CanGetLibraryVersion(object? parameter)
     {
         return IsEditable;
     }
 
+    /// <summary>执行 SDK 库版本查询，返回原始 JSON 结果供统一日志与显示使用。</summary>
     private string ReadLibraryVersion()
     {
         return _session.Execute("System.GetSysVersion", "{}");
     }
 
+    /// <summary>将库版本原始结果转换为十进制及十六进制显示值。</summary>
     private void UpdateLibraryVersion(string result)
     {
         LibraryVersion = FormatVersion(result);
     }
 
+    /// <summary>通过共享任务入口查询 Runtime 版本，并更新当前页面结果。</summary>
     private Task ExecuteGetRuntimeVersion(object? parameter)
     {
         return _owner.RunAsync(
@@ -206,21 +226,25 @@ public sealed class SystemViewModel : ObservableObject
             completed: UpdateRuntimeVersion);
     }
 
+    /// <summary>仅在页面可编辑且 Runtime 通道已打开时允许查询运行时信息。</summary>
     private bool CanQueryRuntime(object? parameter)
     {
         return IsEditable && IsConnected;
     }
 
+    /// <summary>查询当前 Runtime 的版本，保留原始 JSON 返回值。</summary>
     private string ReadRuntimeVersion()
     {
         return _session.Execute("System.GetRuntimeVersion", "{}");
     }
 
+    /// <summary>将 Runtime 版本结果转换为与库版本一致的显示格式。</summary>
     private void UpdateRuntimeVersion(string result)
     {
         RuntimeVersion = FormatVersion(result);
     }
 
+    /// <summary>查询 Runtime 线程标识，并在任务完成后更新显示。</summary>
     private Task ExecuteGetThreadId(object? parameter)
     {
         return _owner.RunAsync(
@@ -229,11 +253,13 @@ public sealed class SystemViewModel : ObservableObject
             completed: UpdateThreadId);
     }
 
+    /// <summary>执行 Runtime 线程标识查询，返回 SDK 序列化后的原始结果。</summary>
     private string ReadThreadId()
     {
         return _session.Execute("System.GetThreadID", "{}");
     }
 
+    /// <summary>将本次查询返回的线程标识同步到系统页显示。</summary>
     private void UpdateThreadId(string result)
     {
         ThreadId = result;
@@ -246,12 +272,14 @@ public sealed class SystemViewModel : ObservableObject
         foreach (var name in new[] { nameof(IsEditable), nameof(IsConnected), nameof(IsControllerConnected), nameof(ControllerState), nameof(RuntimeChannelState), nameof(ResultTitle), nameof(ResultJson) }) OnPropertyChanged(name);
         foreach (var command in new[] { ConnectLocalCommand, ConnectRemoteCommand, DisconnectCommand, OpenRuntimeChannelCommand, ReleaseSystemResourcesCommand, GetLibraryVersionCommand, GetRuntimeVersionCommand, GetThreadIdCommand }) command.RaiseCanExecuteChanged();
     }
+    /// <summary>同时显示版本的十进制和十六进制原值，避免推测 SDK 未公开的版本位段。</summary>
     private static string FormatVersion(string json)
     {
         // SDK 未公开版本位段格式，同时展示原始十进制及十六进制值，避免猜测版本号。
         var value = System.Text.Json.JsonSerializer.Deserialize<uint>(json);
         return $"{value} (0x{value:X8})";
     }
+    /// <summary>将依赖 Runtime 通道的查询值恢复为占位符，库版本显示继续保留。</summary>
     private void ClearRuntimeResults()
     {
         RuntimeVersion = "--"; ThreadId = "--";

@@ -222,6 +222,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     #region 方法
 
+    /// <summary>通知当前配方及状态变化，并在本轮绑定结束后恢复实际生效的选择。</summary>
     private void NotifyRecipeSelection()
     {
         OnPropertyChanged(nameof(SelectedRecipe));
@@ -232,6 +233,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             new Action(() => OnPropertyChanged(nameof(SelectedRecipe))));
     }
 
+    /// <summary>从指定配置服务重新加载配方和当前选择，刷新期间避免触发配方切换保存。</summary>
     public void RefreshCurrentRecipeName(RecipeConfigService service)
     {
         _recipeConfigService = service;
@@ -253,8 +255,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(CanSwitchRecipe));
         NotifyRecipeSelection();
     }
+    /// <summary>查询当前用户是否拥有指定功能的访问权限。</summary>
     public bool CanAccess(string permission) => _userService.HasPermission(permission);
 
+    /// <summary>检查当前会话能否退出；有权编辑但尚未保存权限变更时转到权限页提示处理。</summary>
     public bool CanLeaveSession()
     {
         if (!PermissionManagement.HasAnyChanges || !CanAccess("PermissionManagement")) return true;
@@ -275,6 +279,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             configuration.Parameters.FirstOrDefault(p => p.Key == "TapeNumber")?.Value);
     }
 
+    /// <summary>更新主界面批次、晶圆和编带编号，将空值统一显示为占位符并记录变更。</summary>
     public void SetTraceabilityNumbers(string? batchNumber, string? waferNumber, string? tapeNumber)
     {
         BatchNumber = NormalizeTraceabilityNumber(batchNumber);
@@ -285,6 +290,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>由主窗口首次完成显示后调用；复用同一任务，防止重复建立 Runtime 连接。</summary>
     public Task InitializeMotionAsync() => _motionInitializationTask ??= InitializeMotionCoreAsync();
+    /// <summary>初始化运控会话并显示连接结果；关闭流程开始后停止更新启动状态。</summary>
     private async Task InitializeMotionCoreAsync()
     {
         if (_motionClosing) return;
@@ -301,12 +307,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(MotionStartupMessage));
         if (ready) _logService?.Operation("主界面运控初始化完成", "MotionStartup", new { Controller = _motionSession.ControllerName });
     }
+    /// <summary>标记主界面运控进入关闭阶段，并返回运控会话的异步关闭任务。</summary>
     public Task ShutdownMotionAsync()
     {
         _motionClosing = true;
         return _motionSession.ShutdownAsync();
     }
 
+    /// <summary>释放各页面模型、时钟和事件订阅，解除主界面对会话通知的监听。</summary>
     public void Dispose()
     {
         AxisControl.Dispose();
@@ -323,6 +331,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _userService.AccessChanged -= OnAccessChanged;
     }
 
+    /// <summary>配置路径保存后重新读取追溯编号和配方，并重载日志设置。</summary>
     private void OnPathsSaved()
     {
         if (_basicConfigService is not null) RefreshTraceabilityNumbers(_basicConfigService);
@@ -330,10 +339,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         LogManagement.ReloadSettings();
     }
 
+    /// <summary>将主窗口操作写入统一操作日志。</summary>
     public void LogWindowAction(string action)
     {
         _logService?.Operation(action, "MainWindow");
     }
+    /// <summary>确认会话允许退出后标记会话结束，并通知窗口进入重新登录流程。</summary>
     private void ExecuteRelogin(object? parameter)
     {
         if (!CanLeaveSession()) return;
@@ -342,11 +353,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ReloginRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>根据命令参数对应的功能权限决定特殊功能命令是否可执行。</summary>
     private bool CanExecuteSpecialAction(object? parameter)
     {
         return CanAccess(parameter?.ToString() ?? string.Empty);
     }
 
+    /// <summary>再次核对特殊功能权限，并记录获准触发的操作。</summary>
     private void ExecuteSpecialAction(object? parameter)
     {
         var action = parameter?.ToString() ?? "Unknown";
@@ -354,6 +367,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _logService?.Operation($"触发特殊功能：{action}", "MainWindow", new { Action = action });
     }
 
+    /// <summary>权限变化时刷新页面访问状态，当前用户失效时仅触发一次重新登录。</summary>
     private void OnAccessChanged(object? sender, EventArgs args)
     {
         RefreshAccess();
@@ -364,6 +378,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>按菜单配置和用户权限重建可见导航，尽量保留当前页面并同步各页面授权状态。</summary>
     public void RefreshAccess()
     {
         var selectedPage = SelectedSubMenuItem?.PageKey;
@@ -392,11 +407,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         PathManagement.RefreshAccess();
         LogManagement.RefreshAccess();
     }
+    /// <summary>规范追溯编号显示，移除首尾空白并为未填写编号返回占位符。</summary>
     private static string NormalizeTraceabilityNumber(string? value)
     {
         return string.IsNullOrWhiteSpace(value) ? "--" : value.Trim();
     }
 
+    /// <summary>更新时间显示，并每五次时钟回调刷新用户权限，记录刷新失败原因。</summary>
     private void OnClockTick(object? sender, EventArgs eventArgs)
     {
         OnPropertyChanged(nameof(CurrentTime));
@@ -418,6 +435,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>语言切换后刷新配方、运控状态及导航菜单的本地化显示。</summary>
     private void OnLanguageChanged(object? sender, EventArgs eventArgs)
     {
         OnPropertyChanged(nameof(RecipeStatusMessage));

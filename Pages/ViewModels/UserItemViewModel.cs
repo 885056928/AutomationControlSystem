@@ -27,6 +27,7 @@ public sealed class UserItemViewModel : ObservableObject
 
     #region 方法
 
+    /// <summary>通知界面按当前语言重新显示用户角色名称。</summary>
     public void RefreshLocalization()
     {
         OnPropertyChanged(nameof(RoleDisplayName));
