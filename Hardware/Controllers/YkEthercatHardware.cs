@@ -1,5 +1,5 @@
 using Hardware.Models;
-using YK_Ethercat;
+using YK_Ethercat.Controls.Core;
 using YK_Ethercat.Library;
 
 namespace Hardware.Controllers;

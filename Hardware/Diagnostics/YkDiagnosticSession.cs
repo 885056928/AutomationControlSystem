@@ -2,7 +2,12 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Text.Json;
-using YK_Ethercat;
+using YK_Ethercat.Controls.Axis;
+using YK_Ethercat.Controls.Core;
+using YK_Ethercat.Controls.IO;
+using YK_Ethercat.Controls.PDO;
+using YK_Ethercat.Controls.SDO;
+using YK_Ethercat.Controls.System;
 using YK_Ethercat.Library;
 
 namespace Hardware.Diagnostics;

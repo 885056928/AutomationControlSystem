@@ -3,9 +3,14 @@ using System.Net.Sockets;
 using System.Text;
 using System.Runtime.CompilerServices;
 using YK_Ethercat.Library;
+using YK_Ethercat.Controls.Axis;
+using YK_Ethercat.Controls.SDO;
+using YK_Ethercat.Controls.System;
+using YK_Ethercat.Controls.PDO;
+using YK_Ethercat.Controls.IO;
 
 [assembly: InternalsVisibleTo("Tests")]
-namespace YK_Ethercat;
+namespace YK_Ethercat.Controls.Core;
 
 /// <summary>一个客户端拥有一个 SDK 连接；不自动连接、复位或启动设备。使用后须释放。</summary>
 public sealed class YkClient : IDisposable
