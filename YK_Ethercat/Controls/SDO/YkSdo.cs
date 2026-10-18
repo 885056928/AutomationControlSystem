@@ -1,6 +1,7 @@
-using YKCat2;
+using YK_Ethercat.Controls.Core;
+using YK_Ethercat.Library;
 
-namespace YK_Ethercat;
+namespace YK_Ethercat.Controls.SDO;
 
 /// <summary>SDO 队列接口。提交成功不代表传输完成，须使用返回的队列索引查询状态。</summary>
 public sealed class YkSdo

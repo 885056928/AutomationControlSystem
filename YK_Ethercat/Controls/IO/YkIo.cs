@@ -1,6 +1,7 @@
-using YKCat2;
+using YK_Ethercat.Controls.Core;
+using YK_Ethercat.Library;
 
-namespace YK_Ethercat;
+namespace YK_Ethercat.Controls.IO;
 
 /// <summary>数字 IO 按字节地址及位偏移访问；不将配置 ID 或线标猜测为物理地址。</summary>
 public sealed class YkIo

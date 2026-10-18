@@ -3,7 +3,7 @@ using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using YK_Ethercat;
-using YKCat2;
+using YK_Ethercat.Library;
 
 namespace Hardware.Diagnostics;
 

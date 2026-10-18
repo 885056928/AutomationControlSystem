@@ -1,4 +1,4 @@
-using YKCat2;
+using YK_Ethercat.Library;
 
 namespace YK_Ethercat;
 

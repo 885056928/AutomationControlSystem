@@ -1,5 +1,5 @@
 using System.Globalization;
-using YKCat2;
+using YK_Ethercat.Library;
 
 namespace Hardware.Models;
 

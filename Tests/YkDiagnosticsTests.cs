@@ -1,4 +1,6 @@
 using Hardware.Diagnostics;
+using YK_Ethercat.Controls.Core;
+using YK_Ethercat.Library;
 
 namespace Tests;
 
@@ -49,11 +51,11 @@ public sealed class YkDiagnosticsTests
         var api = new LocalApi { FailLoad = true };
         using var session = new MotionSession(new YK_Ethercat.YkClient(api));
         session.AttachLocalController();
-        Assert.Throws<YK_Ethercat.YkException>(() => session.OpenRuntimeChannel());
+        Assert.Throws<YkException>(() => session.OpenRuntimeChannel());
         Assert.True(session.IsControllerConnected); Assert.False(session.IsConnected);
         api.FailLoad = false; session.OpenRuntimeChannel(); session.SeedMotion(7);
         api.FailUnload = true;
-        Assert.Throws<YK_Ethercat.YkException>(() => session.CloseRuntimeChannel());
+        Assert.Throws<YkException>(() => session.CloseRuntimeChannel());
         Assert.True(session.IsControllerConnected); Assert.True(session.IsConnected);
         api.FailUnload = false; session.CloseRuntimeChannel();
         Assert.True(session.IsControllerConnected); Assert.False(session.IsConnected);
@@ -97,21 +99,21 @@ public sealed class YkDiagnosticsTests
         Assert.Equal(new[] { 7u, 8u, 7u, 8u }, session.Stops);
     }
 
-    private sealed class LocalApi : YK_Ethercat.YkConnectionApi
+    private sealed class LocalApi : YkConnectionApi
     {
         public int Unloads;
         public bool FailLoad, FailUnload;
         public List<string> Calls { get; } = [];
-        public override YKCat2.YKE_RESULT_CODE Connect(byte[] address, uint port, out int handle)
+        public override YKE_RESULT_CODE Connect(byte[] address, uint port, out int handle)
         { Calls.Add("connect"); handle = 7; return 0; }
-        public override YKCat2.YKE_RESULT_CODE Load(int handle)
-        { Calls.Add($"load:{handle}"); return FailLoad ? (YKCat2.YKE_RESULT_CODE)(-1) : 0; }
-        public override YKCat2.YKE_RESULT_CODE Unload(int handle)
-        { Calls.Add($"unload:{handle}"); Unloads++; return FailUnload ? (YKCat2.YKE_RESULT_CODE)(-1) : 0; }
-        public override YKCat2.YKE_RESULT_CODE Close(int handle)
+        public override YKE_RESULT_CODE Load(int handle)
+        { Calls.Add($"load:{handle}"); return FailLoad ? (YKE_RESULT_CODE)(-1) : 0; }
+        public override YKE_RESULT_CODE Unload(int handle)
+        { Calls.Add($"unload:{handle}"); Unloads++; return FailUnload ? (YKE_RESULT_CODE)(-1) : 0; }
+        public override YKE_RESULT_CODE Close(int handle)
         { Calls.Add($"close:{handle}"); return 0; }
     }
-    private sealed class MotionSession(YK_Ethercat.YkClient client) : YkDiagnosticSession(client)
+    private sealed class MotionSession(YkClient client) : YkDiagnosticSession(client)
     {
         public bool FailStop, FailRead;
         public List<uint> Stops { get; } = [];

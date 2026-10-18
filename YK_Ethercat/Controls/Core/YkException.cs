@@ -1,6 +1,6 @@
-using YKCat2;
+using YK_Ethercat.Library;
 
-namespace YK_Ethercat;
+namespace YK_Ethercat.Controls.Core;
 
 /// <summary>保留厂商函数与原始错误码，避免将 SDK 拒绝误报为成功。</summary>
 public sealed class YkException(string operation, YKE_RESULT_CODE resultCode)

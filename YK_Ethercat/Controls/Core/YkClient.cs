@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Runtime.CompilerServices;
-using YKCat2;
+using YK_Ethercat.Library;
 
 [assembly: InternalsVisibleTo("Tests")]
 namespace YK_Ethercat;

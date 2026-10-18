@@ -1,6 +1,7 @@
-using YKCat2;
+using YK_Ethercat.Controls.Core;
+using YK_Ethercat.Library;
 
-namespace YK_Ethercat;
+namespace YK_Ethercat.Controls.PDO;
 
 /// <summary>PDO 读写长度统一为 ushort 元素数（16bit 单位），不是字节数；不自动改变 PDO 映射。</summary>
 public sealed class YkPdo

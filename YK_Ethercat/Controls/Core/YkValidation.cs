@@ -1,6 +1,6 @@
-using YKCat2;
+using YK_Ethercat.Library;
 
-namespace YK_Ethercat;
+namespace YK_Ethercat.Controls.Core;
 
 internal static class YkValidation
 {

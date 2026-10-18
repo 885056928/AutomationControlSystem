@@ -33,6 +33,14 @@
     </Content>
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Remove="D:\YouKong\ProCon\lib\x64\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Remove="D:\YouKong\ProCon\lib\include\NoSys.Net.dll" />
+  </ItemGroup>
+
   <Target Name="ValidateYouKongSdk" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="'$(YouKongNativeArchitecture)' != 'x86' and '$(YouKongNativeArchitecture)' != 'x64'" Text="YouKongNativeArchitecture 仅支持 x86 或 x64。" />
     <Error Condition="!Exists('$(YouKongSdkDirectory)\lib\include\NoSys.Net.dll')" Text="未找到优易控托管 SDK，请安装 ProCon 或通过 -p:YouKongSdkDirectory 指定目录。" />

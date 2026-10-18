@@ -1,6 +1,7 @@
-using YKCat2;
+using YK_Ethercat.Controls.Core;
+using YK_Ethercat.Library;
 
-namespace YK_Ethercat;
+namespace YK_Ethercat.Controls.Axis;
 
 /// <summary>轴参数与单轴命令；命令成功表示 SDK 接受，完成状态须通过回读确认。</summary>
 public sealed class YkAxis
