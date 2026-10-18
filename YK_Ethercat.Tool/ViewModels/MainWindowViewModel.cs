@@ -20,14 +20,34 @@ public sealed class MainWindowViewModel : ObservableObject
         _session = session ?? new(); Logs = new(_logs); _selectedGroup = Groups[0];
         Menus = [new("Connection", "系统", "SystemPage"), .. Groups]; _selectedMenu = Menus[0];
         SystemPage = new(this, _session);
-        ExecuteCommand = new(_ => PrepareExecutionAsync(), _ => IsEditable && IsConnected && SelectedCommand is not null, ReportError);
-        ConfirmCommand = new(_ => ConfirmAsync(), _ => IsConfirmationPending && !_closing && !IsBusy && IsConnected, ReportError);
-        StopAxisCommand = new(_ => StopAsync(), _ => !_closing && IsConnected, ReportError);
-        ExportLogsCommand = new(ExportAsync, path => path is string && _logs.Count > 0 && !_closing, ReportError);
-        CancelCommand = new(_ => { _pending = null; StatusMessage = "已取消，未下发指令。"; Notify(); }, _ => IsConfirmationPending && !_closing);
-        RestoreTemplateCommand = new(_ => ParameterJson = SelectedCommand?.ParameterTemplate ?? "{}", _ => IsEditable && SelectedCommand is not null);
-        ClearSearchCommand = new(_ => SearchText = "", _ => IsEditable && SearchText.Length > 0);
-        ClearLogsCommand = new(_ => { _logs.Clear(); OnPropertyChanged(nameof(LogText)); Notify(); }, _ => _logs.Count > 0 && !_closing);
+        ExecuteCommand = new AsyncRelayCommand(
+            ExecuteSelectedCommand,
+            CanExecuteSelectedCommand,
+            ReportError);
+        ConfirmCommand = new AsyncRelayCommand(
+            ConfirmExecution,
+            CanConfirmExecution,
+            ReportError);
+        StopAxisCommand = new AsyncRelayCommand(
+            ExecuteStopAxis,
+            CanStopAxis,
+            ReportError);
+        ExportLogsCommand = new AsyncRelayCommand(
+            ExportAsync,
+            CanExportLogsToPath,
+            ReportError);
+        CancelCommand = new RelayCommand(
+            ExecuteCancel,
+            CanCancel);
+        RestoreTemplateCommand = new RelayCommand(
+            ExecuteRestoreTemplate,
+            CanRestoreTemplate);
+        ClearSearchCommand = new RelayCommand(
+            ExecuteClearSearch,
+            CanClearSearch);
+        ClearLogsCommand = new RelayCommand(
+            ExecuteClearLogs,
+            CanClearLogs);
         FilterCommands();
         _clock.Tick += OnClockTick; _clock.Start();
     }
@@ -122,6 +142,82 @@ public sealed class MainWindowViewModel : ObservableObject
     #endregion
 
     #region 方法
+    private bool CanExecuteSelectedCommand(object? parameter)
+    {
+        return IsEditable && IsConnected && SelectedCommand is not null;
+    }
+
+    private bool CanConfirmExecution(object? parameter)
+    {
+        return IsConfirmationPending && !_closing && !IsBusy && IsConnected;
+    }
+
+    private bool CanStopAxis(object? parameter)
+    {
+        return !_closing && IsConnected;
+    }
+
+    private bool CanExportLogsToPath(object? parameter)
+    {
+        return parameter is string && _logs.Count > 0 && !_closing;
+    }
+
+    private void ExecuteCancel(object? parameter)
+    {
+        _pending = null;
+        StatusMessage = "已取消，未下发指令。";
+        Notify();
+    }
+
+    private bool CanCancel(object? parameter)
+    {
+        return IsConfirmationPending && !_closing;
+    }
+
+    private void ExecuteRestoreTemplate(object? parameter)
+    {
+        ParameterJson = SelectedCommand?.ParameterTemplate ?? "{}";
+    }
+
+    private bool CanRestoreTemplate(object? parameter)
+    {
+        return IsEditable && SelectedCommand is not null;
+    }
+
+    private void ExecuteClearSearch(object? parameter)
+    {
+        SearchText = "";
+    }
+
+    private bool CanClearSearch(object? parameter)
+    {
+        return IsEditable && SearchText.Length > 0;
+    }
+
+    private void ExecuteClearLogs(object? parameter)
+    {
+        _logs.Clear();
+        OnPropertyChanged(nameof(LogText));
+        Notify();
+    }
+
+    private bool CanClearLogs(object? parameter)
+    {
+        return _logs.Count > 0 && !_closing;
+    }
+
+    // 调用方的单表达式闭包只保留已捕获的请求参数，实际业务操作统一在此执行。
+    private string ExecuteDiagnosticCommand(YkDiagnosticCommand command, string json)
+    {
+        return _session.Execute(command.Key, json);
+    }
+
+    private string StopAxis(uint axis)
+    {
+        _session.StopAxis(axis);
+        return "停止指令已发送，请读取轴状态确认。";
+    }
+
     private void OnClockTick(object? sender, EventArgs args) => OnPropertyChanged(nameof(CurrentTime));
     private void FilterCommands()
     {
@@ -147,7 +243,7 @@ public sealed class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectedCommand));
         OnPropertyChanged(nameof(CommandCount)); ClearSearchCommand?.RaiseCanExecuteChanged();
     }
-    private Task PrepareExecutionAsync()
+    private Task ExecuteSelectedCommand(object? parameter)
     {
         var command = SelectedCommand!; var json = ParameterJson;
         command.ValidateParameters(json);
@@ -156,18 +252,25 @@ public sealed class MainWindowViewModel : ObservableObject
             _pending = (command, json); StatusMessage = "请核对下方指令及参数，确认后下发。"; Notify();
             return Task.CompletedTask;
         }
-        return RunAsync(command.Key + " " + json, () => _session.Execute(command.Key, json));
+        return RunAsync(
+            command.Key + " " + json,
+            () => ExecuteDiagnosticCommand(command, json));
     }
-    private Task ConfirmAsync()
+    private Task ConfirmExecution(object? parameter)
     {
         var request = _pending!.Value; _pending = null; Notify();
-        return RunAsync(request.Command.Key + " " + request.Json, () => _session.Execute(request.Command.Key, request.Json));
+        return RunAsync(
+            request.Command.Key + " " + request.Json,
+            () => ExecuteDiagnosticCommand(request.Command, request.Json));
     }
-    private Task StopAsync()
+    private Task ExecuteStopAxis(object? parameter)
     {
         if (!uint.TryParse(StopAxisIndex, NumberStyles.None, CultureInfo.InvariantCulture, out var axis) || axis >= YkEthercatHardware.AxisCapacity)
             throw new ArgumentException("停止轴号超出控制器范围。");
-        return RunAsync($"紧急停止轴 {axis}", () => { _session.StopAxis(axis); return "停止指令已发送，请读取轴状态确认。"; }, interrupt: true);
+        return RunAsync(
+            $"紧急停止轴 {axis}",
+            () => StopAxis(axis),
+            interrupt: true);
     }
     /// <summary>统一执行各页面操作并跟踪至真实返回，供忙碌门控、日志及关闭等待复用。</summary>
     internal Task RunAsync(string title, Func<string> operation, bool interrupt = false, Action<string>? completed = null)
