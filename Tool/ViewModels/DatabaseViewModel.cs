@@ -264,13 +264,18 @@ public sealed class DatabaseViewModel : ObservableObject
     /// <summary>执行数据库操作，显示可预期错误，并在结束时更新命令可用性。</summary>
     private void Run(Action action)
     {
-        try { action(); }
-        catch (Exception exception) when (exception is SqliteException or IOException or UnauthorizedAccessException
-            or FormatException or OverflowException or InvalidOperationException or ArgumentException)
+        try
+        {
+            action();
+        }
+        catch (Exception exception) when (exception is SqliteException or IOException or UnauthorizedAccessException or FormatException or OverflowException or InvalidOperationException or ArgumentException)
         {
             StatusMessage = "操作失败：" + exception.Message;
         }
-        finally { RefreshCommands(); }
+        finally
+        {
+            RefreshCommands();
+        }
     }
 
     /// <summary>选择已有 SQLite 文件，确认后立即尝试打开数据库。</summary>
@@ -330,9 +335,14 @@ public sealed class DatabaseViewModel : ObservableObject
         var values = new Dictionary<string, object?>();
         foreach (var field in Fields.Where(field => !field.IsGenerated && !field.UseDefault))
         {
-            try { values.Add(field.Name, field.ParseValue()); }
+            try
+            {
+                values.Add(field.Name, field.ParseValue());
+            }
             catch (Exception exception) when (exception is FormatException or OverflowException)
-            { throw new FormatException($"字段 {field.Name} 的值无效：{exception.Message}", exception); }
+            {
+                throw new FormatException($"字段 {field.Name} 的值无效：{exception.Message}", exception);
+            }
         }
         if (CanSetPassword)
         {
@@ -375,9 +385,15 @@ public sealed class DatabaseViewModel : ObservableObject
     private void ReloadAfterWrite(int offset, string successMessage)
     {
         // 数据已经提交，回读失败不能误报为未写入，避免用户重复新增记录。
-        try { LoadPage(offset);StatusMessage = successMessage; }
+        try
+        {
+            LoadPage(offset);
+            StatusMessage = successMessage;
+        }
         catch (Exception exception) when (exception is SqliteException or IOException or InvalidOperationException)
-        { StatusMessage = "数据已写入，但回读失败，请刷新：" + exception.Message; }
+        {
+            StatusMessage = "数据已写入，但回读失败，请刷新：" + exception.Message;
+        }
     }
     /// <summary>通知编辑、新增、删除确认和密码入口状态变化，并更新命令可用性。</summary>
     private void NotifyMode()

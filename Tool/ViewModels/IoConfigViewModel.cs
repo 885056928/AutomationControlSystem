@@ -103,7 +103,9 @@ public sealed class IoConfigViewModel : ObservableObject
                     LoadExisting();
                 }
                 catch (Exception exception) when (exception is ArgumentException or NotSupportedException)
-                { StatusMessage = "操作失败：" + exception.Message; }
+                {
+                    StatusMessage = "操作失败：" + exception.Message;
+                }
             }
         }
     }
@@ -247,9 +249,14 @@ public sealed class IoConfigViewModel : ObservableObject
     /// <summary>执行维护操作，将预期的文件或输入错误显示为状态消息。</summary>
     private void Run(Action action)
     {
-        try { action(); }
+        try
+        {
+            action();
+        }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-        { StatusMessage = "操作失败：" + exception.Message; }
+        {
+            StatusMessage = "操作失败：" + exception.Message;
+        }
     }
 
     /// <summary>清空筛选文本，触发列表视图和选中项更新。</summary>

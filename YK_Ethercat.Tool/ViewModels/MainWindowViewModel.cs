@@ -253,7 +253,10 @@ public sealed class MainWindowViewModel : ObservableObject
                 else if (current != index) VisibleCommands.Move(current, index);
             }
         }
-        finally { _filteringCommands = false; }
+        finally
+        {
+            _filteringCommands = false;
+        }
         if (!filtered.Contains(selected)) SelectedCommand = filtered.FirstOrDefault(command => command.IsReadOnly) ?? filtered.FirstOrDefault();
         OnPropertyChanged(nameof(SelectedCommand));
         OnPropertyChanged(nameof(CommandCount)); ClearSearchCommand?.RaiseCanExecuteChanged();
@@ -303,7 +306,17 @@ public sealed class MainWindowViewModel : ObservableObject
         return TrackAsync(task);
     }
     /// <summary>等待任务真实结束，并在成功或失败后移除跟踪记录，供关闭流程正确等待。</summary>
-    private async Task TrackAsync(Task task) { try { await task; } finally { _active.Remove(task); } }
+    private async Task TrackAsync(Task task)
+    {
+        try
+        {
+            await task;
+        }
+        finally
+        {
+            _active.Remove(task);
+        }
+    }
     /// <summary>统一维护调用期间的忙碌状态、请求与返回日志，并在 UI 上应用结果和完成回调。</summary>
     private async Task RunCoreAsync(string title, Func<string> operation, Action<string>? completed)
     {
@@ -312,12 +325,21 @@ public sealed class MainWindowViewModel : ObservableObject
         {
             // SDK 同步调用可能阻塞，只在此执行边界进入线程池；任务始终跟踪，退出不丢弃句柄。
             var result = await Task.Run(operation);
-            ResultTitle = title.Split(' ')[0]; ResultJson = result;
+            ResultTitle = title.Split(' ')[0];
+            ResultJson = result;
             completed?.Invoke(result);
-            StatusMessage = "调用成功；动作完成情况请以实际回读为准。"; AddLog("返回 " + result);
+            StatusMessage = "调用成功；动作完成情况请以实际回读为准。";
+            AddLog("返回 " + result);
         }
-        catch (Exception error) { ReportError(error); }
-        finally { _busy--; Notify(); }
+        catch (Exception error)
+        {
+            ReportError(error);
+        }
+        finally
+        {
+            _busy--;
+            Notify();
+        }
     }
     /// <summary>将操作异常显示为状态和完整失败详情，并记录到当前窗口日志。</summary>
     public void ReportError(Exception error)
@@ -367,12 +389,16 @@ public sealed class MainWindowViewModel : ObservableObject
         {
             await Task.WhenAll(_active.ToArray());
             await Task.Run(_session.Dispose);
-            _clock.Stop(); _clock.Tick -= OnClockTick;
+            _clock.Stop();
+            _clock.Tick -= OnClockTick;
         }
         catch
         {
             // 释放失败保留窗口和完整错误供处理，并允许用户再次关闭重试。
-            _closing = false; _shutdown = null; Notify(); throw;
+            _closing = false;
+            _shutdown = null;
+            Notify();
+            throw;
         }
     }
     #endregion

@@ -79,7 +79,11 @@ public sealed class BatchManagementViewModel : ObservableObject, IDisposable
             // 保存时重新读取配置，避免覆盖窗口打开后其他入口保存的参数或已有批次。
             var configuration = _configuration.Load();
             var batch = configuration.Parameters.Single(p => p.Key == "BatchNumber");
-            if (!string.IsNullOrWhiteSpace(batch.Value)) { ShowStatus("Batch_AlreadyExists"); return; }
+            if (!string.IsNullOrWhiteSpace(batch.Value))
+            {
+                ShowStatus("Batch_AlreadyExists");
+                return;
+            }
             batch.Value = NewBatchNumber.Trim();
             _configuration.Save(configuration);
             CurrentBatchNumber = batch.Value;

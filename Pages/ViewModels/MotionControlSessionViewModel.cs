@@ -97,7 +97,11 @@ public sealed class MotionControlSessionViewModel : ObservableObject
                 }
                 return result;
             }
-            catch (Exception error) { InitializationError = error.Message; throw; }
+            catch (Exception error)
+            {
+                InitializationError = error.Message;
+                throw;
+            }
         }, false);
     }
     /// <summary>普通操作先标记忙碌，再启动并登记任务以供关闭流程等待。</summary>
@@ -112,8 +116,14 @@ public sealed class MotionControlSessionViewModel : ObservableObject
     /// <summary>等待操作结束，并确保成功或失败后均从会话跟踪集合移除任务。</summary>
     private async Task TrackAsync(Task task)
     {
-        try { await task; }
-        finally { _tasks.Remove(task); }
+        try
+        {
+            await task;
+        }
+        finally
+        {
+            _tasks.Remove(task);
+        }
     }
     /// <summary>使用会话取消标记执行操作，统一反馈结果、处理异常并恢复普通操作的空闲状态。</summary>
     private async Task ExecuteCoreAsync(Func<CancellationToken, Task<MotionOperationResult>> operation, bool interrupt)
@@ -123,13 +133,28 @@ public sealed class MotionControlSessionViewModel : ObservableObject
             var previousStatus = _statusVersion;
             var result = await operation(_lifetime.Token);
             // 输入校验提供具体原因时保留该反馈，避免通用拒绝消息覆盖它。
-            if (!result.Success) { if (_statusVersion == previousStatus) SetStatus("Motion_Rejected"); return; }
+            if (!result.Success)
+            {
+                if (_statusVersion == previousStatus) SetStatus("Motion_Rejected");
+                return;
+            }
             // 管理器在操作后回读状态，成功反馈只对应已确认的快照。
             if (_statusVersion == previousStatus) SetStatus("Motion_Done");
         }
-        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { SetStatus("Motion_Cancelled"); }
-        catch (Exception exception) { IsStateConfirmed = false; ReportError(exception); }
-        finally { if (!interrupt) _busy = false; Notify(); }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+        {
+            SetStatus("Motion_Cancelled");
+        }
+        catch (Exception exception)
+        {
+            IsStateConfirmed = false;
+            ReportError(exception);
+        }
+        finally
+        {
+            if (!interrupt) _busy = false;
+            Notify();
+        }
     }
     /// <summary>在指定权限和普通操作限制下刷新控制器运行状态。</summary>
     public Task RefreshAsync(string permission) => ExecuteAsync(permission, RefreshRuntimeDataAsync);

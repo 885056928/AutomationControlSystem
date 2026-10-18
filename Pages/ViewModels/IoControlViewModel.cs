@@ -255,17 +255,22 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
             if (!File.Exists(_configuration.OutputConfigPath)) throw new IOException($"IO 配置文件不存在：{_configuration.OutputConfigPath}");
             var inputs = _configuration.LoadInputs();
             var outputs = _configuration.LoadOutputs();
-            ValidateConfiguration(inputs); ValidateConfiguration(outputs);
-            _inputConfiguration = inputs; _outputConfiguration = outputs;
+            ValidateConfiguration(inputs);
+            ValidateConfiguration(outputs);
+            _inputConfiguration = inputs;
+            _outputConfiguration = outputs;
             ConfigurationMessage = string.Empty;
-            RebuildGroups(); ReloadIo();
+            RebuildGroups();
+            ReloadIo();
             return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            _inputConfiguration = []; _outputConfiguration = [];
+            _inputConfiguration = [];
+            _outputConfiguration = [];
             ConfigurationMessage = "IO 配置加载失败：" + exception.Message;
-            RebuildGroups(); ReloadIo();
+            RebuildGroups();
+            ReloadIo();
             return false;
         }
     }

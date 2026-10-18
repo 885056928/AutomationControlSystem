@@ -251,7 +251,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             _recipeStatusKey = "Right_RecipeLoadFailed";
         }
-        finally { _refreshingRecipes = false; }
+        finally
+        {
+            _refreshingRecipes = false;
+        }
         OnPropertyChanged(nameof(CanSwitchRecipe));
         NotifyRecipeSelection();
     }

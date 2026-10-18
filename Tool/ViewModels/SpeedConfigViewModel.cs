@@ -161,9 +161,14 @@ public sealed class SpeedConfigViewModel : ObservableObject
     /// <summary>执行速度配置操作，将预期的文件或参数错误显示为状态消息。</summary>
     private void Attempt(Action action)
     {
-        try { action(); }
+        try
+        {
+            action();
+        }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-        { StatusMessage = "操作失败：" + error.Message; }
+        {
+            StatusMessage = "操作失败：" + error.Message;
+        }
     }
 
     /// <summary>选择已有轴清单文件，确认后立即加载轴及对应速度参数。</summary>

@@ -504,7 +504,10 @@ public sealed class AxisControlViewModel : ObservableObject, IDisposable
             ConfiguredAxes.Clear();
             foreach (var axis in _allConfiguredAxes.Where(MatchesFilter)) ConfiguredAxes.Add(axis);
         }
-        finally { _updatingRows = false; }
+        finally
+        {
+            _updatingRows = false;
+        }
         // 筛选隐藏当前轴后清空选择，不能自动把现有位置输入指向另一根轴。
         SelectedConfiguredAxis = ConfiguredAxes.FirstOrDefault(axis => axis.AxisName == name);
         OnPropertyChanged(nameof(SelectedConfiguredAxis));
@@ -539,7 +542,9 @@ public sealed class AxisControlViewModel : ObservableObject, IDisposable
             AddSpeed("Home", "Home.Jerk", "Motion_HomeJerk", speed.Home.Jerk);
             AddSpeed("Home", "Home.Offset", "Motion_HomeOffset", speed.Home.Offset);
             AddSpeed("Home", "Home.ClearPositionAfterHome", "Motion_HomeClearPosition", speed.Home.ClearPositionAfterHome);
-            AddMotionSpeed("Relative", speed.Relative); AddMotionSpeed("Absolute", speed.Absolute); AddMotionSpeed("Velocity", speed.Velocity);
+            AddMotionSpeed("Relative", speed.Relative);
+            AddMotionSpeed("Absolute", speed.Absolute);
+            AddMotionSpeed("Velocity", speed.Velocity);
             AddSpeed("Jog", "JogVelocity", "Motion_SpeedJog", speed.JogVelocity);
             if (!exists)
             {

@@ -97,7 +97,10 @@ public sealed class PathManagementViewModel : ObservableObject, IDisposable
         {
             if (logChanged && previousLogOptions is not null)
             {
-                try { _logs!.ApplyOptions(previousLogOptions); }
+                try
+                {
+                    _logs!.ApplyOptions(previousLogOptions);
+                }
                 catch (Exception rollbackError) when (rollbackError is IOException or UnauthorizedAccessException)
                 {
                     _statusKey = "Path_LogRestoreFailed";

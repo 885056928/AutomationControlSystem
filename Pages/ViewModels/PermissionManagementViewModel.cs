@@ -140,7 +140,10 @@ public sealed class PermissionManagementViewModel : ObservableObject, IDisposabl
             foreach (var item in draft.Items) Permissions.Add(item);
             _statusKey = string.Empty;
         }
-        catch (UserServiceException exception) { _statusKey = exception.ResourceKey; }
+        catch (UserServiceException exception)
+        {
+            _statusKey = exception.ResourceKey;
+        }
         catch (Exception exception)
         {
             _log?.Alarm("加载角色权限失败", "PermissionManagement", exception: exception);
@@ -180,13 +183,20 @@ public sealed class PermissionManagementViewModel : ObservableObject, IDisposabl
             LoadDraft();
             _statusKey = "Permission_Saved";
         }
-        catch (UserServiceException exception) { _statusKey = exception.ResourceKey; }
+        catch (UserServiceException exception)
+        {
+            _statusKey = exception.ResourceKey;
+        }
         catch (Exception exception)
         {
             _log?.Alarm("保存角色权限失败", "PermissionManagement", exception: exception);
             _statusKey = "Permission_SaveFailed";
         }
-        finally { IsConfirming = false; NotifyChanges(); }
+        finally
+        {
+            IsConfirming = false;
+            NotifyChanges();
+        }
     }
 
     /// <summary>移除所选角色草稿并重新读取已保存权限，退出保存确认状态。</summary>

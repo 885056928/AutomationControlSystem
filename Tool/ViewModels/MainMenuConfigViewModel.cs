@@ -172,10 +172,18 @@ public sealed class MainMenuConfigViewModel : ObservableObject
     /// <summary>执行菜单维护操作，显示文件或配置错误，并在结束时更新命令可用性。</summary>
     private void Run(Action action)
     {
-        try { action(); }
+        try
+        {
+            action();
+        }
         catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or FormatException or NotSupportedException)
-        { StatusMessage = "操作失败：" + exception.Message; }
-        finally { RefreshCommands(); }
+        {
+            StatusMessage = "操作失败：" + exception.Message;
+        }
+        finally
+        {
+            RefreshCommands();
+        }
     }
 
     /// <summary>选择程序或配置文件，将程序路径映射到对应菜单配置后加载。</summary>
