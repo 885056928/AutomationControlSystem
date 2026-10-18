@@ -31,6 +31,7 @@ public sealed class YkDiagnosticToolViewTests
                     var menu = Assert.IsType<ListBox>(window.FindName("NavigationMenu"));
                     Assert.Equal(6, menu.Items.Count);
                     var container = Assert.IsType<ContentControl>(window.FindName("PageContainer"));
+                    Assert.Same(vm.SelectedMenu, container.Content);
                     var logPanel = Assert.IsAssignableFrom<FrameworkElement>(window.FindName("LogPanel"));
                     Assert.Same(vm, logPanel.DataContext);
                     Assert.True(logPanel.ActualWidth >= 240);
@@ -47,6 +48,7 @@ public sealed class YkDiagnosticToolViewTests
                         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                         var commandPage = Assert.Single(VisualChildren(container).OfType<DiagnosticCommandView>());
                         Assert.Same(vm, commandPage.DataContext);
+                        Assert.Same(vm.SelectedMenu, container.Content);
                         Assert.Same(logPanel, window.FindName("LogPanel"));
                         Assert.Single(VisualChildren(window).OfType<TextBox>(), text => text.GetBindingExpression(TextBox.TextProperty)?.ParentBinding.Path?.Path == "LogText");
                         Assert.All(vm.VisibleCommands, command => Assert.Equal(group.Id, command.Group));
@@ -104,6 +106,15 @@ public sealed class YkDiagnosticToolViewTests
                         Assert.Contains(VisualChildren(selector).OfType<TextBlock>(), text => text.Text == vm.SelectedCommand!.Key);
                     }
                     Capture(window, $"yk-tool-preview-{width}.png");
+                    if (!pending)
+                    {
+                        container.SetCurrentValue(ContentControl.ContentProperty, null);
+                        await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                        Assert.Empty(VisualChildren(container).OfType<DiagnosticCommandView>());
+                        Assert.Empty(VisualChildren(container).OfType<DiagnosticSystemView>());
+                        Assert.Same(logPanel, window.FindName("LogPanel"));
+                        Capture(window, "yk-tool-container-empty.png");
+                    }
                 }
                 catch (Exception error) { failure = error; }
                 finally { window.Close(); }

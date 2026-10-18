@@ -10,7 +10,7 @@ using Hardware.Diagnostics;
 
 namespace YK_Ethercat.Tool.ViewModels;
 
-public sealed record DiagnosticGroup(string Id, string Title);
+public sealed record DiagnosticGroup(string Id, string Title, string PageTemplateKey = "CommandPage");
 
 /// <summary>主窗口专属视图模型：管理菜单、控制器会话与统一日志，固定请求并在退出时等待真实调用结束。</summary>
 public sealed class MainWindowViewModel : ObservableObject
@@ -39,10 +39,12 @@ public sealed class MainWindowViewModel : ObservableObject
         set
         {
             if (!IsEditable || !Menus.Contains(value) || !SetProperty(ref _selectedMenu, value)) return;
-            // 系统页与测试页共用会话；仅指令菜单改变分类，返回同一分类保留请求草稿。
-            if (value.Id != "Connection") SelectedGroup = Groups.Single(group => group.Id == value.Id);
+            // 仅指令分类菜单改变筛选，其他页面通过各自模板进入同一容器。
+            if (Groups.FirstOrDefault(group => group.Id == value.Id) is { } group) SelectedGroup = group;
+            OnPropertyChanged(nameof(CurrentPage));
         }
     }
+    public DiagnosticGroup CurrentPage => SelectedMenu;
     public IReadOnlyList<YkDiagnosticCommand> Commands => _session.Commands;
     public ObservableCollection<YkDiagnosticCommand> VisibleCommands { get; } = [];
     public ReadOnlyObservableCollection<string> Logs { get; }
@@ -121,7 +123,7 @@ public sealed class MainWindowViewModel : ObservableObject
     public MainWindowViewModel(YkDiagnosticSession? session = null)
     {
         _session = session ?? new(); Logs = new(_logs); _selectedGroup = Groups[0];
-        Menus = [new("Connection", "系统"), .. Groups]; _selectedMenu = Menus[0];
+        Menus = [new("Connection", "系统", "SystemPage"), .. Groups]; _selectedMenu = Menus[0];
         ConnectLocalCommand = new(_ => RunAsync("连接本机控制器", () => { _session.AttachLocalController(); return "已选择本机控制器，请打开 Runtime 通讯通道。"; }, completed: _ => ClearRuntimeResults()), _ => IsEditable && !IsControllerConnected, ReportError);
         ConnectRemoteCommand = new(_ => ConnectRemoteAsync(), _ => IsEditable && !IsControllerConnected, ReportError);
         // 释放失败时仍允许再次断开，以回收 SDK 保留的句柄。
