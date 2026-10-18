@@ -9,6 +9,11 @@
     <Description>优易控控制器指令测试工具</Description>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Update="Views\MainWindow.cs">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Hardware\Hardware.csproj" />
     <ProjectReference Include="..\Common\Common.csproj" />
     <ProjectReference Include="..\WpfControlLibrary\WpfControlLibrary.csproj" />

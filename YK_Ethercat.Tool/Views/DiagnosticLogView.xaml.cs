@@ -12,7 +12,7 @@ public partial class DiagnosticLogView : UserControl
 
     private async void OnExportLogsClick(object sender, RoutedEventArgs args)
     {
-        if (DataContext is not DiagnosticViewModel viewModel || !viewModel.CanExportLogs) return;
+        if (DataContext is not MainWindowViewModel viewModel || !viewModel.CanExportLogs) return;
         try
         {
             var dialog = new SaveFileDialog { Title = "导出当前窗口日志", Filter = "文本日志 (*.txt)|*.txt", FileName = $"YK_Ethercat_{DateTime.Now:yyyyMMdd_HHmmss}.txt" };

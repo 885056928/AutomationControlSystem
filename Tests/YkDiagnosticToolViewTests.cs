@@ -20,8 +20,8 @@ public sealed class YkDiagnosticToolViewTests
         await StaTestRunner.RunAsync(() =>
         {
             var session = new YkDiagnosticToolTests.FakeSession();
-            var vm = new DiagnosticViewModel(session);
-            var window = new DiagnosticWindow(vm) { Width = width, Height = height };
+            var vm = new MainWindowViewModel(session);
+            var window = new MainWindow(vm) { Width = width, Height = height };
             Exception? failure = null;
             window.ContentRendered += async (_, _) =>
             {
@@ -118,8 +118,8 @@ public sealed class YkDiagnosticToolViewTests
     {
         await StaTestRunner.RunAsync(() =>
         {
-            var session = new YkDiagnosticToolTests.FakeSession(); var vm = new DiagnosticViewModel(session);
-            var window = new DiagnosticWindow(vm) { Width = 980, Height = 720 };
+            var session = new YkDiagnosticToolTests.FakeSession(); var vm = new MainWindowViewModel(session);
+            var window = new MainWindow(vm) { Width = 980, Height = 720 };
             Exception? failure = null;
             window.ContentRendered += async (_, _) =>
             {
@@ -163,8 +163,8 @@ public sealed class YkDiagnosticToolViewTests
     {
         await StaTestRunner.RunAsync(() =>
         {
-            var vm = new DiagnosticViewModel(new YkDiagnosticToolTests.FakeSession());
-            var window = new DiagnosticWindow(vm);
+            var vm = new MainWindowViewModel(new YkDiagnosticToolTests.FakeSession());
+            var window = new MainWindow(vm);
             Exception? failure = null;
             window.ContentRendered += async (_, _) =>
             {

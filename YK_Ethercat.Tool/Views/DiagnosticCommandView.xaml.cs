@@ -8,7 +8,7 @@ namespace YK_Ethercat.Tool.Views;
 
 public partial class DiagnosticCommandView : UserControl
 {
-    private DiagnosticViewModel? _observed;
+    private MainWindowViewModel? _observed;
     public DiagnosticCommandView()
     {
         InitializeComponent();
@@ -19,7 +19,7 @@ public partial class DiagnosticCommandView : UserControl
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs args) { if (IsLoaded) { Attach(); FocusCancellation(); } }
     private void Attach()
     {
-        Detach(); _observed = DataContext as DiagnosticViewModel;
+        Detach(); _observed = DataContext as MainWindowViewModel;
         if (_observed is not null) _observed.PropertyChanged += OnViewModelChanged;
     }
     private void Detach()
@@ -29,15 +29,15 @@ public partial class DiagnosticCommandView : UserControl
     }
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs args)
     {
-        if (args.PropertyName == nameof(DiagnosticViewModel.IsConfirmationPending)) FocusCancellation();
+        if (args.PropertyName == nameof(MainWindowViewModel.IsConfirmationPending)) FocusCancellation();
     }
     private void FocusCancellation()
     {
-        if (DataContext is not DiagnosticViewModel { IsConfirmationPending: true }) return;
+        if (DataContext is not MainWindowViewModel { IsConfirmationPending: true }) return;
         // 页面可能在排队回调执行前卸载或取消，不能让旧页面抢回键盘焦点。
         Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
         {
-            if (IsLoaded && DataContext is DiagnosticViewModel { IsConfirmationPending: true }) CancelExecutionButton.Focus();
+            if (IsLoaded && DataContext is MainWindowViewModel { IsConfirmationPending: true }) CancelExecutionButton.Focus();
         }));
     }
     private void OnEditorLayoutSizeChanged(object sender, SizeChangedEventArgs args)

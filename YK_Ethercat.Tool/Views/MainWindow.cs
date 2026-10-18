@@ -4,11 +4,11 @@ using YK_Ethercat.Tool.ViewModels;
 
 namespace YK_Ethercat.Tool.Views;
 
-public partial class DiagnosticWindow : Window
+public partial class MainWindow : Window
 {
     private bool _closing, _closed;
-    public DiagnosticWindow() : this(new DiagnosticViewModel()) { }
-    public DiagnosticWindow(DiagnosticViewModel viewModel)
+    public MainWindow() : this(new MainWindowViewModel()) { }
+    public MainWindow(MainWindowViewModel viewModel)
     {
         InitializeComponent(); DataContext = viewModel;
         Closing += OnClosingRequested;
@@ -17,7 +17,7 @@ public partial class DiagnosticWindow : Window
     {
         if (_closed) return;
         args.Cancel = true;
-        if (_closing || DataContext is not DiagnosticViewModel viewModel) return;
+        if (_closing || DataContext is not MainWindowViewModel viewModel) return;
         _closing = true;
         try { await viewModel.ShutdownAsync(); _closed = true; Close(); }
         catch (Exception error) { viewModel.ReportError(error); _closing = false; }

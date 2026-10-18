@@ -14,6 +14,8 @@ dotnet run --project YK_Ethercat.Tool/YK_Ethercat.Tool.csproj
 
 ## 使用
 
+主页面为 `Views/MainWindow.xaml`，后台文件为 `Views/MainWindow.cs`，由 `MainWindowViewModel` 管理菜单、连接、日志和退出生命周期，启动入口已指向该主窗口。
+
 主窗口采用左侧菜单、中间 ContentControl 页面容器、右侧统一日志栏：左侧宽 180px，提供“系统、轴指令、IO 指令、系统指令、PDO 指令、SDO 指令”。首次显示系统页；所有页面共享同一个连接、结果及日志，切换菜单不创建额外会话或下发指令。页面标题、连接状态和停止轴操作所在的整行顶栏已移除，页面容器和统一日志区向上扩展；底栏依次显示版本、连接状态、操作反馈和时间。
 
 1. 在“系统”首页点击“连接本机控制器”，或填写 IPv4、端口（默认 50001）后点击“连接远程控制器”，再点击“打开通讯通道”（YKM_SysLoadLib）打开与 Runtime(ProR) 的通道。本机连接阶段仅选择共享内存句柄 0，不验证 Runtime 是否可用；打开通道后才能执行设备指令。

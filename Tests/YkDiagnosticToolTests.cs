@@ -8,7 +8,7 @@ public sealed class YkDiagnosticToolTests
     [Fact]
     public async Task SystemHome_SeparatesConnectionAndChannelAndDisplaysActualQueries()
     {
-        var session = new FakeSession(); var vm = new DiagnosticViewModel(session);
+        var session = new FakeSession(); var vm = new MainWindowViewModel(session);
         Assert.Equal("系统", vm.Menus[0].Title);
         Assert.True(vm.GetLibraryVersionCommand.CanExecute(null));
         Assert.False(vm.OpenRuntimeChannelCommand.CanExecute(null));
@@ -41,7 +41,7 @@ public sealed class YkDiagnosticToolTests
     [Fact]
     public async Task FailedShutdown_CanBeRetriedAfterStoppingProblemIsResolved()
     {
-        var session = new FakeSession { FailDispose = true }; var vm = new DiagnosticViewModel(session);
+        var session = new FakeSession { FailDispose = true }; var vm = new MainWindowViewModel(session);
         await vm.ConnectLocalCommand.ExecuteAsync(null);
         await vm.OpenRuntimeChannelCommand.ExecuteAsync(null);
         await Assert.ThrowsAsync<InvalidOperationException>(() => vm.ShutdownAsync());
@@ -53,7 +53,7 @@ public sealed class YkDiagnosticToolTests
     [Fact]
     public async Task ReadAndWrite_RequireConnectionAndWriteUsesCapturedConfirmation()
     {
-        var session = new FakeSession(); var vm = new DiagnosticViewModel(session);
+        var session = new FakeSession(); var vm = new MainWindowViewModel(session);
         Assert.False(vm.IsConnected); Assert.False(vm.ExecuteCommand.CanExecute(null));
         await vm.ConnectLocalCommand.ExecuteAsync(null);
         await vm.OpenRuntimeChannelCommand.ExecuteAsync(null);
@@ -76,7 +76,7 @@ public sealed class YkDiagnosticToolTests
     [Fact]
     public async Task FailureAndInvalidParameters_AreVisibleAndSearchIsGlobal()
     {
-        var session = new FakeSession { FailConnect = true }; var vm = new DiagnosticViewModel(session);
+        var session = new FakeSession { FailConnect = true }; var vm = new MainWindowViewModel(session);
         await vm.ConnectLocalCommand.ExecuteAsync(null);
         await vm.OpenRuntimeChannelCommand.ExecuteAsync(null); Assert.False(vm.IsConnected);
         Assert.Contains("Runtime unavailable", vm.StatusMessage);
@@ -94,7 +94,7 @@ public sealed class YkDiagnosticToolTests
     [Fact]
     public async Task Shutdown_WaitsForActiveSdkCallBeforeDisposal()
     {
-        var session = new FakeSession { BlockExecution = true }; var vm = new DiagnosticViewModel(session);
+        var session = new FakeSession { BlockExecution = true }; var vm = new MainWindowViewModel(session);
         await vm.ConnectLocalCommand.ExecuteAsync(null);
         await vm.OpenRuntimeChannelCommand.ExecuteAsync(null);
         vm.SelectedCommand = vm.Commands.Single(command => command.Key == "System.GetRuntimeVersion");
@@ -111,7 +111,7 @@ public sealed class YkDiagnosticToolTests
     [Fact]
     public async Task Logs_ExportOnlyCurrentSnapshotAndCancelNeverExecutes()
     {
-        var session = new FakeSession(); var vm = new DiagnosticViewModel(session);
+        var session = new FakeSession(); var vm = new MainWindowViewModel(session);
         var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "yk-tool-log-" + Guid.NewGuid().ToString("N") + ".txt");
         try
         {

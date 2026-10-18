@@ -12,8 +12,8 @@ namespace YK_Ethercat.Tool.ViewModels;
 
 public sealed record DiagnosticGroup(string Id, string Title);
 
-/// <summary>指令测试台：固定本次请求、串行普通操作，保留 SDK 返回与失败信息，退出等待真实调用结束。</summary>
-public sealed class DiagnosticViewModel : ObservableObject
+/// <summary>主窗口专属视图模型：管理菜单、控制器会话与统一日志，固定请求并在退出时等待真实调用结束。</summary>
+public sealed class MainWindowViewModel : ObservableObject
 {
     #region 属性
     private readonly YkDiagnosticSession _session;
@@ -118,7 +118,7 @@ public sealed class DiagnosticViewModel : ObservableObject
     #endregion
 
     #region 方法
-    public DiagnosticViewModel(YkDiagnosticSession? session = null)
+    public MainWindowViewModel(YkDiagnosticSession? session = null)
     {
         _session = session ?? new(); Logs = new(_logs); _selectedGroup = Groups[0];
         Menus = [new("Connection", "系统"), .. Groups]; _selectedMenu = Menus[0];
