@@ -36,7 +36,8 @@ public sealed class YkDiagnosticToolViewTests
                     Assert.Same(vm, logPanel.DataContext);
                     Assert.True(logPanel.ActualWidth >= 240);
                     Assert.True(logPanel.TransformToAncestor(window).Transform(new Point()).X > container.TransformToAncestor(window).Transform(new Point()).X + container.ActualWidth);
-                    var systemPage = Assert.Single(VisualChildren(container).OfType<DiagnosticSystemView>());
+                    var systemPage = Assert.Single(VisualChildren(container).OfType<SystemView>());
+                    Assert.Same(vm.SystemPage, Assert.IsType<SystemViewModel>(systemPage.DataContext));
                     Assert.Equal("系统", vm.SelectedMenu.Title);
                     Assert.True(((Button)systemPage.FindName("LibraryVersionButton")).IsEnabled);
                     Assert.False(((Button)systemPage.FindName("OpenChannelButton")).IsEnabled);
@@ -66,7 +67,7 @@ public sealed class YkDiagnosticToolViewTests
                         Assert.Equal("{\"axisIndex\":7}", vm.ParameterJson);
                         menu.SelectedItem = vm.Menus[0];
                         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                        Assert.Single(VisualChildren(container).OfType<DiagnosticSystemView>());
+                        Assert.Single(VisualChildren(container).OfType<SystemView>());
                         menu.SelectedItem = vm.Menus.Single(item => item.Id == "Axis");
                         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                         page = Assert.Single(VisualChildren(container).OfType<DiagnosticCommandView>());
@@ -79,8 +80,8 @@ public sealed class YkDiagnosticToolViewTests
                     }
                     if (pending)
                     {
-                        await vm.ConnectLocalCommand.ExecuteAsync(null);
-                        await vm.OpenRuntimeChannelCommand.ExecuteAsync(null);
+                        await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+                        await vm.SystemPage.OpenRuntimeChannelCommand.ExecuteAsync(null);
                         vm.SelectedCommand = vm.Commands.Single(command => command.Key == "Axis.PowerOn");
                         await vm.ExecuteCommand.ExecuteAsync(null);
                         Assert.True(vm.IsConfirmationPending); Assert.Equal(0, session.Executions);
@@ -111,7 +112,7 @@ public sealed class YkDiagnosticToolViewTests
                         container.SetCurrentValue(ContentControl.ContentProperty, null);
                         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                         Assert.Empty(VisualChildren(container).OfType<DiagnosticCommandView>());
-                        Assert.Empty(VisualChildren(container).OfType<DiagnosticSystemView>());
+                        Assert.Empty(VisualChildren(container).OfType<SystemView>());
                         Assert.Same(logPanel, window.FindName("LogPanel"));
                         Capture(window, "yk-tool-container-empty.png");
                     }
@@ -136,7 +137,8 @@ public sealed class YkDiagnosticToolViewTests
             {
                 try
                 {
-                    var page = Assert.Single(VisualChildren(window).OfType<DiagnosticSystemView>());
+                    var page = Assert.Single(VisualChildren(window).OfType<SystemView>());
+                    Assert.Same(vm.SystemPage, Assert.IsType<SystemViewModel>(page.DataContext));
                     await ((Common.Mvvm.AsyncRelayCommand)((Button)page.FindName("LibraryVersionButton")).Command).ExecuteAsync(null);
                     await ((Common.Mvvm.AsyncRelayCommand)((Button)page.FindName("ConnectLocalButton")).Command).ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
@@ -152,6 +154,14 @@ public sealed class YkDiagnosticToolViewTests
                     Assert.Equal("42", ((TextBox)page.FindName("SystemResultViewer")).Text);
                     Assert.False(((Button)page.FindName("ConnectLocalButton")).IsEnabled);
                     Capture(window, "yk-tool-system-results.png");
+                    var systemModel = vm.SystemPage;
+                    vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "Axis");
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    vm.SelectedMenu = vm.Menus[0];
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    page = Assert.Single(VisualChildren(window).OfType<SystemView>());
+                    Assert.Same(systemModel, page.DataContext);
+                    Assert.Equal("42", ((TextBox)page.FindName("ThreadIdValue")).Text);
                     await ((Common.Mvvm.AsyncRelayCommand)((Button)page.FindName("ReleaseResourcesButton")).Command).ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     Assert.Equal("--", ((TextBox)page.FindName("ThreadIdValue")).Text);

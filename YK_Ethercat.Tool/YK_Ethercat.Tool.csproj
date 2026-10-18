@@ -12,6 +12,9 @@
     <Compile Update="Views\MainWindow.cs">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </Compile>
+    <Compile Update="Views\SystemView.cs">
+      <DependentUpon>SystemView.xaml</DependentUpon>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Hardware\Hardware.csproj" />

@@ -14,7 +14,7 @@ dotnet run --project YK_Ethercat.Tool/YK_Ethercat.Tool.csproj
 
 ## 使用
 
-主页面为 `Views/MainWindow.xaml`，后台文件为 `Views/MainWindow.cs`，由 `MainWindowViewModel` 管理菜单、连接、日志和退出生命周期，启动入口已指向该主窗口。
+主页面为 `Views/MainWindow.xaml`，后台文件为 `Views/MainWindow.cs`，由 `MainWindowViewModel` 管理菜单、共享会话、日志和退出生命周期。系统页面为 `Views/SystemView.xaml`、`Views/SystemView.cs`，绑定专属 `SystemViewModel`（MainWindowViewModel.SystemPage），管理连接/断开、通道打开/释放、版本与线程 ID 查询、地址与端口。系统页操作复用主窗口的任务跟踪和日志入口；切页保留同一个系统视图模型及输入，关闭仍等待系统页活动任务完成。
 
 主窗口采用左侧菜单、中间绑定 `CurrentPage` 的 ContentControl 页面容器、右侧统一日志栏：左侧宽 180px，提供“系统、轴指令、IO 指令、系统指令、PDO 指令、SDO 指令”。首次显示系统页；所有页面共享同一个连接、结果及日志，切换菜单不创建额外会话或下发指令。页面标题、连接状态和停止轴操作所在的整行顶栏已移除，页面容器和统一日志区向上扩展；底栏依次显示版本、连接状态、操作反馈和时间。
 

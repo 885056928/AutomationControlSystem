@@ -8,7 +8,7 @@
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="../Resources/DiagnosticStyles.xaml" /></ResourceDictionary.MergedDictionaries>
-            <DataTemplate x:Key="SystemPage"><views:DiagnosticSystemView DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType={x:Type views:MainWindow}}}" /></DataTemplate>
+            <DataTemplate x:Key="SystemPage"><views:SystemView DataContext="{Binding DataContext.SystemPage, RelativeSource={RelativeSource AncestorType={x:Type views:MainWindow}}}" /></DataTemplate>
             <DataTemplate x:Key="CommandPage"><views:DiagnosticCommandView DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType={x:Type views:MainWindow}}}" /></DataTemplate>
             <views:DiagnosticPageTemplateSelector x:Key="PageTemplateSelector" />
         </ResourceDictionary>

@@ -10,31 +10,31 @@ public sealed class YkDiagnosticToolTests
     {
         var session = new FakeSession(); var vm = new MainWindowViewModel(session);
         Assert.Equal("系统", vm.Menus[0].Title);
-        Assert.True(vm.GetLibraryVersionCommand.CanExecute(null));
-        Assert.False(vm.OpenRuntimeChannelCommand.CanExecute(null));
-        Assert.False(vm.GetRuntimeVersionCommand.CanExecute(null));
-        await vm.GetLibraryVersionCommand.ExecuteAsync(null);
-        Assert.Equal("66051 (0x00010203)", vm.LibraryVersion);
-        await vm.ConnectLocalCommand.ExecuteAsync(null);
+        Assert.True(vm.SystemPage.GetLibraryVersionCommand.CanExecute(null));
+        Assert.False(vm.SystemPage.OpenRuntimeChannelCommand.CanExecute(null));
+        Assert.False(vm.SystemPage.GetRuntimeVersionCommand.CanExecute(null));
+        await vm.SystemPage.GetLibraryVersionCommand.ExecuteAsync(null);
+        Assert.Equal("66051 (0x00010203)", vm.SystemPage.LibraryVersion);
+        await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
         Assert.True(vm.IsControllerConnected); Assert.False(vm.IsConnected);
         Assert.False(vm.ExecuteCommand.CanExecute(null));
-        Assert.True(vm.OpenRuntimeChannelCommand.CanExecute(null));
-        Assert.False(vm.ConnectRemoteCommand.CanExecute(null));
-        await vm.OpenRuntimeChannelCommand.ExecuteAsync(null);
-        await vm.GetRuntimeVersionCommand.ExecuteAsync(null);
-        await vm.GetThreadIdCommand.ExecuteAsync(null);
-        Assert.Equal("131844 (0x00020304)", vm.RuntimeVersion); Assert.Equal("42", vm.ThreadId);
+        Assert.True(vm.SystemPage.OpenRuntimeChannelCommand.CanExecute(null));
+        Assert.False(vm.SystemPage.ConnectRemoteCommand.CanExecute(null));
+        await vm.SystemPage.OpenRuntimeChannelCommand.ExecuteAsync(null);
+        await vm.SystemPage.GetRuntimeVersionCommand.ExecuteAsync(null);
+        await vm.SystemPage.GetThreadIdCommand.ExecuteAsync(null);
+        Assert.Equal("131844 (0x00020304)", vm.SystemPage.RuntimeVersion); Assert.Equal("42", vm.SystemPage.ThreadId);
         Assert.Equal("System.GetThreadID", session.LastKey);
-        Assert.False(vm.OpenRuntimeChannelCommand.CanExecute(null));
-        await vm.ReleaseSystemResourcesCommand.ExecuteAsync(null);
+        Assert.False(vm.SystemPage.OpenRuntimeChannelCommand.CanExecute(null));
+        await vm.SystemPage.ReleaseSystemResourcesCommand.ExecuteAsync(null);
         Assert.True(vm.IsControllerConnected); Assert.False(vm.IsConnected);
-        Assert.Equal("--", vm.RuntimeVersion); Assert.Equal("--", vm.ThreadId);
+        Assert.Equal("--", vm.SystemPage.RuntimeVersion); Assert.Equal("--", vm.SystemPage.ThreadId);
         Assert.Contains("系统资源已释放", vm.ResultJson);
-        Assert.False(vm.ReleaseSystemResourcesCommand.CanExecute(null));
-        await vm.OpenRuntimeChannelCommand.ExecuteAsync(null);
-        await vm.DisconnectCommand.ExecuteAsync(null);
+        Assert.False(vm.SystemPage.ReleaseSystemResourcesCommand.CanExecute(null));
+        await vm.SystemPage.OpenRuntimeChannelCommand.ExecuteAsync(null);
+        await vm.SystemPage.DisconnectCommand.ExecuteAsync(null);
         Assert.False(vm.IsControllerConnected); Assert.False(vm.IsConnected);
-        Assert.True(vm.ConnectLocalCommand.CanExecute(null));
+        Assert.True(vm.SystemPage.ConnectLocalCommand.CanExecute(null));
         await vm.ShutdownAsync();
     }
 
@@ -42,8 +42,8 @@ public sealed class YkDiagnosticToolTests
     public async Task FailedShutdown_CanBeRetriedAfterStoppingProblemIsResolved()
     {
         var session = new FakeSession { FailDispose = true }; var vm = new MainWindowViewModel(session);
-        await vm.ConnectLocalCommand.ExecuteAsync(null);
-        await vm.OpenRuntimeChannelCommand.ExecuteAsync(null);
+        await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+        await vm.SystemPage.OpenRuntimeChannelCommand.ExecuteAsync(null);
         await Assert.ThrowsAsync<InvalidOperationException>(() => vm.ShutdownAsync());
         Assert.False(vm.IsClosing); Assert.True(vm.IsConnected);
         session.FailDispose = false; await vm.ShutdownAsync();
@@ -55,8 +55,8 @@ public sealed class YkDiagnosticToolTests
     {
         var session = new FakeSession(); var vm = new MainWindowViewModel(session);
         Assert.False(vm.IsConnected); Assert.False(vm.ExecuteCommand.CanExecute(null));
-        await vm.ConnectLocalCommand.ExecuteAsync(null);
-        await vm.OpenRuntimeChannelCommand.ExecuteAsync(null);
+        await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+        await vm.SystemPage.OpenRuntimeChannelCommand.ExecuteAsync(null);
         vm.SelectedCommand = vm.Commands.Single(command => command.Key == "Axis.ReadAxisActualPosition");
         vm.ParameterJson = "{\"axisIndex\":7}";
         await vm.ExecuteCommand.ExecuteAsync(null);
@@ -65,6 +65,7 @@ public sealed class YkDiagnosticToolTests
         vm.ParameterJson = "{\"axisIndex\":7}";
         vm.SelectedMenu = vm.Menus.Single(item => item.Id == "Axis");
         await vm.ExecuteCommand.ExecuteAsync(null); Assert.True(vm.IsConfirmationPending);
+        Assert.False(vm.SystemPage.GetLibraryVersionCommand.CanExecute(null));
         vm.SelectedMenu = vm.Menus[0]; Assert.Equal("Axis", vm.SelectedMenu.Id);
         Assert.Equal(1, session.Executions);
         vm.ParameterJson = "{\"axisIndex\":8}"; // 即使调用方修改属性，也不能改变待确认目标。
@@ -77,11 +78,11 @@ public sealed class YkDiagnosticToolTests
     public async Task FailureAndInvalidParameters_AreVisibleAndSearchIsGlobal()
     {
         var session = new FakeSession { FailConnect = true }; var vm = new MainWindowViewModel(session);
-        await vm.ConnectLocalCommand.ExecuteAsync(null);
-        await vm.OpenRuntimeChannelCommand.ExecuteAsync(null); Assert.False(vm.IsConnected);
+        await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+        await vm.SystemPage.OpenRuntimeChannelCommand.ExecuteAsync(null); Assert.False(vm.IsConnected);
         Assert.Contains("Runtime unavailable", vm.StatusMessage);
-        session.FailConnect = false; await vm.ConnectLocalCommand.ExecuteAsync(null);
-        await vm.OpenRuntimeChannelCommand.ExecuteAsync(null);
+        session.FailConnect = false; await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+        await vm.SystemPage.OpenRuntimeChannelCommand.ExecuteAsync(null);
         vm.SearchText = "ReadStatus";
         Assert.Contains(vm.VisibleCommands, command => command.Group == "Sdo");
         vm.ClearSearchCommand.Execute(null);
@@ -95,10 +96,9 @@ public sealed class YkDiagnosticToolTests
     public async Task Shutdown_WaitsForActiveSdkCallBeforeDisposal()
     {
         var session = new FakeSession { BlockExecution = true }; var vm = new MainWindowViewModel(session);
-        await vm.ConnectLocalCommand.ExecuteAsync(null);
-        await vm.OpenRuntimeChannelCommand.ExecuteAsync(null);
-        vm.SelectedCommand = vm.Commands.Single(command => command.Key == "System.GetRuntimeVersion");
-        var execute = vm.ExecuteCommand.ExecuteAsync(null);
+        await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+        await vm.SystemPage.OpenRuntimeChannelCommand.ExecuteAsync(null);
+        var execute = vm.SystemPage.GetRuntimeVersionCommand.ExecuteAsync(null);
         await session.Entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
         var menu = vm.SelectedMenu;
         vm.SelectedMenu = vm.Menus.Single(item => item.Id == "Io");
@@ -115,8 +115,8 @@ public sealed class YkDiagnosticToolTests
         var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "yk-tool-log-" + Guid.NewGuid().ToString("N") + ".txt");
         try
         {
-            await vm.ConnectLocalCommand.ExecuteAsync(null);
-            await vm.OpenRuntimeChannelCommand.ExecuteAsync(null);
+            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+            await vm.SystemPage.OpenRuntimeChannelCommand.ExecuteAsync(null);
             vm.SelectedCommand = vm.Commands.Single(command => command.Key == "Axis.PowerOn");
             await vm.ExecuteCommand.ExecuteAsync(null); vm.CancelCommand.Execute(null);
             Assert.Equal(0, session.Executions); Assert.False(vm.IsConfirmationPending);
