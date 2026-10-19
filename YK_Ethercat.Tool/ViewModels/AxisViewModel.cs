@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Windows.Threading;
 using Common.Mvvm;
 using Hardware.Diagnostics;
@@ -13,6 +14,10 @@ public sealed class AxisViewModel : ObservableObject
     {
         _owner = owner;
         _session = session;
+        RelativeMotion = new AxisMotionParametersViewModel(CanEditMotionParameters, OnMotionParametersChanged);
+        AbsoluteMotion = new AxisMotionParametersViewModel(CanEditMotionParameters, OnMotionParametersChanged);
+        VelocityMotion = new AxisMotionParametersViewModel(CanEditMotionParameters, OnMotionParametersChanged);
+        HomeMotion = new AxisHomeParametersViewModel(CanEditMotionParameters, OnMotionParametersChanged);
         SelectAxisCommand = new AsyncRelayCommand(
             ExecuteSelectAxis,
             CanSelectAxis,
@@ -102,7 +107,20 @@ public sealed class AxisViewModel : ObservableObject
     private bool _axisListLoaded;
     private string _relativeDistance = "0";
     private string _absolutePosition = "0";
-    private string _velocity = "100";
+    private bool _isMotionEditorFocused;
+    private int _selectedMotionTab;
+    public AxisMotionParametersViewModel RelativeMotion { get; }
+    public AxisMotionParametersViewModel AbsoluteMotion { get; }
+    public AxisMotionParametersViewModel VelocityMotion { get; }
+    public AxisHomeParametersViewModel HomeMotion { get; }
+    public int SelectedMotionTab
+    {
+        get => _selectedMotionTab;
+        set
+        {
+            if (IsEditable) SetProperty(ref _selectedMotionTab, value);
+        }
+    }
     private string _velocityDirection = "正向";
     private string? _homeConfigJson;
     public IReadOnlyList<string> AxisNumbers { get => _axisNumbers; private set => SetProperty(ref _axisNumbers, value); }
@@ -120,8 +138,8 @@ public sealed class AxisViewModel : ObservableObject
     }
     public string Velocity
     {
-        get => _velocity;
-        set => SetMotionInput(ref _velocity, value, nameof(Velocity));
+        get => VelocityMotion.Velocity;
+        set => VelocityMotion.Velocity = value;
     }
     public string VelocityDirection
     {
@@ -250,6 +268,7 @@ public sealed class AxisViewModel : ObservableObject
     internal void SetPageActive(bool active)
     {
         _pageActive = active;
+        if (!active) _isMotionEditorFocused = false;
         UpdateAutomaticReadSchedule();
     }
 
@@ -270,7 +289,7 @@ public sealed class AxisViewModel : ObservableObject
     /// <summary>轮询复用共享任务跟踪，忙碌或待确认时跳过；失败后清空旧快照，下一轮仅重试只读查询。</summary>
     internal async Task ReadAutomaticallyAsync()
     {
-        if (!_pageActive || _automaticReadRunning || IsAxisDropDownOpen || IsVelocityDirectionDropDownOpen || !CanRefreshAxis(null)) return;
+        if (!_pageActive || _automaticReadRunning || IsAxisDropDownOpen || IsVelocityDirectionDropDownOpen || _isMotionEditorFocused || !CanRefreshAxis(null)) return;
         _automaticReadRunning = true;
         _automaticReadTimer.Stop();
         try
@@ -294,7 +313,7 @@ public sealed class AxisViewModel : ObservableObject
     private void UpdateAutomaticReadSchedule()
     {
         // 展开列表时暂停轮询，避免自动读取的忙碌门控禁用 ComboBox 并关闭弹层。
-        if (_pageActive && !_automaticReadRunning && !IsAxisDropDownOpen && !IsVelocityDirectionDropDownOpen && CanRefreshAxis(null))
+        if (_pageActive && !_automaticReadRunning && !IsAxisDropDownOpen && !IsVelocityDirectionDropDownOpen && !_isMotionEditorFocused && CanRefreshAxis(null))
         {
             _automaticReadTimer.Start();
         }
@@ -396,22 +415,22 @@ public sealed class AxisViewModel : ObservableObject
 
     private bool CanHome(object? parameter)
     {
-        return CanUseAxisCommand("Axis.StartHome") && CanUseAxisCommand("Axis.GetHomeConfig");
+        return CanUseAxisCommand("Axis.StartHome") && CanUseAxisCommand("Axis.GetHomeConfig") && HomeMotion.IsValid;
     }
 
     private bool CanMoveRelative(object? parameter)
     {
-        return CanUseAxisCommand("Axis.MoveRelative") && TryGetFiniteNumber(RelativeDistance, out _);
+        return CanUseAxisCommand("Axis.MoveRelativeEx") && TryGetFiniteNumber(RelativeDistance, out _) && RelativeMotion.IsValid;
     }
 
     private bool CanMoveAbsolute(object? parameter)
     {
-        return CanUseAxisCommand("Axis.MoveAbsolute") && TryGetFiniteNumber(AbsolutePosition, out _);
+        return CanUseAxisCommand("Axis.MoveAbsoluteEx") && TryGetFiniteNumber(AbsolutePosition, out _) && AbsoluteMotion.IsValid;
     }
 
     private bool CanMoveVelocity(object? parameter)
     {
-        return CanUseAxisCommand("Axis.MoveVelocity") && TryGetFiniteNumber(Velocity, out var speed)
+        return CanUseAxisCommand("Axis.MoveVelocityEx") && VelocityMotion.IsValid && TryGetFiniteNumber(Velocity, out var speed)
             && speed > 0 && VelocityDirections.Contains(VelocityDirection);
     }
 
@@ -422,7 +441,8 @@ public sealed class AxisViewModel : ObservableObject
         _homeConfigJson = null;
         await ReadAxisValue("Axis.GetHomeConfig", StoreHomeConfig);
         if (_homeConfigJson is null) return;
-        var config = JsonSerializer.Deserialize<JsonElement>(_homeConfigJson);
+        var config = JsonNode.Parse(_homeConfigJson)!.AsObject();
+        HomeMotion.ApplyTo(config);
         var json = JsonSerializer.Serialize(new { axisIndex = axis, config });
         await _owner.RequestDiagnosticCommand("Axis.StartHome", json);
     }
@@ -432,17 +452,17 @@ public sealed class AxisViewModel : ObservableObject
         _homeConfigJson = result;
     }
 
-    /// <summary>相对和绝对运动使用控制器现有运动曲线，不改写轴参数。</summary>
+    /// <summary>相对和绝对运动使用各自选项卡的速度草稿，随当前指令传入，不改写默认参数。</summary>
     private Task ExecuteMoveRelative(object? parameter)
     {
         if (!TryGetFiniteNumber(RelativeDistance, out var distance)) throw new ArgumentException(DistanceValidationMessage);
-        return _owner.RequestDiagnosticCommand("Axis.MoveRelative", JsonSerializer.Serialize(new { axisIndex = GetAxis(), distance }));
+        return RequestProfileMotion("Axis.MoveRelativeEx", "distance", distance, RelativeMotion);
     }
 
     private Task ExecuteMoveAbsolute(object? parameter)
     {
         if (!TryGetFiniteNumber(AbsolutePosition, out var position)) throw new ArgumentException(PositionValidationMessage);
-        return _owner.RequestDiagnosticCommand("Axis.MoveAbsolute", JsonSerializer.Serialize(new { axisIndex = GetAxis(), position }));
+        return RequestProfileMotion("Axis.MoveAbsoluteEx", "position", position, AbsoluteMotion);
     }
 
     /// <summary>速度保持正值，方向单独编码，确认前固定完整请求。</summary>
@@ -453,7 +473,47 @@ public sealed class AxisViewModel : ObservableObject
             throw new ArgumentException("请输入有效运行速度并选择运动方向。");
         }
         var direction = VelocityDirection == "正向" ? "YKE_DIRECTION_POSITIVE" : "YKE_DIRECTION_NEGATIVE";
-        return _owner.RequestDiagnosticCommand("Axis.MoveVelocity", JsonSerializer.Serialize(new { axisIndex = GetAxis(), velocity, direction }));
+        var request = CreateMotionRequest("Axis.MoveVelocityEx");
+        var config = request["config"]!.AsObject();
+        config["direction"] = direction;
+        VelocityMotion.ApplyTo(config["motion"]!.AsObject());
+        return _owner.RequestDiagnosticCommand("Axis.MoveVelocityEx", request.ToJsonString());
+    }
+
+    private bool CanEditMotionParameters()
+    {
+        return IsEditable;
+    }
+
+    private void OnMotionParametersChanged()
+    {
+        OnPropertyChanged(nameof(Velocity));
+        RefreshMotionCommands();
+    }
+
+    /// <summary>参数输入期间暂停周期读取，避免忙碌门控中断键盘输入；离开输入框后恢复。</summary>
+    internal void SetMotionEditorFocused(bool focused)
+    {
+        _isMotionEditorFocused = focused;
+        UpdateAutomaticReadSchedule();
+    }
+
+    /// <summary>复用 Hardware 提供的完整结构模板，保留定长数组和当前 SDK 需要的字段。</summary>
+    private JsonObject CreateMotionRequest(string key)
+    {
+        var command = _session.Commands.Single(item => item.Key == key);
+        var request = JsonNode.Parse(command.ParameterTemplate)!.AsObject();
+        request["axisIndex"] = GetAxis();
+        return request;
+    }
+
+    private Task RequestProfileMotion(string key, string coordinateName, double coordinate, AxisMotionParametersViewModel parameters)
+    {
+        var request = CreateMotionRequest(key);
+        var config = request["config"]!.AsObject();
+        config[coordinateName] = coordinate;
+        parameters.ApplyTo(config["motion"]!.AsObject());
+        return _owner.RequestDiagnosticCommand(key, request.ToJsonString());
     }
 
     /// <summary>只刷新参数相关命令，不触发硬件读取或启动运动。</summary>
@@ -627,6 +687,10 @@ public sealed class AxisViewModel : ObservableObject
         RefreshAxisCommand.RaiseCanExecuteChanged();
         ReadAllAxesCommand.RaiseCanExecuteChanged();
         RefreshMotionCommands();
+        RelativeMotion.RefreshEditableState();
+        AbsoluteMotion.RefreshEditableState();
+        VelocityMotion.RefreshEditableState();
+        HomeMotion.RefreshEditableState();
         OnPropertyChanged(nameof(IsEditable));
         OnPropertyChanged(nameof(IsConnected));
         OnPropertyChanged(nameof(AxisValidationMessage));

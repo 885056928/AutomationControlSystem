@@ -125,3 +125,5 @@ YkIo.ReadInputLocation / ReadOutputLocation 包装官方 YKM_ReadInputLocation /
 ## 系统复位
 
 YkSystem.SysColdReset(delay) 包装 YKM_SysColdReset，delay 为有限非负毫秒数，重启实时系统和 Runtime；成功后客户端立即禁止普通设备指令，但保留 SDK 资源直至显式断开，重新连接成功后恢复可用状态。YkSystem.SysWarmReset(master) 包装 YKM_SysWarmReset，校验主站枚举；复位主站 A 时按厂商定义同时复位其他节点，轴停止并关闭输出。两者沿用当前客户端的调用锁与 SDK 返回码检查，不自动重试、轮询或重连；成功返回不代表服务或总线已恢复。
+
+`YkAxis.MoveVelocityEx` 支持随单次速度运动传入 `YKS_MoveVelocityConfig` 完整曲线，不改写默认轴参数。Hardware 将此指令启动的轴与其他运动一样纳入停止与资源释放跟踪；Tool 运动选项卡经共享会话调用。

@@ -38,6 +38,12 @@ namespace YK_Ethercat.Tool.Views
             if (DataContext is AxisViewModel viewModel) viewModel.SetPageActive(false);
         }
 
+        /// <summary>只转发编辑焦点，模型在输入数字时暂停轮询，点击运动按钮后恢复正常调度。</summary>
+        private void OnMotionEditorFocusChanged(object sender, KeyboardFocusChangedEventArgs args)
+        {
+            if (DataContext is AxisViewModel viewModel) viewModel.SetMotionEditorFocused(args.NewFocus is TextBox);
+        }
+
         /// <summary>选择事件只转发命令并等待其完成；异步异常由命令统一报告，页面不直接访问硬件。</summary>
         private async void OnAxisSelectionChanged(object sender, SelectionChangedEventArgs args)
         {

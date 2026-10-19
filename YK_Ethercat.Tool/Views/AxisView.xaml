@@ -35,6 +35,48 @@
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
+            <DataTemplate x:Key="MotionParametersTemplate">
+                <StackPanel>
+                    <UniformGrid Columns="2">
+                        <StackPanel Margin="0,0,12,10">
+                            <Label Content="运行速度" Padding="0,0,0,4" Target="{Binding ElementName=VelocityParameterInput}" />
+                            <TextBox x:Name="VelocityParameterInput" Text="{Binding Velocity, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,10">
+                            <Label Content="启动速度" Padding="0,0,0,4" Target="{Binding ElementName=StartVelocityParameterInput}" />
+                            <TextBox x:Name="StartVelocityParameterInput" Text="{Binding StartVelocity, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,10">
+                            <Label Content="停止速度" Padding="0,0,0,4" Target="{Binding ElementName=StopVelocityParameterInput}" />
+                            <TextBox x:Name="StopVelocityParameterInput" Text="{Binding StopVelocity, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,10">
+                            <Label Content="加速度" Padding="0,0,0,4" Target="{Binding ElementName=AccelerationParameterInput}" />
+                            <TextBox x:Name="AccelerationParameterInput" Text="{Binding Acceleration, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,10">
+                            <Label Content="减速度" Padding="0,0,0,4" Target="{Binding ElementName=DecelerationParameterInput}" />
+                            <TextBox x:Name="DecelerationParameterInput" Text="{Binding Deceleration, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,10">
+                            <Label Content="加速段变加速度" Padding="0,0,0,4" Target="{Binding ElementName=AccelerationJerkParameterInput}" />
+                            <TextBox x:Name="AccelerationJerkParameterInput" Text="{Binding AccelerationJerk, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,10">
+                            <Label Content="减速段变加速度" Padding="0,0,0,4" Target="{Binding ElementName=DecelerationJerkParameterInput}" />
+                            <TextBox x:Name="DecelerationJerkParameterInput" Text="{Binding DecelerationJerk, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" />
+                        </StackPanel>
+                    </UniformGrid>
+                    <TextBlock Text="{Binding ValidationMessage}" MinHeight="18" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}" />
+                </StackPanel>
+            </DataTemplate>
             <Style TargetType="Label">
                 <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             </Style>
@@ -157,61 +199,85 @@
             </Border>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
-            <TextBlock Margin="0,12,0,8" Text="运动使用控制器当前单位与运动参数；指令返回后请读取状态确认。"
+            <TextBlock Margin="0,12,0,8" Text="速度参数仅用于本次测试指令，单位沿用控制器轴设置；执行结果以自动回读为准。"
                        TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Border Margin="0,0,6,12" Padding="14" Style="{DynamicResource PanelBorderStyle}">
+            <TabControl x:Name="MotionTabs" SelectedIndex="{Binding SelectedMotionTab}" IsEnabled="{Binding IsEditable}"
+                        Style="{StaticResource DiagnosticMotionTabs}"
+                        GotKeyboardFocus="OnMotionEditorFocusChanged" LostKeyboardFocus="OnMotionEditorFocusChanged">
+                <TabItem Header="回零运动">
                     <StackPanel>
-                        <TextBlock Text="回零运动" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,12" />
-                        <TextBlock Text="读取所选轴已有的回零配置，核对后启动回零。" TextWrapping="Wrap"
-                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,14" />
+                        <TextBlock Text="读取所选轴现有配置后应用以下参数；模式使用控制器支持的编号。"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                        <UniformGrid Columns="2">
+                        <StackPanel Margin="0,0,12,10">
+                            <Label Content="回零模式编号" Padding="0,0,0,4" Target="{Binding ElementName=HomeModeInput}" />
+                            <TextBox x:Name="HomeModeInput" Text="{Binding HomeMotion.Mode, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,10">
+                            <Label Content="搜索速度" Padding="0,0,0,4" Target="{Binding ElementName=HomeSearchVelocityInput}" />
+                            <TextBox x:Name="HomeSearchVelocityInput" Text="{Binding HomeMotion.SearchVelocity, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,10">
+                            <Label Content="爬行速度" Padding="0,0,0,4" Target="{Binding ElementName=HomeCrawlVelocityInput}" />
+                            <TextBox x:Name="HomeCrawlVelocityInput" Text="{Binding HomeMotion.CrawlVelocity, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,10">
+                            <Label Content="加速度" Padding="0,0,0,4" Target="{Binding ElementName=HomeAccelerationInput}" />
+                            <TextBox x:Name="HomeAccelerationInput" Text="{Binding HomeMotion.Acceleration, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,10">
+                            <Label Content="变加速度" Padding="0,0,0,4" Target="{Binding ElementName=HomeJerkInput}" />
+                            <TextBox x:Name="HomeJerkInput" Text="{Binding HomeMotion.Jerk, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,10">
+                            <Label Content="回零偏移" Padding="0,0,0,4" Target="{Binding ElementName=HomeOffsetInput}" />
+                            <TextBox x:Name="HomeOffsetInput" Text="{Binding HomeMotion.Offset, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" />
+                        </StackPanel>
+                        </UniformGrid>
+                        <CheckBox Content="回零完成后清除坐标" IsChecked="{Binding HomeMotion.ClearPositionAfterHome}"
+                                  Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,10" />
+                        <TextBlock Text="{Binding HomeMotion.ValidationMessage}" MinHeight="18" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}" />
                         <Button x:Name="HomeButton" Content="回零运动" Command="{Binding HomeCommand}" HorizontalAlignment="Left" />
                     </StackPanel>
-                </Border>
-                <Border Grid.Column="1" Margin="6,0,0,12" Padding="14" Style="{DynamicResource PanelBorderStyle}">
+                </TabItem>
+                <TabItem Header="相对运动">
                     <StackPanel>
-                        <TextBlock Text="相对运动" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8" />
                         <Label Content="相对距离（可正负）" Target="{Binding ElementName=RelativeDistanceInput}" Padding="0,0,0,4" />
                         <TextBox x:Name="RelativeDistanceInput" Text="{Binding RelativeDistance, UpdateSourceTrigger=PropertyChanged}"
-                                 IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" />
-                        <TextBlock Text="{Binding DistanceValidationMessage}" MinHeight="18" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}" />
+                                 IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" Margin="0,0,12,0" />
+                        <TextBlock Text="{Binding DistanceValidationMessage}" MinHeight="18" Foreground="{DynamicResource DangerBrush}" />
+                        <ContentControl Content="{Binding RelativeMotion}" ContentTemplate="{StaticResource MotionParametersTemplate}" />
                         <Button x:Name="MoveRelativeButton" Content="相对运动" Command="{Binding MoveRelativeCommand}" HorizontalAlignment="Left" />
                     </StackPanel>
-                </Border>
-                <Border Grid.Row="1" Margin="0,0,6,0" Padding="14" Style="{DynamicResource PanelBorderStyle}">
+                </TabItem>
+                <TabItem Header="绝对运动">
                     <StackPanel>
-                        <TextBlock Text="绝对运动" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8" />
                         <Label Content="目标位置" Target="{Binding ElementName=AbsolutePositionInput}" Padding="0,0,0,4" />
                         <TextBox x:Name="AbsolutePositionInput" Text="{Binding AbsolutePosition, UpdateSourceTrigger=PropertyChanged}"
-                                 IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" />
-                        <TextBlock Text="{Binding PositionValidationMessage}" MinHeight="18" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}" />
+                                 IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" Margin="0,0,12,0" />
+                        <TextBlock Text="{Binding PositionValidationMessage}" MinHeight="18" Foreground="{DynamicResource DangerBrush}" />
+                        <ContentControl Content="{Binding AbsoluteMotion}" ContentTemplate="{StaticResource MotionParametersTemplate}" />
                         <Button x:Name="MoveAbsoluteButton" Content="绝对运动" Command="{Binding MoveAbsoluteCommand}" HorizontalAlignment="Left" />
                     </StackPanel>
-                </Border>
-                <Border Grid.Row="1" Grid.Column="1" Margin="6,0,0,0" Padding="14" Style="{DynamicResource PanelBorderStyle}">
+                </TabItem>
+                <TabItem Header="速度运动">
                     <StackPanel>
-                        <TextBlock Text="速度运动" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8" />
-                        <Label Content="运行速度（大于零）" Target="{Binding ElementName=VelocityInput}" Padding="0,0,0,4" />
-                        <TextBox x:Name="VelocityInput" Text="{Binding Velocity, UpdateSourceTrigger=PropertyChanged}"
-                                 IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" />
-                        <TextBlock Text="{Binding VelocityValidationMessage}" MinHeight="18" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}" />
                         <Label Content="运动方向" Target="{Binding ElementName=VelocityDirectionSelector}" Padding="0,0,0,4" />
                         <ComboBox x:Name="VelocityDirectionSelector" ItemsSource="{Binding VelocityDirections}"
                                   IsDropDownOpen="{Binding IsVelocityDirectionDropDownOpen, Mode=TwoWay}"
                                   SelectedItem="{Binding VelocityDirection}" IsEnabled="{Binding IsEditable}"
-                                  Style="{StaticResource IndustrialComboBoxStyle}" Margin="0,0,0,10" />
+                                  Style="{StaticResource IndustrialComboBoxStyle}" Margin="0,0,12,12" />
+                        <ContentControl Content="{Binding VelocityMotion}" ContentTemplate="{StaticResource MotionParametersTemplate}" />
                         <Button x:Name="MoveVelocityButton" Content="速度运动" Command="{Binding MoveVelocityCommand}" HorizontalAlignment="Left" />
                     </StackPanel>
-                </Border>
-            </Grid>
+                </TabItem>
+            </TabControl>
             <Border x:Name="AxisConfirmationPanel" Margin="0,12,0,0" Padding="14"
                     BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="4"
                     Visibility="{Binding IsConfirmationPending, Converter={StaticResource VisibleWhenTrue}}"

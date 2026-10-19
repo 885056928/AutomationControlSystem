@@ -290,6 +290,17 @@ public sealed class YkAxis
         });
     }
 
+    /// <summary>速度运动随本次指令传入完整曲线，不改写轴的默认运动参数。</summary>
+    public void MoveVelocityEx(uint axisIndex, YKS_MoveVelocityConfig config)
+    {
+        YkValidation.Axis(axisIndex);
+        _client.Execute(handle =>
+        {
+            YkException.Check("YKM_MoveVelocityEx", ProCon.YKM_MoveVelocityEx(handle, axisIndex, config));
+            return true;
+        });
+    }
+
     /// <summary>速度运动 支持API缓冲区。失败抛出 YkException。</summary>
     public void MoveVelocity(uint axisIndex, double velocity, YKE_DIRECTION direction)
     {

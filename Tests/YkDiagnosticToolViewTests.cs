@@ -292,9 +292,18 @@ public sealed class YkDiagnosticToolViewTests
                         Assert.Equal(((SolidColorBrush)page.FindResource("DangerBrush")).Color, ((SolidColorBrush)lamp.Fill).Color);
                     }
                     var readCalls = session.Calls.Count;
+                    var tabs = Assert.IsType<TabControl>(page.FindName("MotionTabs"));
+                    Assert.Equal(new[] { "回零运动", "相对运动", "绝对运动", "速度运动" }, tabs.Items.Cast<TabItem>().Select(tab => tab.Header));
+                    tabs.SelectedIndex = 1;
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     var distance = Assert.IsType<TextBox>(page.FindName("RelativeDistanceInput"));
+                    Assert.True(distance.Focus());
                     distance.Text = "-5.25";
                     Assert.Equal("-5.25", vm.AxisPage.RelativeDistance);
+                    session.NextSnapshotRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    await Assert.ThrowsAsync<TimeoutException>(() => session.NextSnapshotRead.Task.WaitAsync(TimeSpan.FromMilliseconds(1100)));
+                    Assert.True(distance.IsKeyboardFocused);
+                    Assert.True(distance.IsEnabled);
                     Capture(window, $"yk-tool-axis-motion-{width}.png");
                     await vm.AxisPage.MoveRelativeCommand.ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
@@ -484,6 +493,8 @@ public sealed class YkDiagnosticToolViewTests
                     var page = Assert.Single(VisualChildren(window).OfType<AxisView>());
                     foreach (var name in new[] { "AxisNumberSelector", "VelocityDirectionSelector" })
                     {
+                        ((TabControl)page.FindName("MotionTabs")).SelectedIndex = name == "VelocityDirectionSelector" ? 3 : 0;
+                        await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                         var selector = Assert.IsType<ComboBox>(page.FindName(name));
                         selector.BringIntoView();
                         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
