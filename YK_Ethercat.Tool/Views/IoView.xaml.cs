@@ -3,12 +3,11 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Threading;
 using YK_Ethercat.Tool.ViewModels;
 
 namespace YK_Ethercat.Tool.Views;
 
-/// <summary>视图只转发可见性、编辑焦点和确认焦点，硬件操作由模型负责。</summary>
+/// <summary>视图只转发可见性及编辑焦点，硬件操作由模型负责。</summary>
 public partial class IoView : UserControl
 {
     public IoView()
@@ -45,15 +44,4 @@ public partial class IoView : UserControl
         Focus();
     }
 
-    /// <summary>确认面板布局完成后聚焦取消，防止连续按键误写输出。</summary>
-    private void OnConfirmationVisibilityChanged(object sender, DependencyPropertyChangedEventArgs args)
-    {
-        if (args.NewValue is true)
-            Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(FocusCancellation));
-    }
-
-    private void FocusCancellation()
-    {
-        if (IsLoaded && IoConfirmationPanel.IsVisible) IoCancelButton.Focus();
-    }
 }

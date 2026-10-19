@@ -31,7 +31,6 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,16">
             <TextBlock Text="IO控制" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10" />
@@ -115,20 +114,5 @@
                 </Border>
             </Grid>
         </ScrollViewer>
-        <Border Grid.Row="2" x:Name="IoConfirmationPanel" Margin="0,12,0,0" Padding="14" CornerRadius="4"
-                BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
-                Visibility="{Binding IsConfirmationPending, Converter={StaticResource VisibleWhenTrue}}"
-                IsVisibleChanged="OnConfirmationVisibilityChanged">
-            <StackPanel>
-                <TextBlock Text="确认写入输出位？" FontWeight="SemiBold" Margin="0,0,0,8" />
-                <ScrollViewer MaxHeight="80" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,12">
-                    <TextBlock Text="{Binding PendingSummary}" TextWrapping="Wrap" />
-                </ScrollViewer>
-                <StackPanel Orientation="Horizontal">
-                    <Button x:Name="IoCancelButton" Content="取消" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
-                    <Button x:Name="IoConfirmButton" Content="确认写入" Command="{Binding ConfirmCommand}" />
-                </StackPanel>
-            </StackPanel>
-        </Border>
     </Grid>
 </UserControl>

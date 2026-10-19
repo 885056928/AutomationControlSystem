@@ -591,7 +591,7 @@ public sealed class YkDiagnosticToolViewTests
     [Theory]
     [InlineData(980, 720)]
     [InlineData(1280, 820)]
-    public async Task IoPage_BindsStatesAndConfirmedOutputWithoutClipping(int width, int height)
+    public async Task IoPage_BindsAutomaticStatesAndDirectOutputWithoutClipping(int width, int height)
     {
         await StaTestRunner.RunAsync(() =>
         {
@@ -634,18 +634,15 @@ public sealed class YkDiagnosticToolViewTests
                         Assert.IsType<TextBox>(page.FindName(name));
                     await vm.IoPage.ToggleOutputCommand.ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                    var cancel = (Button)page.FindName("IoCancelButton");
-                    Assert.True(cancel.IsKeyboardFocused);
-                    Assert.False(address.IsEnabled);
-                    var confirm = (Button)page.FindName("IoConfirmButton");
-                    var point = confirm.TranslatePoint(new Point(), page);
-                    Assert.True(point.Y + confirm.ActualHeight <= page.ActualHeight + 1);
+                    Assert.False(vm.IsConfirmationPending);
+                    Assert.Null(page.FindName("IoConfirmationPanel"));
+                    Assert.Null(page.FindName("IoConfirmButton"));
+                    Assert.Null(page.FindName("IoCancelButton"));
                     Assert.True(((ScrollViewer)page.FindName("IoStatesScrollViewer")).ViewportHeight > 100);
                     Assert.True(toggle.ActualWidth >= 90);
                     var togglePosition = toggle.TranslatePoint(new Point(), page);
                     Assert.True(togglePosition.X + toggle.ActualWidth <= page.ActualWidth + 1);
                     Assert.True(togglePosition.Y + toggle.ActualHeight <= page.ActualHeight + 1);
-                    await vm.ConfirmCommand.ExecuteAsync(null);
                     Assert.True(vm.IoPage.OutputState);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     Capture(window, $"yk-tool-io-page-{width}.png");

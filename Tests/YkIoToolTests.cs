@@ -4,7 +4,7 @@ using YK_Ethercat.Tool.ViewModels;
 
 namespace Tests;
 
-/// <summary>IO 页验证字节/位地址、独立读取、输出切换确认、回读及轮询生命周期。</summary>
+/// <summary>IO 页验证字节/位地址、独立读取、输出直接切换、回读及轮询生命周期。</summary>
 public sealed class YkIoToolTests
 {
     [Fact]
@@ -47,7 +47,7 @@ public sealed class YkIoToolTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Write_ConfirmsCapturedBitAndReadsActualOutput(bool value)
+    public async Task Write_DirectlyTogglesCapturedBitAndReadsActualOutput(bool value)
     {
         var session = new IoSession { Output = value ? (byte)128 : (byte)132 };
         var vm = new MainWindowViewModel(session);
@@ -59,15 +59,7 @@ public sealed class YkIoToolTests
             page.OutputBitOffset = "2";
             var command = page.ToggleOutputCommand;
             await command.ExecuteAsync(null);
-            Assert.True(page.IsConfirmationPending);
-            Assert.Equal("Io.ReadOutputBit", Assert.Single(session.Calls).Key);
-            page.OutputByteIndex = "3";
-            Assert.Equal("9", page.OutputByteIndex);
-            vm.CancelCommand.Execute(null);
-            Assert.Single(session.Calls);
-            session.Calls.Clear();
-            await command.ExecuteAsync(null);
-            await vm.ConfirmCommand.ExecuteAsync(null);
+            Assert.False(vm.IsConfirmationPending);
             Assert.Equal(new[] { "Io.ReadOutputBit", "Io.WriteOutputBit", "Io.ReadOutputBit" }, session.Calls.Select(call => call.Key));
             using var json = JsonDocument.Parse(session.Calls[1].Json);
             Assert.Equal(9u, json.RootElement.GetProperty("byteIndex").GetUInt32());
@@ -94,7 +86,6 @@ public sealed class YkIoToolTests
         {
             await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
             await vm.IoPage.ToggleOutputCommand.ExecuteAsync(null);
-            await vm.ConfirmCommand.ExecuteAsync(null);
             Assert.Contains("回读与目标值不一致", vm.StatusMessage);
             Assert.Null(vm.IoPage.OutputState);
         }
@@ -166,8 +157,7 @@ public sealed class YkIoToolTests
             Assert.False(vm.IoPage.OutputState);
             session.Output = 1;
             await vm.IoPage.ToggleOutputCommand.ExecuteAsync(null);
-            Assert.Contains("ON → OFF", vm.PendingSummary);
-            await vm.ConfirmCommand.ExecuteAsync(null);
+            Assert.False(vm.IsConfirmationPending);
             Assert.False(vm.IoPage.OutputState);
             Assert.Equal(0, session.Output);
         }
@@ -216,13 +206,15 @@ public sealed class YkIoToolTests
             await (Task)InvokePage(page, "ReadAutomaticallyAsync")!;
             Assert.Equal(2, session.Calls.Count);
             Assert.Equal("控制器已连接。", vm.StatusMessage);
-            await page.ToggleOutputCommand.ExecuteAsync(null);
+            // 系统页仍保留复位确认，IO 自动读取继续遵守主窗口的全局门控。
+            await vm.SystemPage.WarmResetCommand.ExecuteAsync(null);
+            Assert.True(vm.IsConfirmationPending);
             await (Task)InvokePage(page, "ReadAutomaticallyAsync")!;
-            Assert.Equal(3, session.Calls.Count);
+            Assert.Equal(2, session.Calls.Count);
             vm.CancelCommand.Execute(null);
             InvokePage(page, "SetPageActive", false);
             await (Task)InvokePage(page, "ReadAutomaticallyAsync")!;
-            Assert.Equal(3, session.Calls.Count);
+            Assert.Equal(2, session.Calls.Count);
         }
         finally
         {

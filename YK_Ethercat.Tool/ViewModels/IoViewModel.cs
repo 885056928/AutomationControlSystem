@@ -6,7 +6,7 @@ using Hardware.Diagnostics;
 
 namespace YK_Ethercat.Tool.ViewModels;
 
-/// <summary>IO 页按字节序号及位偏移读写单个位，复用主窗口任务和确认边界。</summary>
+/// <summary>IO 页按字节序号及位偏移读写单个位，复用主窗口任务和忙碌边界。</summary>
 public sealed class IoViewModel : ObservableObject
 {
     internal IoViewModel(MainWindowViewModel owner, YkDiagnosticSession session)
@@ -40,8 +40,6 @@ public sealed class IoViewModel : ObservableObject
     public string OutputStateText => StateText(OutputState);
     public bool IsEditable => _owner.IsEditable;
     public bool IsConnected => _session.IsConnected;
-    public bool IsConfirmationPending => _owner.IsConfirmationPending;
-    public string PendingSummary => _owner.PendingSummary;
     public string InputByteIndex
     {
         get => _inputByteIndex;
@@ -70,8 +68,6 @@ public sealed class IoViewModel : ObservableObject
     public AsyncRelayCommand ReadInputCommand { get; }
     public AsyncRelayCommand ReadOutputCommand { get; }
     public AsyncRelayCommand ToggleOutputCommand { get; }
-    public AsyncRelayCommand ConfirmCommand => _owner.ConfirmCommand;
-    public RelayCommand CancelCommand => _owner.CancelCommand;
     #endregion
 
     #region 方法
@@ -135,7 +131,7 @@ public sealed class IoViewModel : ObservableObject
         return CanRead(true) && Supports("Io.WriteOutputBit");
     }
 
-    /// <summary>切换前重新读取实际状态，避免将旧快照或未知状态当作当前值；确认前不写输出。</summary>
+    /// <summary>切换前重新读取实际状态，再直接写入相反状态；不使用旧快照或未知值推断目标。</summary>
     private async Task ExecuteToggleOutput(object? parameter)
     {
         var index = uint.Parse(OutputByteIndex, CultureInfo.InvariantCulture);
@@ -149,8 +145,7 @@ public sealed class IoViewModel : ObservableObject
         var value = !current.Value;
         var json = JsonSerializer.Serialize(new { byteIndex = index, bitOffset = bit, value });
         _session.Commands.Single(command => command.Key == "Io.WriteOutputBit").ValidateParameters(json);
-        var title = $"输出字节 {index} 位 {bit}：{StateText(current)} → {StateText(value)}";
-        await _owner.RequestConfirmedOperation(title, json, () => WriteOutputAsync(index, bit, value, json));
+        await WriteOutputAsync(index, bit, value, json);
 
         // 仅在读取真实成功后允许生成切换请求，异常不能被默认 false 掩盖。
         void CompleteRead(string result)
@@ -262,7 +257,7 @@ public sealed class IoViewModel : ObservableObject
     internal void RefreshState()
     {
         if (!IsConnected) ClearSnapshot();
-        foreach (var name in new[] { nameof(IsEditable), nameof(IsConnected), nameof(IsConfirmationPending), nameof(PendingSummary), nameof(InputValidationMessage), nameof(OutputValidationMessage) })
+        foreach (var name in new[] { nameof(IsEditable), nameof(IsConnected), nameof(InputValidationMessage), nameof(OutputValidationMessage) })
             OnPropertyChanged(name);
         ReadInputCommand.RaiseCanExecuteChanged();
         ReadOutputCommand.RaiseCanExecuteChanged();
