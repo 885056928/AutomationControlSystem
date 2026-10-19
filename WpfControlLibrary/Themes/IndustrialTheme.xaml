@@ -239,7 +239,7 @@
                                 PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}"
                                 PopupAnimation="Fade"
                                 StaysOpen="False">
-                                <!-- 展开列表与所属选择框等宽，避免轴号等短内容将弹层压成窄列。 -->
+                                <!--  展开列表与所属选择框等宽，避免轴号等短内容将弹层压成窄列。  -->
                                 <Border
                                     Width="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
                                     MaxHeight="260"

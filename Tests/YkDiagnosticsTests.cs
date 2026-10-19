@@ -2,7 +2,7 @@ using Hardware.Controllers;
 using Hardware.Diagnostics;
 using Hardware.Services;
 using YK_Ethercat.Controls.Core;
-using YK_Ethercat.Library;
+using YKCat2;
 
 namespace Tests;
 

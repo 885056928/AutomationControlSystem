@@ -1,4 +1,5 @@
-using YK_Ethercat.Library;
+using YK_Ethercat.Controls.Core;
+using YKCat2;
 
 namespace YK_Ethercat;
 
@@ -14,7 +15,7 @@ public sealed class YkSystem
     {
         return _client.ExecuteLibrary(handle =>
         {
-            YkException.Check("YKM_GetSysVersion", ProCon.YKM_GetSysVersion(handle, out var version));
+            YkException.Check("获取库文件(YKCAT2.dll)版本", ProCon.YKM_GetSysVersion(handle, out var version));
             return FormatVersion(version);
         });
     }

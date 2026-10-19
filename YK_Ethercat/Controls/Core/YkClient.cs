@@ -1,10 +1,9 @@
 using System.Runtime.CompilerServices;
-using YK_Ethercat.Library;
 using YK_Ethercat.Controls.Axis;
 using YK_Ethercat.Controls.SDO;
-using YK_Ethercat.Controls.System;
 using YK_Ethercat.Controls.PDO;
 using YK_Ethercat.Controls.IO;
+using YKCat2;
 
 [assembly: InternalsVisibleTo("Tests")]
 namespace YK_Ethercat.Controls.Core;

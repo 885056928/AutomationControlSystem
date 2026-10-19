@@ -1,4 +1,5 @@
-using YK_Ethercat.Library;
+
+using YKCat2;
 
 namespace YK_Ethercat.Controls.Core;
 

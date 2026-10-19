@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 
-namespace YK_Ethercat.Library
+namespace YKCat2
 {
 	#region 数据类型
 	#endregion

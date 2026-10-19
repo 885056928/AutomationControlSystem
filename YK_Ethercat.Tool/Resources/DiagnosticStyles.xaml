@@ -50,18 +50,37 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
-                    <Border x:Name="TabChrome" Background="Transparent" BorderBrush="Transparent"
-                            BorderThickness="0" CornerRadius="4,4,0,0">
+                    <Border
+                        x:Name="TabChrome"
+                        Background="Transparent"
+                        BorderBrush="Transparent"
+                        BorderThickness="0"
+                        CornerRadius="4,4,0,0">
                         <Grid>
-                            <ContentPresenter x:Name="HeaderContent" ContentSource="Header" RecognizesAccessKey="True"
-                                              TextElement.Foreground="{TemplateBinding Foreground}" TextElement.FontWeight="Normal"
-                                              HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16,0" />
-                            <Border x:Name="SelectedUnderline" Height="3" VerticalAlignment="Bottom"
-                                    Background="{DynamicResource AccentBrush}" CornerRadius="1"
-                                    Visibility="Collapsed" />
-                            <Border x:Name="HeaderFocusIndicator" Margin="3,3,3,5" CornerRadius="2"
-                                    BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
-                                    IsHitTestVisible="False" Visibility="Collapsed" />
+                            <ContentPresenter
+                                x:Name="HeaderContent"
+                                Margin="16,0"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                ContentSource="Header"
+                                RecognizesAccessKey="True"
+                                TextElement.FontWeight="Normal"
+                                TextElement.Foreground="{TemplateBinding Foreground}" />
+                            <Border
+                                x:Name="SelectedUnderline"
+                                Height="3"
+                                VerticalAlignment="Bottom"
+                                Background="{DynamicResource AccentBrush}"
+                                CornerRadius="1"
+                                Visibility="Collapsed" />
+                            <Border
+                                x:Name="HeaderFocusIndicator"
+                                Margin="3,3,3,5"
+                                BorderBrush="{DynamicResource AccentBrush}"
+                                BorderThickness="1"
+                                CornerRadius="2"
+                                IsHitTestVisible="False"
+                                Visibility="Collapsed" />
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -91,15 +110,24 @@
             <Setter.Value>
                 <ControlTemplate TargetType="TabControl">
                     <DockPanel KeyboardNavigation.TabNavigation="Local">
-                        <Border DockPanel.Dock="Top" Margin="0,0,0,10"
-                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                        <Border
+                            Margin="0,0,0,10"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            DockPanel.Dock="Top">
                             <TabPanel IsItemsHost="True" />
                         </Border>
-                        <Border Padding="14" CornerRadius="8" Background="{DynamicResource SurfaceBrush}"
-                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                            <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"
-                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        <Border
+                            Padding="14"
+                            Background="{DynamicResource SurfaceBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <ContentPresenter
+                                x:Name="PART_SelectedContentHost"
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                ContentSource="SelectedContent" />
                         </Border>
                     </DockPanel>
                 </ControlTemplate>

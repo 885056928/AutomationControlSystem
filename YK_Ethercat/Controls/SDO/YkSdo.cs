@@ -1,5 +1,5 @@
 using YK_Ethercat.Controls.Core;
-using YK_Ethercat.Library;
+using YKCat2;
 
 namespace YK_Ethercat.Controls.SDO;
 

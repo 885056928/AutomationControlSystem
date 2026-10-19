@@ -6,7 +6,7 @@
     xmlns:views="clr-namespace:YK_Ethercat.Tool.Views"
     Title="优易控指令测试 - YK_Ethercat.Tool"
     Width="1280"
-    Height="820"
+    Height="920"
     MinWidth="980"
     MinHeight="720"
     Background="{DynamicResource CanvasBrush}"

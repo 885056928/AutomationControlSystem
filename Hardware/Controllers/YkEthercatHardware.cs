@@ -11,7 +11,7 @@ using YK_Ethercat.Controls.Core;
 using YK_Ethercat.Controls.IO;
 using YK_Ethercat.Controls.PDO;
 using YK_Ethercat.Controls.SDO;
-using YK_Ethercat.Library;
+using YKCat2;
 
 namespace Hardware.Controllers;
 
