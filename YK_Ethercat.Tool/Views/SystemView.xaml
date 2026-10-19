@@ -6,134 +6,28 @@
         <ResourceDictionary Source="../Resources/DiagnosticStyles.xaml" />
     </UserControl.Resources>
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <StackPanel>
-            <Border
-                Margin="0,0,0,12"
-                Padding="14"
-                Style="{DynamicResource PanelBorderStyle}">
-                <StackPanel>
-                    <DockPanel Margin="0,0,0,12">
-                        <TextBlock
-                            DockPanel.Dock="Right"
-                            Foreground="{DynamicResource TextSecondaryBrush}"
-                            Text="{Binding ControllerState}" />
-                        <TextBlock
-                            FontSize="15"
-                            FontWeight="SemiBold"
-                            Text="控制器连接" />
-                    </DockPanel>
-                    <WrapPanel>
-                        <Button
-                            x:Name="ConnectLocalButton"
-                            Margin="0,0,8,0"
-                            Command="{Binding ConnectLocalCommand}"
-                            Content="连接本机控制器" />
-                        <Button
-                            x:Name="DisconnectButton"
-                            Command="{Binding DisconnectCommand}"
-                            Content="断开控制器" />
-                        <TextBlock
-                            Margin="12,0,0,0"
-                            VerticalAlignment="Center"
-                            Foreground="{DynamicResource TextSecondaryBrush}"
-                            Text="本机使用共享内存句柄 0" />
-                    </WrapPanel>
-                </StackPanel>
-            </Border>
-            <Border
-                Margin="0,0,0,12"
-                Padding="14"
-                Style="{DynamicResource PanelBorderStyle}">
-                <StackPanel>
-                    <DockPanel Margin="0,0,0,12">
-                        <TextBlock
-                            DockPanel.Dock="Right"
-                            Foreground="{DynamicResource TextSecondaryBrush}"
-                            Text="{Binding RuntimeChannelState}" />
-                        <TextBlock
-                            FontSize="15"
-                            FontWeight="SemiBold"
-                            Text="Runtime(ProR) 通讯通道" />
-                    </DockPanel>
-                    <WrapPanel>
-                        <Button
-                            x:Name="OpenChannelButton"
-                            Margin="0,0,8,0"
-                            Command="{Binding OpenRuntimeChannelCommand}"
-                            Content="打开通讯通道"
-                            ToolTip="YKM_SysLoadLib：连接控制器后打开与 Runtime(ProR) 的通讯通道。" />
-                        <Button
-                            x:Name="ReleaseResourcesButton"
-                            Command="{Binding ReleaseSystemResourcesCommand}"
-                            Content="释放系统资源"
-                            ToolTip="YKM_SysUnloadLib：先停止本工具启动的运动，释放 Runtime 资源并保留控制器连接。" />
-                    </WrapPanel>
-                </StackPanel>
-            </Border>
-            <Grid Margin="0,0,0,12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="34" />
-                    <RowDefinition Height="8" />
-                    <RowDefinition Height="34" />
-                    <RowDefinition Height="8" />
-                    <RowDefinition Height="34" />
-                </Grid.RowDefinitions>
-                <Button
-                    x:Name="LibraryVersionButton"
-                    Command="{Binding GetLibraryVersionCommand}"
-                    Content="获取库版本"
-                    ToolTip="YKM_GetSysVersion：查询 YKCAT2 库版本。" />
-                <TextBox
-                    x:Name="LibraryVersionValue"
-                    Grid.Column="2"
-                    AutomationProperties.Name="库版本"
-                    IsReadOnly="True"
-                    Style="{DynamicResource ParameterEditorStyle}"
-                    Text="{Binding LibraryVersion, Mode=OneWay}" />
-                <Button
-                    x:Name="RuntimeVersionButton"
-                    Grid.Row="2"
-                    Command="{Binding GetRuntimeVersionCommand}"
-                    Content="获取 Runtime 版本" />
-                <TextBox
-                    x:Name="RuntimeVersionValue"
-                    Grid.Row="2"
-                    Grid.Column="2"
-                    AutomationProperties.Name="Runtime 版本"
-                    IsReadOnly="True"
-                    Style="{DynamicResource ParameterEditorStyle}"
-                    Text="{Binding RuntimeVersion, Mode=OneWay}" />
-                <Button
-                    x:Name="ThreadIdButton"
-                    Grid.Row="4"
-                    Command="{Binding GetThreadIdCommand}"
-                    Content="获取线程 ID"
-                    ToolTip="YKM_GetThreadID：显示 SDK 返回的线程 ID。" />
-                <TextBox
-                    x:Name="ThreadIdValue"
-                    Grid.Row="4"
-                    Grid.Column="2"
-                    AutomationProperties.Name="SDK 线程 ID"
-                    IsReadOnly="True"
-                    Style="{DynamicResource ParameterEditorStyle}"
-                    Text="{Binding ThreadId, Mode=OneWay}" />
-            </Grid>
-            <TextBlock
-                Margin="0,0,0,6"
-                Style="{DynamicResource FieldLabelStyle}"
-                Text="{Binding ResultTitle}" />
-            <TextBox
-                x:Name="SystemResultViewer"
-                Height="100"
-                AutomationProperties.Name="系统操作返回与失败详情"
-                IsReadOnly="True"
-                Style="{StaticResource JsonEditor}"
-                Text="{Binding ResultJson, Mode=OneWay}" />
-        </StackPanel>
+        <Border
+            Padding="14"
+            VerticalAlignment="Top"
+            Style="{DynamicResource PanelBorderStyle}">
+            <StackPanel>
+                <TextBlock
+                    Margin="0,0,0,12"
+                    FontSize="15"
+                    FontWeight="SemiBold"
+                    Text="控制器连接" />
+                <WrapPanel>
+                    <Button
+                        x:Name="ConnectLocalButton"
+                        Margin="0,0,8,0"
+                        Command="{Binding ConnectLocalCommand}"
+                        Content="连接控制器" />
+                    <Button
+                        x:Name="DisconnectButton"
+                        Command="{Binding DisconnectCommand}"
+                        Content="断开控制器" />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
     </ScrollViewer>
 </UserControl>

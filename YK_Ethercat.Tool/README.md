@@ -14,15 +14,13 @@ dotnet run --project YK_Ethercat.Tool/YK_Ethercat.Tool.csproj
 
 ## 使用
 
-主页面为 `Views/MainWindow.xaml`，后台文件为 `Views/MainWindow.cs`，由 `MainWindowViewModel` 管理菜单、共享会话、日志和退出生命周期。系统页面为 `Views/SystemView.xaml`、`Views/SystemView.cs`，绑定专属 `SystemViewModel`（MainWindowViewModel.SystemPage），管理本机连接/断开、通道打开/释放、版本与线程 ID 查询。系统页操作复用主窗口的任务跟踪和日志入口；切页保留同一个系统视图模型及输入，关闭仍等待系统页活动任务完成。
+主页面为 `Views/MainWindow.xaml`，后台文件为 `Views/MainWindow.cs`，由 `MainWindowViewModel` 管理菜单、共享会话、日志和退出生命周期。系统页面为 `Views/SystemView.xaml`、`Views/SystemView.cs`，绑定专属 `SystemViewModel`（MainWindowViewModel.SystemPage），仅提供“连接控制器”和“断开控制器”，一次完成本机控制器及 Runtime 通道连接；已移除独立通道操作、版本与线程 ID 查询及结果框。系统页操作复用主窗口的任务跟踪和日志入口；切页保留同一个系统视图模型及连接状态，关闭仍等待系统页活动任务完成。
 
 主窗口采用左侧菜单、中间绑定 `CurrentPage` 的 ContentControl 页面容器、右侧统一日志栏：左侧宽 180px，提供“系统、轴指令、IO 指令、系统指令、PDO 指令、SDO 指令”。首次显示系统页；所有页面共享同一个连接、结果及日志，切换菜单不创建额外会话或下发指令。页面标题、连接状态和停止轴操作所在的整行顶栏已移除，页面容器和统一日志区向上扩展；底栏依次显示版本、连接状态、操作反馈和时间。
 
 菜单通过 `PageTemplateKey` 指定页面模板，`DiagnosticPageTemplateSelector` 将当前页面填入容器；容器不再默认固定显示指令页。运行时默认打开系统页，无页面数据时保持空容器。新增页面时，在 MainWindow 资源中注册 DataTemplate，并在菜单项设置对应的 PageTemplateKey，即可接入切换；各页面可使用自己的模板内容，现有系统页与指令页继续共享主窗口会话。忙碌和待确认期间的菜单冻结规则保持。
 
-1. 在“系统”首页点击“连接本机控制器”（AttachLocalController），再点击“打开通讯通道”（OpenRuntimeChannel / YKM_SysLoadLib）打开与 Runtime(ProR) 的通道。仅支持本机共享内存句柄 0；本机连接阶段不验证 Runtime 是否可用，打开通道后才能执行设备指令。底层 ConnectLocal 保留一体连接流程。
-   - “获取库版本”查询 YKCAT2 库，可在通道打开前执行；“获取 Runtime 版本”和“获取线程 ID”在通道打开后调用对应 SDK 接口，线程 ID 为 YKM_GetThreadID 原始返回值。版本同时显示原始十进制/十六进制值，不推测版本位段。
-   - “释放系统资源”（YKM_SysUnloadLib）关闭 Runtime 通道，保留控制器连接以便重新打开；“断开控制器”释放本机通道并清除连接状态。本机资源释放失败时保留资源所有权，允许重试；首页显示实际返回、失败详情及日志。
+1. 在“系统”首页点击“连接控制器”，经 Hardware 按 ControllerId 调用 ConnectLocal，一次建立本机 Runtime 连接，连接成功后即可执行设备指令；仅支持本机共享内存句柄 0。“断开控制器”先停止并确认本工具启动的轴，再释放系统资源和连接；失败保留资源及重试入口。首页只显示这两个操作按钮，状态在主窗口底栏显示，请求、返回和错误记录在右侧统一日志中；忙碌或待确认期间禁用连接与断开。
 2. 从左侧菜单进入指令页，在页内下拉框选择对应类别的方法。搜索非空时跨分类匹配方法名和参数类型，保留搜索词切换菜单仍为全局搜索；清空后恢复所选菜单类别。仍匹配的已选指令保留参数草稿，进入系统页再返回原分类也保留草稿。
 3. 编辑右侧 JSON 参数。“参数类型与枚举值”展示完整字段类型和枚举名称；枚举可使用名称或已定义整数，所有整数地址/索引使用十进制。模板只提供结构，不自动填写现场运动参数。
 4. 点击“执行指令”。读取直接执行，运动、输出及参数写入先显示待确认请求；核对后点击“确认执行”，或取消/Escape。确认期间固定方法和参数快照，冻结菜单与编辑，默认焦点为取消。去使能、停止及设置软件急停可直接执行。

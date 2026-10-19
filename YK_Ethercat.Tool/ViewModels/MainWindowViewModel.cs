@@ -65,7 +65,7 @@ public sealed class MainWindowViewModel : ObservableObject
     private YkDiagnosticCommand? _selectedCommand;
     private (YkDiagnosticCommand Command, string Json)? _pending;
     private string _search = "", _parameters = "{}", _result = "", _resultTitle = "尚未执行指令";
-    private string _status = "请先连接控制器，再打开 Runtime 通讯通道。";
+    private string _status = "请在系统页面连接控制器。";
     public IReadOnlyList<DiagnosticGroup> Groups { get; } = [new("Axis", "轴指令"), new("Io", "IO 指令"), new("System", "系统指令"), new("Pdo", "PDO 指令"), new("Sdo", "SDO 指令")];
     public IReadOnlyList<DiagnosticGroup> Menus { get; }
     public DiagnosticGroup SelectedMenu

@@ -40,9 +40,9 @@ public sealed class YkDiagnosticToolViewTests
                     var systemPage = Assert.Single(VisualChildren(container).OfType<SystemView>());
                     Assert.Same(vm.SystemPage, Assert.IsType<SystemViewModel>(systemPage.DataContext));
                     Assert.Equal("系统", vm.SelectedMenu.Title);
-                    Assert.True(((Button)systemPage.FindName("LibraryVersionButton")).IsEnabled);
-                    Assert.False(((Button)systemPage.FindName("OpenChannelButton")).IsEnabled);
-                    Assert.True(((TextBox)systemPage.FindName("ThreadIdValue")).IsReadOnly);
+                    Assert.True(((Button)systemPage.FindName("ConnectLocalButton")).IsEnabled);
+                    Assert.Equal(2, VisualChildren(systemPage).OfType<Button>().Count());
+                    Assert.Empty(VisualChildren(systemPage).OfType<TextBox>());
                     Capture(window, $"yk-tool-system-{width}.png");
                     foreach (var group in vm.Groups)
                     {
@@ -82,7 +82,6 @@ public sealed class YkDiagnosticToolViewTests
                     if (pending)
                     {
                         await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
-                        await vm.SystemPage.OpenRuntimeChannelCommand.ExecuteAsync(null);
                         vm.SelectedCommand = vm.Commands.Single(command => command.Key == "Axis.PowerOn");
                         await vm.ExecuteCommand.ExecuteAsync(null);
                         Assert.True(vm.IsConfirmationPending); Assert.Equal(0, session.Executions);
@@ -118,8 +117,14 @@ public sealed class YkDiagnosticToolViewTests
                         Capture(window, "yk-tool-container-empty.png");
                     }
                 }
-                catch (Exception error) { failure = error; }
-                finally { window.Close(); }
+                catch (Exception error)
+                {
+                    failure = error;
+                }
+                finally
+                {
+                    window.Close();
+                }
             };
             window.ShowDialog();
             Assert.Equal(1, session.Disposals);
@@ -127,7 +132,7 @@ public sealed class YkDiagnosticToolViewTests
         });
     }
     [Fact]
-    public async Task SystemPage_BindsStagedActionsAndReadonlyResults()
+    public async Task SystemPage_OnlyShowsConnectionActionsAndPreservesStateAcrossNavigation()
     {
         await StaTestRunner.RunAsync(() =>
         {
@@ -140,32 +145,22 @@ public sealed class YkDiagnosticToolViewTests
                 {
                     var page = Assert.Single(VisualChildren(window).OfType<SystemView>());
                     Assert.Same(vm.SystemPage, Assert.IsType<SystemViewModel>(page.DataContext));
-                    // 连接入口仅保留本机，防止远程输入或按钮在界面重构时重新出现。
                     var connectLocal = Assert.IsType<Button>(page.FindName("ConnectLocalButton"));
+                    var disconnect = Assert.IsType<Button>(page.FindName("DisconnectButton"));
                     Assert.Same(vm.SystemPage.ConnectLocalCommand, connectLocal.Command);
+                    Assert.Same(vm.SystemPage.DisconnectCommand, disconnect.Command);
+                    Assert.Equal("连接控制器", connectLocal.Content);
+                    Assert.Equal("断开控制器", disconnect.Content);
+                    // 系统页只保留连接操作，避免旧查询或独立资源按钮残留。
+                    Assert.Equal(2, VisualChildren(page).OfType<Button>().Count());
+                    Assert.Empty(VisualChildren(page).OfType<TextBox>());
                     Assert.True(connectLocal.IsEnabled);
-                    Assert.DoesNotContain(VisualChildren(page).OfType<TextBox>(), text =>
-                        text.GetBindingExpression(TextBox.TextProperty)?.ParentBinding.Path?.Path is "Address" or "Port"
-                        || AutomationProperties.GetName(text).Contains("远程"));
-                    Assert.DoesNotContain(VisualChildren(page).OfType<TextBlock>(), text =>
-                        text.Text is "远程 IPv4 地址" or "端口");
-                    Assert.DoesNotContain(VisualChildren(page).OfType<Button>(), button =>
-                        Equals(button.Content, "连接远程控制器"));
-                    await ((Common.Mvvm.AsyncRelayCommand)((Button)page.FindName("LibraryVersionButton")).Command).ExecuteAsync(null);
-                    await ((Common.Mvvm.AsyncRelayCommand)((Button)page.FindName("ConnectLocalButton")).Command).ExecuteAsync(null);
+                    await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                    Assert.True(((Button)page.FindName("OpenChannelButton")).IsEnabled);
-                    Assert.False(((Button)page.FindName("ThreadIdButton")).IsEnabled);
-                    await ((Common.Mvvm.AsyncRelayCommand)((Button)page.FindName("OpenChannelButton")).Command).ExecuteAsync(null);
-                    await ((Common.Mvvm.AsyncRelayCommand)((Button)page.FindName("RuntimeVersionButton")).Command).ExecuteAsync(null);
-                    await ((Common.Mvvm.AsyncRelayCommand)((Button)page.FindName("ThreadIdButton")).Command).ExecuteAsync(null);
-                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                    Assert.Equal("V1.5.3.3", ((TextBox)page.FindName("LibraryVersionValue")).Text);
-                    Assert.Equal("V1.5.3.0", ((TextBox)page.FindName("RuntimeVersionValue")).Text);
-                    Assert.Equal("42", ((TextBox)page.FindName("ThreadIdValue")).Text);
-                    Assert.Equal("42", ((TextBox)page.FindName("SystemResultViewer")).Text);
-                    Assert.False(((Button)page.FindName("ConnectLocalButton")).IsEnabled);
-                    Capture(window, "yk-tool-system-results.png");
+                    Assert.True(vm.IsConnected);
+                    Assert.False(connectLocal.IsEnabled);
+                    Assert.True(disconnect.IsEnabled);
+                    Capture(window, "yk-tool-system-connected.png");
                     var systemModel = vm.SystemPage;
                     vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "Axis");
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
@@ -173,18 +168,21 @@ public sealed class YkDiagnosticToolViewTests
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     page = Assert.Single(VisualChildren(window).OfType<SystemView>());
                     Assert.Same(systemModel, page.DataContext);
-                    Assert.Equal("42", ((TextBox)page.FindName("ThreadIdValue")).Text);
-                    await ((Common.Mvvm.AsyncRelayCommand)((Button)page.FindName("ReleaseResourcesButton")).Command).ExecuteAsync(null);
+                    Assert.False(((Button)page.FindName("ConnectLocalButton")).IsEnabled);
+                    await vm.SystemPage.DisconnectCommand.ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                    Assert.Equal("--", ((TextBox)page.FindName("ThreadIdValue")).Text);
-                    Assert.True(((Button)page.FindName("OpenChannelButton")).IsEnabled);
-                    Assert.False(((Button)page.FindName("ReleaseResourcesButton")).IsEnabled);
-                    ((TextBox)page.FindName("SystemResultViewer")).BringIntoView();
-                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                    Capture(window, "yk-tool-system-release.png");
+                    Assert.False(vm.IsConnected);
+                    Assert.True(((Button)page.FindName("ConnectLocalButton")).IsEnabled);
+                    Capture(window, "yk-tool-system-disconnected.png");
                 }
-                catch (Exception error) { failure = error; }
-                finally { window.Close(); }
+                catch (Exception error)
+                {
+                    failure = error;
+                }
+                finally
+                {
+                    window.Close();
+                }
             };
             window.ShowDialog();
             if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
@@ -224,8 +222,14 @@ public sealed class YkDiagnosticToolViewTests
                     Assert.Empty(vm.Logs); Assert.Equal("", viewer.Text);
                     Assert.False(clear.IsEnabled); Assert.False(export.IsEnabled);
                 }
-                catch (Exception error) { failure = error; }
-                finally { window.Close(); }
+                catch (Exception error)
+                {
+                    failure = error;
+                }
+                finally
+                {
+                    window.Close();
+                }
             };
             window.ShowDialog();
             if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
