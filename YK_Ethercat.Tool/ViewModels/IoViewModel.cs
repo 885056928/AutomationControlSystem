@@ -22,6 +22,7 @@ public sealed class IoViewModel : ObservableObject
     #region 属性
     private readonly MainWindowViewModel _owner;
     private readonly YkDiagnosticSession _session;
+    // 与轴页一致采用 500ms；每轮真实返回后再计时，兼顾状态响应和控制器通讯负载。
     private static readonly TimeSpan ReadInterval = TimeSpan.FromMilliseconds(500);
     private readonly DispatcherTimer _readTimer = new(DispatcherPriority.Background) { Interval = ReadInterval };
     private bool _pageActive;

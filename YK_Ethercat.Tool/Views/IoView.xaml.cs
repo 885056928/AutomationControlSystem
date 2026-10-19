@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using YK_Ethercat.Tool.ViewModels;
 
@@ -29,6 +31,18 @@ public partial class IoView : UserControl
     private void OnAddressFocusChanged(object sender, KeyboardFocusChangedEventArgs args)
     {
         if (DataContext is IoViewModel model) model.SetAddressEditing(args.NewFocus is TextBox);
+    }
+
+    /// <summary>点击状态区或空白处结束地址编辑并恢复轮询，输入框及按钮保留原有焦点行为。</summary>
+    private void OnPageMouseDown(object sender, MouseButtonEventArgs args)
+    {
+        var source = args.OriginalSource as DependencyObject;
+        while (source is not null && source != this)
+        {
+            if (source is TextBoxBase or ButtonBase) return;
+            source = source is Visual ? VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source);
+        }
+        Focus();
     }
 
     /// <summary>确认面板布局完成后聚焦取消，防止连续按键误写输出。</summary>

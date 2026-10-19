@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:viewModels="clr-namespace:YK_Ethercat.Tool.ViewModels"
+             Focusable="True" PreviewMouseLeftButtonDown="OnPageMouseDown"
              Foreground="{DynamicResource TextPrimaryBrush}"
              DataContext="{Binding DataContext.IoPage, RelativeSource={RelativeSource AncestorType={x:Type local:MainWindow}}}"
              d:DataContext="{d:DesignInstance Type=viewModels:IoViewModel, IsDesignTimeCreatable=False}"
@@ -36,7 +37,7 @@
             <TextBlock Text="IO控制" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10" />
             <TextBlock Text="字节序号为 Runtime 全局地址；位偏移范围 0～7，按指定单个位读取状态。"
                        Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
-            <TextBlock Text="可见时每轮读取完成后间隔 500 ms 更新；输出切换前读取实际状态，写入后回读确认。"
+            <TextBlock Text="状态自动读取 · 每轮完成后间隔 500 ms；输出切换后回读确认。"
                        Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
             <TextBlock Text="请先在系统页面连接控制器。" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0">
                 <TextBlock.Style>
@@ -77,14 +78,11 @@
                         <TextBlock Text="{Binding InputValidationMessage}" MinHeight="38" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,4" />
                         <Border Padding="16" CornerRadius="6" Background="{DynamicResource SurfaceRaisedBrush}" Margin="0,0,0,16">
                             <StackPanel>
-                                <TextBlock Text="当前状态" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8" />
+                                <TextBlock Text="当前状态（自动读取）" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8" />
                                 <TextBlock x:Name="InputStateDisplay" Text="{Binding InputStateText}" Tag="{Binding InputState}"
                                            Style="{StaticResource IoStateDisplayStyle}" AutomationProperties.LiveSetting="Polite" />
                             </StackPanel>
                         </Border>
-                        <WrapPanel>
-                            <Button x:Name="ReadInputButton" Content="状态读取" Command="{Binding ReadInputCommand}" />
-                        </WrapPanel>
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="2" Padding="16" Style="{DynamicResource PanelBorderStyle}" VerticalAlignment="Top">
@@ -107,15 +105,12 @@
                         <TextBlock Text="{Binding OutputValidationMessage}" MinHeight="38" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,4" />
                         <Border Padding="16" CornerRadius="6" Background="{DynamicResource SurfaceRaisedBrush}" Margin="0,0,0,16">
                             <StackPanel>
-                                <TextBlock Text="当前状态" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8" />
+                                <TextBlock Text="当前状态（自动读取）" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8" />
                                 <TextBlock x:Name="OutputStateDisplay" Text="{Binding OutputStateText}" Tag="{Binding OutputState}"
                                            Style="{StaticResource IoStateDisplayStyle}" AutomationProperties.LiveSetting="Polite" />
                             </StackPanel>
                         </Border>
-                        <WrapPanel>
-                            <Button x:Name="ReadOutputButton" Content="状态读取" Command="{Binding ReadOutputCommand}" />
-                            <Button x:Name="ToggleOutputButton" Content="状态切换" Command="{Binding ToggleOutputCommand}" Margin="10,0,0,0" />
-                        </WrapPanel>
+                        <Button x:Name="ToggleOutputButton" Content="状态切换" Command="{Binding ToggleOutputCommand}" HorizontalAlignment="Left" />
                     </StackPanel>
                 </Border>
             </Grid>

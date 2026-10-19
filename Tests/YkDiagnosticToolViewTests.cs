@@ -614,13 +614,16 @@ public sealed class YkDiagnosticToolViewTests
                     vm.IoPage.OutputByteIndex = "9";
                     vm.IoPage.OutputBitOffset = "2";
                     vm.IoPage.InputBitOffset = "7";
-                    await vm.IoPage.ReadInputCommand.ExecuteAsync(null);
-                    await vm.IoPage.ReadOutputCommand.ExecuteAsync(null);
-                    var readInput = (Button)page.FindName("ReadInputButton");
-                    var readOutput = (Button)page.FindName("ReadOutputButton");
+                    // 实际计时器触发读取，不通过命令手动刷新；点击状态区结束地址编辑。
+                    var snapshotReady = WaitForIoSnapshot(vm.IoPage);
+                    ((TextBlock)page.FindName("InputStateDisplay")).RaiseEvent(
+                        new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left)
+                        { RoutedEvent = System.Windows.Input.Mouse.PreviewMouseDownEvent });
+                    await snapshotReady;
+                    await WaitUntilIdle(vm);
+                    Assert.Null(page.FindName("ReadInputButton"));
+                    Assert.Null(page.FindName("ReadOutputButton"));
                     var toggle = (Button)page.FindName("ToggleOutputButton");
-                    Assert.Same(vm.IoPage.ReadInputCommand, readInput.Command);
-                    Assert.Same(vm.IoPage.ReadOutputCommand, readOutput.Command);
                     Assert.Same(vm.IoPage.ToggleOutputCommand, toggle.Command);
                     Assert.Equal("ON", ((TextBlock)page.FindName("InputStateDisplay")).Text);
                     Assert.Equal("OFF", ((TextBlock)page.FindName("OutputStateDisplay")).Text);
@@ -659,6 +662,26 @@ public sealed class YkDiagnosticToolViewTests
             window.ShowDialog();
             if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
         });
+    }
+
+    /// <summary>等待真实轮询更新两侧快照；设置超时边界，不用固定延时猜测读取已完成。</summary>
+    private static async Task WaitForIoSnapshot(IoViewModel page)
+    {
+        var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+        {
+            if (page.InputState.HasValue && page.OutputState.HasValue) ready.TrySetResult();
+        }
+        page.PropertyChanged += OnChanged;
+        try
+        {
+            if (page.InputState.HasValue && page.OutputState.HasValue) ready.TrySetResult();
+            await ready.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        }
+        finally
+        {
+            page.PropertyChanged -= OnChanged;
+        }
     }
 
     /// <summary>等待模型的实际忙碌状态结束，不用固定延时猜测自动读取完成。</summary>
