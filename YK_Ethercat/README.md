@@ -19,7 +19,7 @@
 .\YK_Ethercat\Copy-YouKongDependencies.ps1 -SdkDirectory 'D:\YouKong\ProCon' -Architecture x64 -DestinationDirectory 'H:\Application'
 ```
 
-构建和发布也会把 `Copy-YouKongDependencies.ps1` 与 `YouKongDependencies-Usage.txt` 复制到引用程序（Main、YK_Ethercat.Tool）的输出根目录。进入生成或发布目录后，在 PowerShell 执行以下命令，将依赖直接补齐到当前程序目录：
+构建和发布会把 `Copy-YouKongDependencies.cmd`、`Copy-YouKongDependencies.ps1` 与 `YouKongDependencies-Usage.txt` 复制到引用程序（Main、YK_Ethercat.Tool）的输出根目录。双击 CMD 即可从默认 SDK 收集 x64 依赖到该程序目录，执行成功或失败都会保留窗口，按任意键关闭。CMD 仅为本次 PowerShell 进程设置执行策略，不修改系统策略。命令行可传入 `-SdkDirectory "D:\YouKong\ProCon" -Architecture x86`；在源码目录双击则沿用 `Dependencies/x64` 或 `Dependencies/x86` 构建缓存。需要自定义目标时，仍可在 PowerShell 调用：
 
 ```powershell
 .\Copy-YouKongDependencies.ps1 -DestinationDirectory .

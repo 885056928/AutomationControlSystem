@@ -20,8 +20,8 @@
 
   <ItemGroup>
     <!-- 脚本与说明随引用项目传递，部署后可直接在程序目录补齐依赖。 -->
-    <None Remove="Copy-YouKongDependencies.ps1;YouKongDependencies-Usage.txt" />
-    <Content Include="Copy-YouKongDependencies.ps1;YouKongDependencies-Usage.txt">
+    <None Remove="Copy-YouKongDependencies.cmd;Copy-YouKongDependencies.ps1;YouKongDependencies-Usage.txt" />
+    <Content Include="Copy-YouKongDependencies.cmd;Copy-YouKongDependencies.ps1;YouKongDependencies-Usage.txt">
       <TargetPath>%(Filename)%(Extension)</TargetPath>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>

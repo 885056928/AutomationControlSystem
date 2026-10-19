@@ -1,17 +1,18 @@
 ﻿优易控依赖收集脚本使用说明
 
-本文件与 Copy-YouKongDependencies.ps1 会随构建、发布复制到程序根目录。
-在程序目录打开 PowerShell，执行：
+在生成或发布的程序目录中，双击 Copy-YouKongDependencies.cmd 即可执行。
+默认从 D:\YouKong\ProCon 收集 x64 依赖到 CMD 所在的程序目录。
+执行成功或失败都会保留窗口显示结果，按任意键关闭。
+CMD 调用同目录的 PowerShell 脚本，请保留这两个文件。
 
-.\Copy-YouKongDependencies.ps1 -DestinationDirectory .
-
-默认从 D:\YouKong\ProCon 收集 x64 依赖到当前程序目录。
-更换 SDK 来源或程序位数时执行：
-
-.\Copy-YouKongDependencies.ps1 -SdkDirectory 'D:\YouKong\ProCon' -Architecture x86 -DestinationDirectory .
+更换 SDK 来源或程序位数：在 CMD 所在目录打开命令提示符，执行：
+Copy-YouKongDependencies.cmd -SdkDirectory "D:\YouKong\ProCon" -Architecture x86
 
 Architecture 必须与最终运行程序的位数一致。只复制依赖，不连接控制器。
-脚本不带 DestinationDirectory 时，默认收集到脚本旁的 Dependenciesd 或 Dependencies，适用于源码构建缓存；补齐程序目录请使用上面的命令。
+在源码 YK_Ethercat 目录双击 CMD 时，依赖仍收集到 Dependencies\x64 或 Dependencies\x86，供构建使用。
+如需自定义目标目录，可在 PowerShell 中直接调用：
+.\Copy-YouKongDependencies.ps1 -DestinationDirectory 'H:\Application'
+
 复制前会检查依赖完整性、原生库位数和目标冲突，相同文件跳过。
 如需替换不同内容且正在使用的 DLL，请关闭使用这些 DLL 的程序后再执行。
 运行真实设备仍需安装厂商 Runtime、驱动及授权环境。
