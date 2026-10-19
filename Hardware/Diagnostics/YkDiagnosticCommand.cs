@@ -20,7 +20,8 @@ public sealed class YkDiagnosticCommand
     public string Title => Name;
     public string Key => Group + "." + Name;
     public bool IsReadOnly => Name.StartsWith("Read", StringComparison.Ordinal) || Name.StartsWith("Get", StringComparison.Ordinal);
-    public bool RequiresConfirmation => !IsReadOnly && Name is not ("StopAxis" or "PowerOff" or "SetEmgStopSoft");
+    /// <summary>轴使能、去使能、清报警与停止直接执行；运动和复位等其他写操作仍需确认。</summary>
+    public bool RequiresConfirmation => !IsReadOnly && Name is not ("StopAxis" or "PowerOn" or "PowerOff" or "ClearAxisWarn" or "SetEmgStopSoft");
     public string ParameterTemplate { get; }
     public string ParameterHelp { get; }
     public string Signature => Name + "(" + string.Join(", ", Method.GetParameters().Select(p => p.ParameterType.Name + " " + p.Name)) + ")";

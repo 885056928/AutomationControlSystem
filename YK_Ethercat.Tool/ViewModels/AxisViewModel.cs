@@ -557,7 +557,7 @@ public sealed class AxisViewModel : ObservableObject
         NotifyStatusTexts();
     }
 
-    /// <summary>使能沿用既有确认规则，确认前不触发 SDK 调用。</summary>
+    /// <summary>使能通过共享入口直接执行，仍保留连接、忙碌和目标轴校验。</summary>
     private Task ExecutePowerOn(object? parameter)
     {
         return _owner.RequestDiagnosticCommand("Axis.PowerOn", GetAxisParameters());
@@ -569,7 +569,7 @@ public sealed class AxisViewModel : ObservableObject
         return _owner.RequestDiagnosticCommand("Axis.PowerOff", GetAxisParameters());
     }
 
-    /// <summary>清报警通过共享确认入口执行，保持既有设备变更确认规则。</summary>
+    /// <summary>清报警通过共享入口直接执行，错误和返回结果沿用统一反馈。</summary>
     private Task ExecuteClearAlarm(object? parameter)
     {
         return _owner.RequestDiagnosticCommand("Axis.ClearAxisWarn", GetAxisParameters());

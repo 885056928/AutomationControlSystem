@@ -172,11 +172,10 @@ public sealed class YkDiagnosticToolViewTests
                     Assert.Equal("7", Assert.IsType<AxisViewModel>(page.DataContext).AxisIndex);
                     await vm.AxisPage.PowerOnCommand.ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                    Assert.True(vm.AxisPage.IsConfirmationPending);
-                    Assert.False(vm.AxisPage.IsEditable);
-                    Capture(window, $"yk-tool-axis-confirm-{width}.png");
-                    vm.AxisPage.CancelCommand.Execute(null);
-                    Assert.Equal(1, session.Executions);
+                    Assert.False(vm.AxisPage.IsConfirmationPending);
+                    Assert.True(vm.AxisPage.IsEditable);
+                    Capture(window, $"yk-tool-axis-enabled-{width}.png");
+                    Assert.Equal(2, session.Executions);
                 }
                 catch (Exception error)
                 {
@@ -386,7 +385,7 @@ public sealed class YkDiagnosticToolViewTests
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     await session.NextSnapshotRead.Task.WaitAsync(TimeSpan.FromSeconds(3));
                     await WaitUntilIdle(vm);
-                    await vm.AxisPage.PowerOnCommand.ExecuteAsync(null);
+                    await vm.AxisPage.MoveRelativeCommand.ExecuteAsync(null);
                     Assert.True(vm.IsConfirmationPending);
                     var pendingCalls = session.Calls.Count;
                     session.NextSnapshotRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

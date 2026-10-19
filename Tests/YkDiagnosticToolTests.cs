@@ -183,7 +183,7 @@ public sealed class YkDiagnosticToolTests
     }
 
     [Fact]
-    public async Task InjectedManager_RoutesConfirmedAxisControlAndStopOnlyToSelectedController()
+    public async Task InjectedManager_RoutesDirectAxisControlAndStopOnlyToSelectedController()
     {
         using var catalog = new YkEthercatHardware();
         var manager = new HardwareManager();
@@ -197,9 +197,7 @@ public sealed class YkDiagnosticToolTests
             await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
             vm.AxisPage.AxisIndex = "3";
             await vm.AxisPage.PowerOnCommand.ExecuteAsync(null);
-            Assert.True(vm.IsConfirmationPending);
-            Assert.Empty(selected.Executions);
-            await vm.ConfirmCommand.ExecuteAsync(null);
+            Assert.False(vm.IsConfirmationPending);
             Assert.Equal(new[] { ("Axis.PowerOn", "{\"axisIndex\":3}") }, selected.Executions);
             Assert.Equal(selected.Result, vm.StatusMessage);
             vm.AxisPage.AxisIndex = "4";

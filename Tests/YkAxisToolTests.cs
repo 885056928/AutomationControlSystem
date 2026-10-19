@@ -41,7 +41,7 @@ public sealed class YkAxisToolTests
     }
 
     [Fact]
-    public async Task AxisPage_ConfirmsCapturedTargetAndRoutesStopToSameAxis()
+    public async Task AxisPage_StateActionsExecuteDirectlyAndRoutesStopToSameAxis()
     {
         var session = new YkDiagnosticToolTests.FakeSession();
         var vm = new MainWindowViewModel(session);
@@ -51,25 +51,21 @@ public sealed class YkAxisToolTests
             var page = vm.AxisPage;
             page.AxisIndex = "3";
             await page.PowerOnCommand.ExecuteAsync(null);
-            Assert.True(page.IsConfirmationPending);
-            Assert.Equal(0, session.Executions);
-            page.AxisIndex = "8";
-            Assert.Equal("3", page.AxisIndex);
-            page.CancelCommand.Execute(null);
-            Assert.Equal(0, session.Executions);
-            await page.PowerOnCommand.ExecuteAsync(null);
-            await page.ConfirmCommand.ExecuteAsync(null);
+            Assert.False(page.IsConfirmationPending);
+            Assert.Equal(1, session.Executions);
             Assert.Equal("Axis.PowerOn", session.LastKey);
             Assert.Equal("{\"axisIndex\":3}", session.LastJson);
             await page.PowerOffCommand.ExecuteAsync(null);
             Assert.Equal("Axis.PowerOff", session.LastKey);
+            Assert.Equal(2, session.Executions);
             Assert.False(vm.IsConfirmationPending);
             await page.ClearAlarmCommand.ExecuteAsync(null);
-            Assert.True(vm.IsConfirmationPending);
-            await page.ConfirmCommand.ExecuteAsync(null);
+            Assert.False(vm.IsConfirmationPending);
             Assert.Equal("Axis.ClearAxisWarn", session.LastKey);
+            Assert.Equal(3, session.Executions);
             await page.StopCommand.ExecuteAsync(null);
             Assert.Equal(3u, session.LastStoppedAxis);
+            Assert.False(vm.IsConfirmationPending);
             Assert.Contains("停止指令已发送", vm.StatusMessage);
         }
         finally
