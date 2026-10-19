@@ -4,7 +4,7 @@ using YK_Ethercat.Tool.ViewModels;
 
 namespace Tests;
 
-/// <summary>IO 页通过模拟会话验证只读输入、输出确认、回读及轮询生命周期。</summary>
+/// <summary>IO 页验证字节/位地址、独立读取、输出切换确认、回读及轮询生命周期。</summary>
 public sealed class YkIoToolTests
 {
     [Fact]
@@ -15,21 +15,27 @@ public sealed class YkIoToolTests
         try
         {
             var page = vm.IoPage;
-            Assert.False(page.RefreshCommand.CanExecute(null));
+            Assert.False(page.ReadInputCommand.CanExecute(null));
             await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
             page.InputByteIndex = "4";
             page.OutputByteIndex = "9";
-            await page.RefreshCommand.ExecuteAsync(null);
-            Assert.Equal(new bool?[] { true, false, true, false, false, false, false, true }, page.Inputs.Select(point => point.State));
-            Assert.True(page.Outputs[1].State);
+            page.InputBitOffset = "7";
+            page.OutputBitOffset = "1";
+            await page.ReadInputCommand.ExecuteAsync(null);
+            await page.ReadOutputCommand.ExecuteAsync(null);
+            Assert.True(page.InputState);
+            Assert.True(page.OutputState);
             Assert.Equal(4u, ReadIndex(session.Calls[0].Json));
             Assert.Equal(9u, ReadIndex(session.Calls[1].Json));
+            using (var input = JsonDocument.Parse(session.Calls[0].Json))
+                Assert.Equal(7u, input.RootElement.GetProperty("bitOffset").GetUInt32());
             page.OutputByteIndex = "10";
-            Assert.All(page.Outputs, point => Assert.Null(point.State));
-            Assert.True(page.Inputs[0].State);
+            Assert.Null(page.OutputState);
+            Assert.True(page.InputState);
             session.FailRead = true;
-            await page.RefreshCommand.ExecuteAsync(null);
-            Assert.All(page.Inputs.Concat(page.Outputs), point => Assert.Null(point.State));
+            await page.ReadInputCommand.ExecuteAsync(null);
+            Assert.Null(page.InputState);
+            Assert.Null(page.OutputState);
             Assert.Contains("read failed", vm.StatusMessage);
         }
         finally
@@ -50,27 +56,28 @@ public sealed class YkIoToolTests
             await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
             var page = vm.IoPage;
             page.OutputByteIndex = "9";
-            var command = value ? page.SetOutputOnCommand : page.SetOutputOffCommand;
-            Assert.False(command.CanExecute(page.Inputs[2]));
-            await command.ExecuteAsync(page.Outputs[2]);
+            page.OutputBitOffset = "2";
+            var command = page.ToggleOutputCommand;
+            await command.ExecuteAsync(null);
             Assert.True(page.IsConfirmationPending);
-            Assert.Empty(session.Calls);
+            Assert.Equal("Io.ReadOutputBit", Assert.Single(session.Calls).Key);
             page.OutputByteIndex = "3";
             Assert.Equal("9", page.OutputByteIndex);
             vm.CancelCommand.Execute(null);
-            Assert.Empty(session.Calls);
-            await command.ExecuteAsync(page.Outputs[2]);
+            Assert.Single(session.Calls);
+            session.Calls.Clear();
+            await command.ExecuteAsync(null);
             await vm.ConfirmCommand.ExecuteAsync(null);
-            Assert.Equal(new[] { "Io.WriteOutputBit", "Io.ReadOutputByte" }, session.Calls.Select(call => call.Key));
-            using var json = JsonDocument.Parse(session.Calls[0].Json);
+            Assert.Equal(new[] { "Io.ReadOutputBit", "Io.WriteOutputBit", "Io.ReadOutputBit" }, session.Calls.Select(call => call.Key));
+            using var json = JsonDocument.Parse(session.Calls[1].Json);
             Assert.Equal(9u, json.RootElement.GetProperty("byteIndex").GetUInt32());
             Assert.Equal(2u, json.RootElement.GetProperty("bitOffset").GetUInt32());
             Assert.Equal(value, json.RootElement.GetProperty("value").GetBoolean());
-            Assert.Equal(value, page.Outputs[2].State);
-            Assert.True(page.Outputs[7].State);
+            Assert.Equal(value, page.OutputState);
+            Assert.Equal(value ? 132 : 128, session.Output);
             Assert.Contains("实际回读", vm.StatusMessage);
             await vm.SystemPage.DisconnectCommand.ExecuteAsync(null);
-            Assert.All(page.Outputs, point => Assert.Null(point.State));
+            Assert.Null(page.OutputState);
         }
         finally
         {
@@ -86,11 +93,10 @@ public sealed class YkIoToolTests
         try
         {
             await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
-            await vm.IoPage.RefreshCommand.ExecuteAsync(null);
-            await vm.IoPage.SetOutputOnCommand.ExecuteAsync(vm.IoPage.Outputs[0]);
+            await vm.IoPage.ToggleOutputCommand.ExecuteAsync(null);
             await vm.ConfirmCommand.ExecuteAsync(null);
             Assert.Contains("回读与目标值不一致", vm.StatusMessage);
-            Assert.All(vm.IoPage.Outputs, point => Assert.Null(point.State));
+            Assert.Null(vm.IoPage.OutputState);
         }
         finally
         {
@@ -111,9 +117,79 @@ public sealed class YkIoToolTests
         {
             await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
             vm.IoPage.OutputByteIndex = invalid;
-            Assert.False(vm.IoPage.RefreshCommand.CanExecute(null));
-            Assert.False(vm.IoPage.SetOutputOnCommand.CanExecute(vm.IoPage.Outputs[0]));
-            Assert.NotEmpty(vm.IoPage.AddressValidationMessage);
+            Assert.False(vm.IoPage.ReadOutputCommand.CanExecute(null));
+            Assert.False(vm.IoPage.ToggleOutputCommand.CanExecute(null));
+            Assert.NotEmpty(vm.IoPage.OutputValidationMessage);
+        }
+        finally
+        {
+            await vm.ShutdownAsync();
+        }
+    }
+
+    [Theory]
+    [InlineData("8")]
+    [InlineData("-1")]
+    [InlineData("1.5")]
+    [InlineData("")]
+    public async Task InvalidBit_OnlyDisablesItsOwnSide(string invalid)
+    {
+        var vm = new MainWindowViewModel(new IoSession());
+        try
+        {
+            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+            vm.IoPage.OutputBitOffset = invalid;
+            Assert.False(vm.IoPage.ReadOutputCommand.CanExecute(null));
+            Assert.False(vm.IoPage.ToggleOutputCommand.CanExecute(null));
+            Assert.True(vm.IoPage.ReadInputCommand.CanExecute(null));
+            vm.IoPage.InputBitOffset = invalid;
+            vm.IoPage.OutputBitOffset = "7";
+            Assert.False(vm.IoPage.ReadInputCommand.CanExecute(null));
+            Assert.True(vm.IoPage.ReadOutputCommand.CanExecute(null));
+            Assert.True(vm.IoPage.ToggleOutputCommand.CanExecute(null));
+        }
+        finally
+        {
+            await vm.ShutdownAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Toggle_UsesFreshReadInsteadOfDisplayedSnapshot()
+    {
+        var session = new IoSession { Output = 0 };
+        var vm = new MainWindowViewModel(session);
+        try
+        {
+            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+            await vm.IoPage.ReadOutputCommand.ExecuteAsync(null);
+            Assert.False(vm.IoPage.OutputState);
+            session.Output = 1;
+            await vm.IoPage.ToggleOutputCommand.ExecuteAsync(null);
+            Assert.Contains("ON → OFF", vm.PendingSummary);
+            await vm.ConfirmCommand.ExecuteAsync(null);
+            Assert.False(vm.IoPage.OutputState);
+            Assert.Equal(0, session.Output);
+        }
+        finally
+        {
+            await vm.ShutdownAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Toggle_FailedPreflightReadNeverCreatesWriteRequest()
+    {
+        var session = new IoSession { FailRead = true };
+        var vm = new MainWindowViewModel(session);
+        try
+        {
+            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+            await vm.IoPage.ToggleOutputCommand.ExecuteAsync(null);
+            Assert.False(vm.IsConfirmationPending);
+            Assert.Null(vm.IoPage.OutputState);
+            Assert.Equal("Io.ReadOutputBit", Assert.Single(session.Calls).Key);
+            Assert.Contains("read failed", vm.StatusMessage);
         }
         finally
         {
@@ -140,13 +216,13 @@ public sealed class YkIoToolTests
             await (Task)InvokePage(page, "ReadAutomaticallyAsync")!;
             Assert.Equal(2, session.Calls.Count);
             Assert.Equal("控制器已连接。", vm.StatusMessage);
-            await page.SetOutputOnCommand.ExecuteAsync(page.Outputs[0]);
+            await page.ToggleOutputCommand.ExecuteAsync(null);
             await (Task)InvokePage(page, "ReadAutomaticallyAsync")!;
-            Assert.Equal(2, session.Calls.Count);
+            Assert.Equal(3, session.Calls.Count);
             vm.CancelCommand.Execute(null);
             InvokePage(page, "SetPageActive", false);
             await (Task)InvokePage(page, "ReadAutomaticallyAsync")!;
-            Assert.Equal(2, session.Calls.Count);
+            Assert.Equal(3, session.Calls.Count);
         }
         finally
         {
@@ -180,14 +256,21 @@ public sealed class YkIoToolTests
         public override void Disconnect() => _connected = false;
         public override void Dispose() => _connected = false;
 
+        private static string ReadBit(byte value, string json)
+        {
+            using var document = JsonDocument.Parse(json);
+            var bit = document.RootElement.GetProperty("bitOffset").GetUInt32();
+            return JsonSerializer.Serialize((value & 1 << (int)bit) != 0);
+        }
+
         public override string Execute(string key, string json)
         {
             Calls.Add((key, json));
             if (key.StartsWith("Io.Read") && FailRead) throw new InvalidOperationException("read failed");
             switch (key)
             {
-                case "Io.ReadInputByte": return "133";
-                case "Io.ReadOutputByte": return Output.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                case "Io.ReadInputBit": return ReadBit(133, json);
+                case "Io.ReadOutputBit": return ReadBit(Output, json);
                 case "Io.WriteOutputBit":
                     using (var document = JsonDocument.Parse(json))
                     {

@@ -612,23 +612,24 @@ public sealed class YkDiagnosticToolViewTests
                     address.Focus();
                     await WaitUntilIdle(vm);
                     vm.IoPage.OutputByteIndex = "9";
-                    await vm.IoPage.RefreshCommand.ExecuteAsync(null);
-                    var inputs = (ItemsControl)page.FindName("InputPoints");
-                    var outputs = (ItemsControl)page.FindName("OutputPoints");
-                    Assert.Equal(8, inputs.Items.Count);
-                    Assert.Equal(8, outputs.Items.Count);
-                    Assert.Empty(VisualChildren(inputs).OfType<Button>());
-                    var buttons = VisualChildren(outputs).OfType<Button>().ToArray();
-                    Assert.Equal(16, buttons.Length);
+                    vm.IoPage.OutputBitOffset = "2";
+                    vm.IoPage.InputBitOffset = "7";
+                    await vm.IoPage.ReadInputCommand.ExecuteAsync(null);
+                    await vm.IoPage.ReadOutputCommand.ExecuteAsync(null);
+                    var readInput = (Button)page.FindName("ReadInputButton");
+                    var readOutput = (Button)page.FindName("ReadOutputButton");
+                    var toggle = (Button)page.FindName("ToggleOutputButton");
+                    Assert.Same(vm.IoPage.ReadInputCommand, readInput.Command);
+                    Assert.Same(vm.IoPage.ReadOutputCommand, readOutput.Command);
+                    Assert.Same(vm.IoPage.ToggleOutputCommand, toggle.Command);
+                    Assert.Equal("ON", ((TextBlock)page.FindName("InputStateDisplay")).Text);
+                    Assert.Equal("OFF", ((TextBlock)page.FindName("OutputStateDisplay")).Text);
                     var foreground = ((SolidColorBrush)page.FindResource("TextPrimaryBrush")).Color;
                     foreach (var label in VisualChildren(page).OfType<Label>())
                         Assert.Equal(foreground, ((SolidColorBrush)label.Foreground).Color);
-                    foreach (var text in VisualChildren(outputs).OfType<TextBlock>().Where(text => text.Text.StartsWith("位 ") || text.Text is "ON" or "OFF"))
-                        Assert.Equal(foreground, ((SolidColorBrush)text.Foreground).Color);
-                    Assert.Same(vm.IoPage.SetOutputOnCommand, buttons[0].Command);
-                    Assert.Same(vm.IoPage.SetOutputOffCommand, buttons[1].Command);
-                    Assert.Same(vm.IoPage.Outputs[0], buttons[0].CommandParameter);
-                    await vm.IoPage.SetOutputOnCommand.ExecuteAsync(buttons[0].CommandParameter);
+                    foreach (var name in new[] { "InputBitOffsetInput", "OutputBitOffsetInput" })
+                        Assert.IsType<TextBox>(page.FindName(name));
+                    await vm.IoPage.ToggleOutputCommand.ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     var cancel = (Button)page.FindName("IoCancelButton");
                     Assert.True(cancel.IsKeyboardFocused);
@@ -637,9 +638,12 @@ public sealed class YkDiagnosticToolViewTests
                     var point = confirm.TranslatePoint(new Point(), page);
                     Assert.True(point.Y + confirm.ActualHeight <= page.ActualHeight + 1);
                     Assert.True(((ScrollViewer)page.FindName("IoStatesScrollViewer")).ViewportHeight > 100);
-                    Assert.True(buttons.All(button => button.ActualWidth >= 50));
+                    Assert.True(toggle.ActualWidth >= 90);
+                    var togglePosition = toggle.TranslatePoint(new Point(), page);
+                    Assert.True(togglePosition.X + toggle.ActualWidth <= page.ActualWidth + 1);
+                    Assert.True(togglePosition.Y + toggle.ActualHeight <= page.ActualHeight + 1);
                     await vm.ConfirmCommand.ExecuteAsync(null);
-                    Assert.True(vm.IoPage.Outputs[0].State);
+                    Assert.True(vm.IoPage.OutputState);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     Capture(window, $"yk-tool-io-page-{width}.png");
                 }

@@ -14,23 +14,16 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="../Resources/DiagnosticStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <DataTemplate x:Key="IoStateTemplate">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Width="4" Height="18" CornerRadius="2" Margin="0,0,8,0">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Setter Property="Background" Value="{DynamicResource TextSecondaryBrush}" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding State}" Value="True">
-                                        <Setter Property="Background" Value="{DynamicResource SuccessBrush}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-                    </Border>
-                    <TextBlock Foreground="{DynamicResource TextPrimaryBrush}" Text="{Binding StateText}" Width="40" VerticalAlignment="Center" />
-                </StackPanel>
-            </DataTemplate>
+            <Style x:Key="IoStateDisplayStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="28" />
+                <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
     <Grid>
@@ -39,16 +32,12 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <StackPanel Margin="0,0,0,12">
-            <DockPanel Margin="0,0,0,8">
-                <Button x:Name="RefreshIoButton" Content="刷新状态" Command="{Binding RefreshCommand}" DockPanel.Dock="Right" />
-                <TextBlock Text="IO控制" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
-            </DockPanel>
-            <TextBlock Text="按 Runtime 全局字节索引读取，每字节 8 位；此处索引不等同于配置中的板卡编号。"
+        <StackPanel Margin="0,0,0,16">
+            <TextBlock Text="IO控制" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10" />
+            <TextBlock Text="字节序号为 Runtime 全局地址；位偏移范围 0～7，按指定单个位读取状态。"
                        Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
-            <TextBlock Text="可见时每轮读取完成后间隔 500 ms 更新；输入只读，输出写入后回读实际值。"
+            <TextBlock Text="可见时每轮读取完成后间隔 500 ms 更新；输出切换前读取实际状态，写入后回读确认。"
                        Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
-            <TextBlock Text="{Binding AddressValidationMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
             <TextBlock Text="请先在系统页面连接控制器。" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
@@ -68,58 +57,65 @@
                     <ColumnDefinition Width="12" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Padding="12" Style="{DynamicResource PanelBorderStyle}" VerticalAlignment="Top">
+                <Border Grid.Column="0" Padding="16" Style="{DynamicResource PanelBorderStyle}" VerticalAlignment="Top">
                     <StackPanel>
-                        <TextBlock Text="数字输入 DI" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
-                        <Label Foreground="{DynamicResource TextPrimaryBrush}" Content="Runtime 输入字节索引" Target="{Binding ElementName=InputByteIndexInput}" Padding="0,0,0,4" />
-                        <TextBox x:Name="InputByteIndexInput" Text="{Binding InputByteIndex, UpdateSourceTrigger=PropertyChanged}"
-                                 IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}"
-                                 GotKeyboardFocus="OnAddressFocusChanged" LostKeyboardFocus="OnAddressFocusChanged" Margin="0,0,0,12" />
-                        <ItemsControl x:Name="InputPoints" ItemsSource="{Binding Inputs}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Padding="10,8" Margin="0,0,0,6" CornerRadius="4" Background="{DynamicResource SurfaceRaisedBrush}" MinHeight="44">
-                                        <DockPanel>
-                                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource IoStateTemplate}" DockPanel.Dock="Right" />
-                                            <TextBlock Foreground="{DynamicResource TextPrimaryBrush}" Text="{Binding Name}" VerticalAlignment="Center" />
-                                        </DockPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        <TextBlock Text="输入设置" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,16" />
+                        <UniformGrid Columns="2">
+                            <StackPanel Margin="0,0,10,0">
+                                <Label Foreground="{DynamicResource TextPrimaryBrush}" Content="字节序号" Target="{Binding ElementName=InputByteIndexInput}" Padding="0,0,0,4" />
+                                <TextBox x:Name="InputByteIndexInput" Text="{Binding InputByteIndex, UpdateSourceTrigger=PropertyChanged}"
+                                         IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}"
+                                         GotKeyboardFocus="OnAddressFocusChanged" LostKeyboardFocus="OnAddressFocusChanged" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,10,0">
+                                <Label Foreground="{DynamicResource TextPrimaryBrush}" Content="位偏移（0～7）" Target="{Binding ElementName=InputBitOffsetInput}" Padding="0,0,0,4" />
+                                <TextBox x:Name="InputBitOffsetInput" Text="{Binding InputBitOffset, UpdateSourceTrigger=PropertyChanged}"
+                                         IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}"
+                                         GotKeyboardFocus="OnAddressFocusChanged" LostKeyboardFocus="OnAddressFocusChanged" />
+                            </StackPanel>
+                        </UniformGrid>
+                        <TextBlock Text="{Binding InputValidationMessage}" MinHeight="38" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,4" />
+                        <Border Padding="16" CornerRadius="6" Background="{DynamicResource SurfaceRaisedBrush}" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock Text="当前状态" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8" />
+                                <TextBlock x:Name="InputStateDisplay" Text="{Binding InputStateText}" Tag="{Binding InputState}"
+                                           Style="{StaticResource IoStateDisplayStyle}" AutomationProperties.LiveSetting="Polite" />
+                            </StackPanel>
+                        </Border>
+                        <WrapPanel>
+                            <Button x:Name="ReadInputButton" Content="状态读取" Command="{Binding ReadInputCommand}" />
+                        </WrapPanel>
                     </StackPanel>
                 </Border>
-                <Border Grid.Column="2" Padding="12" Style="{DynamicResource PanelBorderStyle}" VerticalAlignment="Top">
+                <Border Grid.Column="2" Padding="16" Style="{DynamicResource PanelBorderStyle}" VerticalAlignment="Top">
                     <StackPanel>
-                        <TextBlock Text="数字输出 DO" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
-                        <Label Foreground="{DynamicResource TextPrimaryBrush}" Content="Runtime 输出字节索引" Target="{Binding ElementName=OutputByteIndexInput}" Padding="0,0,0,4" />
-                        <TextBox x:Name="OutputByteIndexInput" Text="{Binding OutputByteIndex, UpdateSourceTrigger=PropertyChanged}"
-                                 IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}"
-                                 GotKeyboardFocus="OnAddressFocusChanged" LostKeyboardFocus="OnAddressFocusChanged" Margin="0,0,0,12" />
-                        <ItemsControl x:Name="OutputPoints" ItemsSource="{Binding Outputs}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Padding="10,5" Margin="0,0,0,6" CornerRadius="4" Background="{DynamicResource SurfaceRaisedBrush}" MinHeight="44">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="56" />
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Foreground="{DynamicResource TextPrimaryBrush}" Text="{Binding Name}" VerticalAlignment="Center" />
-                                            <ContentControl Grid.Column="1" Content="{Binding}" ContentTemplate="{StaticResource IoStateTemplate}" />
-                                            <Button Grid.Column="2" Content="置位" MinWidth="52" Padding="6,0" Margin="0,0,6,0"
-                                                    Command="{Binding DataContext.SetOutputOnCommand, RelativeSource={RelativeSource AncestorType={x:Type local:IoView}}}"
-                                                    CommandParameter="{Binding}" AutomationProperties.Name="{Binding BitOffset, StringFormat=位 {0} 置位}" />
-                                            <Button Grid.Column="3" Content="复位" MinWidth="52" Padding="6,0"
-                                                    Command="{Binding DataContext.SetOutputOffCommand, RelativeSource={RelativeSource AncestorType={x:Type local:IoView}}}"
-                                                    CommandParameter="{Binding}" AutomationProperties.Name="{Binding BitOffset, StringFormat=位 {0} 复位}" />
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        <TextBlock Text="输出设置" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,16" />
+                        <UniformGrid Columns="2">
+                            <StackPanel Margin="0,0,10,0">
+                                <Label Foreground="{DynamicResource TextPrimaryBrush}" Content="字节序号" Target="{Binding ElementName=OutputByteIndexInput}" Padding="0,0,0,4" />
+                                <TextBox x:Name="OutputByteIndexInput" Text="{Binding OutputByteIndex, UpdateSourceTrigger=PropertyChanged}"
+                                         IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}"
+                                         GotKeyboardFocus="OnAddressFocusChanged" LostKeyboardFocus="OnAddressFocusChanged" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,10,0">
+                                <Label Foreground="{DynamicResource TextPrimaryBrush}" Content="位偏移（0～7）" Target="{Binding ElementName=OutputBitOffsetInput}" Padding="0,0,0,4" />
+                                <TextBox x:Name="OutputBitOffsetInput" Text="{Binding OutputBitOffset, UpdateSourceTrigger=PropertyChanged}"
+                                         IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}"
+                                         GotKeyboardFocus="OnAddressFocusChanged" LostKeyboardFocus="OnAddressFocusChanged" />
+                            </StackPanel>
+                        </UniformGrid>
+                        <TextBlock Text="{Binding OutputValidationMessage}" MinHeight="38" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,4" />
+                        <Border Padding="16" CornerRadius="6" Background="{DynamicResource SurfaceRaisedBrush}" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock Text="当前状态" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8" />
+                                <TextBlock x:Name="OutputStateDisplay" Text="{Binding OutputStateText}" Tag="{Binding OutputState}"
+                                           Style="{StaticResource IoStateDisplayStyle}" AutomationProperties.LiveSetting="Polite" />
+                            </StackPanel>
+                        </Border>
+                        <WrapPanel>
+                            <Button x:Name="ReadOutputButton" Content="状态读取" Command="{Binding ReadOutputCommand}" />
+                            <Button x:Name="ToggleOutputButton" Content="状态切换" Command="{Binding ToggleOutputCommand}" Margin="10,0,0,0" />
+                        </WrapPanel>
                     </StackPanel>
                 </Border>
             </Grid>

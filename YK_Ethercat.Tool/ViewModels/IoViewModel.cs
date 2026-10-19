@@ -6,18 +6,16 @@ using Hardware.Diagnostics;
 
 namespace YK_Ethercat.Tool.ViewModels;
 
-/// <summary>IO 页按 Runtime 全局字节读状态、按位写输出，复用主窗口任务和确认边界。</summary>
+/// <summary>IO 页按字节序号及位偏移读写单个位，复用主窗口任务和确认边界。</summary>
 public sealed class IoViewModel : ObservableObject
 {
     internal IoViewModel(MainWindowViewModel owner, YkDiagnosticSession session)
     {
         _owner = owner;
         _session = session;
-        Inputs = Enumerable.Range(0, 8).Select(bit => new IoPointViewModel((uint)bit)).ToArray();
-        Outputs = Enumerable.Range(0, 8).Select(bit => new IoPointViewModel((uint)bit)).ToArray();
-        RefreshCommand = new AsyncRelayCommand(ExecuteRefresh, CanRefresh, _owner.ReportError);
-        SetOutputOnCommand = new AsyncRelayCommand(ExecuteSetOutputOn, CanWriteOutput, _owner.ReportError);
-        SetOutputOffCommand = new AsyncRelayCommand(ExecuteSetOutputOff, CanWriteOutput, _owner.ReportError);
+        ReadInputCommand = new AsyncRelayCommand(ExecuteReadInput, CanReadInput, _owner.ReportError);
+        ReadOutputCommand = new AsyncRelayCommand(ExecuteReadOutput, CanReadOutput, _owner.ReportError);
+        ToggleOutputCommand = new AsyncRelayCommand(ExecuteToggleOutput, CanToggleOutput, _owner.ReportError);
         _readTimer.Tick += OnReadTimerTick;
     }
 
@@ -31,8 +29,14 @@ public sealed class IoViewModel : ObservableObject
     private bool _editing;
     private string _inputByteIndex = "0";
     private string _outputByteIndex = "0";
-    public IReadOnlyList<IoPointViewModel> Inputs { get; }
-    public IReadOnlyList<IoPointViewModel> Outputs { get; }
+    private string _inputBitOffset = "0";
+    private string _outputBitOffset = "0";
+    private bool? _inputState;
+    private bool? _outputState;
+    public bool? InputState => _inputState;
+    public bool? OutputState => _outputState;
+    public string InputStateText => StateText(InputState);
+    public string OutputStateText => StateText(OutputState);
     public bool IsEditable => _owner.IsEditable;
     public bool IsConnected => _session.IsConnected;
     public bool IsConfirmationPending => _owner.IsConfirmationPending;
@@ -40,31 +44,41 @@ public sealed class IoViewModel : ObservableObject
     public string InputByteIndex
     {
         get => _inputByteIndex;
-        set => SetAddress(ref _inputByteIndex, value, nameof(InputByteIndex), Inputs);
+        set => SetAddress(ref _inputByteIndex, value, nameof(InputByteIndex), false);
     }
     public string OutputByteIndex
     {
         get => _outputByteIndex;
-        set => SetAddress(ref _outputByteIndex, value, nameof(OutputByteIndex), Outputs);
+        set => SetAddress(ref _outputByteIndex, value, nameof(OutputByteIndex), true);
     }
-    public string AddressValidationMessage => TryReadIndex(InputByteIndex, out _) && TryReadIndex(OutputByteIndex, out _)
-        ? "" : "Runtime 字节索引必须为非负整数；有效地址以控制器实际配置为准。";
+    public string InputBitOffset
+    {
+        get => _inputBitOffset;
+        set => SetAddress(ref _inputBitOffset, value, nameof(InputBitOffset), false);
+    }
+    public string OutputBitOffset
+    {
+        get => _outputBitOffset;
+        set => SetAddress(ref _outputBitOffset, value, nameof(OutputBitOffset), true);
+    }
+    public string InputValidationMessage => IsAddressValid(false) ? "" : "字节序号必须为非负整数，位偏移必须为 0～7。";
+    public string OutputValidationMessage => IsAddressValid(true) ? "" : "字节序号必须为非负整数，位偏移必须为 0～7。";
     #endregion
 
     #region 命令
-    public AsyncRelayCommand RefreshCommand { get; }
-    public AsyncRelayCommand SetOutputOnCommand { get; }
-    public AsyncRelayCommand SetOutputOffCommand { get; }
+    public AsyncRelayCommand ReadInputCommand { get; }
+    public AsyncRelayCommand ReadOutputCommand { get; }
+    public AsyncRelayCommand ToggleOutputCommand { get; }
     public AsyncRelayCommand ConfirmCommand => _owner.ConfirmCommand;
     public RelayCommand CancelCommand => _owner.CancelCommand;
     #endregion
 
     #region 方法
     /// <summary>地址改变即废弃该列旧值，确认及执行期间禁止切换请求目标。</summary>
-    private void SetAddress(ref string field, string value, string name, IReadOnlyList<IoPointViewModel> points)
+    private void SetAddress(ref string field, string value, string name, bool output)
     {
         if (!IsEditable || !SetProperty(ref field, value, name)) return;
-        UpdatePoints(points, null);
+        SetState(output, null);
         RefreshState();
     }
 
@@ -75,92 +89,114 @@ public sealed class IoViewModel : ObservableObject
 
     private bool Supports(string key) => _session.Commands.Any(command => command.Key == key);
 
-    private bool CanRefresh(object? parameter)
+    private bool IsAddressValid(bool output)
     {
-        return IsEditable && IsConnected && AddressValidationMessage.Length == 0
-            && Supports("Io.ReadInputByte") && Supports("Io.ReadOutputByte");
+        return TryReadIndex(output ? OutputByteIndex : InputByteIndex, out _)
+            && TryReadIndex(output ? OutputBitOffset : InputBitOffset, out var bit) && bit < 8;
     }
 
-    private Task ExecuteRefresh(object? parameter) => ReadSnapshotAsync(true);
-
-    /// <summary>两列读取串行完成后再更新，避免一次失败留下半组旧值。</summary>
-    private Task ReadSnapshotAsync(bool reportStatus)
+    private bool CanReadInput(object? parameter) => CanRead(false);
+    private bool CanReadOutput(object? parameter) => CanRead(true);
+    private bool CanRead(bool output)
     {
-        var input = uint.Parse(InputByteIndex, CultureInfo.InvariantCulture);
-        var output = uint.Parse(OutputByteIndex, CultureInfo.InvariantCulture);
-        byte inputValue = 0;
-        byte outputValue = 0;
-        return _owner.RunAsync("读取 IO 状态",
-            () => ReadSnapshot(input, output, out inputValue, out outputValue),
-            completed: _ => UpdateSnapshot(inputValue, outputValue), reportStatus: reportStatus, failed: ClearSnapshot);
+        return IsEditable && IsConnected && IsAddressValid(output)
+            && Supports(output ? "Io.ReadOutputBit" : "Io.ReadInputBit");
     }
 
-    private string ReadSnapshot(uint input, uint output, out byte inputValue, out byte outputValue)
+    private Task ExecuteReadInput(object? parameter) => ReadStateAsync(false, true);
+    private Task ExecuteReadOutput(object? parameter) => ReadStateAsync(true, true);
+
+    /// <summary>两侧独立校验和读取；一侧地址无效不阻止另一侧的有效操作。</summary>
+    private Task ReadStateAsync(bool output, bool reportStatus)
     {
-        inputValue = ReadByte("Io.ReadInputByte", input);
-        outputValue = ReadByte("Io.ReadOutputByte", output);
-        return $"IO 状态已读取：输入字节 {input} = {inputValue}，输出字节 {output} = {outputValue}。";
+        var index = uint.Parse(output ? OutputByteIndex : InputByteIndex, CultureInfo.InvariantCulture);
+        var bit = uint.Parse(output ? OutputBitOffset : InputBitOffset, CultureInfo.InvariantCulture);
+        bool readback = false;
+        return _owner.RunAsync(output ? "读取输出状态" : "读取输入状态",
+            () => ReadState(output, index, bit, out readback),
+            completed: _ => SetState(output, readback), reportStatus: reportStatus, failed: () => SetState(output, null));
     }
 
-    private byte ReadByte(string key, uint index)
+    private string ReadState(bool output, uint index, uint bit, out bool readback)
     {
-        return JsonSerializer.Deserialize<byte>(_session.Execute(key, JsonSerializer.Serialize(new { byteIndex = index })));
+        readback = ReadBit(output, index, bit);
+        return $"{(output ? "输出" : "输入")}字节 {index} 位 {bit} 实际状态：{StateText(readback)}。";
     }
 
-    private bool CanWriteOutput(object? parameter)
+    private bool ReadBit(bool output, uint index, uint bit)
     {
-        return IsEditable && IsConnected && TryReadIndex(OutputByteIndex, out _)
-            && parameter is IoPointViewModel point && Outputs.Contains(point)
-            && Supports("Io.WriteOutputBit") && Supports("Io.ReadOutputByte");
+        var key = output ? "Io.ReadOutputBit" : "Io.ReadInputBit";
+        return JsonSerializer.Deserialize<bool>(_session.Execute(key, JsonSerializer.Serialize(new { byteIndex = index, bitOffset = bit })));
     }
 
-    private Task ExecuteSetOutputOn(object? parameter) => RequestOutput((IoPointViewModel)parameter!, true);
-    private Task ExecuteSetOutputOff(object? parameter) => RequestOutput((IoPointViewModel)parameter!, false);
+    private bool CanToggleOutput(object? parameter)
+    {
+        return CanRead(true) && Supports("Io.WriteOutputBit");
+    }
 
-    /// <summary>只允许修改本页输出位，确认快照固定字节、位及目标值，不做整字节读改写。</summary>
-    private Task RequestOutput(IoPointViewModel point, bool value)
+    /// <summary>切换前重新读取实际状态，避免将旧快照或未知状态当作当前值；确认前不写输出。</summary>
+    private async Task ExecuteToggleOutput(object? parameter)
     {
         var index = uint.Parse(OutputByteIndex, CultureInfo.InvariantCulture);
-        var json = JsonSerializer.Serialize(new { byteIndex = index, bitOffset = point.BitOffset, value });
+        var bit = uint.Parse(OutputBitOffset, CultureInfo.InvariantCulture);
+        bool readback = false;
+        bool? current = null;
+        await _owner.RunAsync("读取待切换的输出状态",
+            () => ReadState(true, index, bit, out readback),
+            completed: CompleteRead, failed: ClearOutputs);
+        if (!current.HasValue || !IsEditable || !IsConnected) return;
+        var value = !current.Value;
+        var json = JsonSerializer.Serialize(new { byteIndex = index, bitOffset = bit, value });
         _session.Commands.Single(command => command.Key == "Io.WriteOutputBit").ValidateParameters(json);
-        var title = $"输出字节 {index} 位 {point.BitOffset} {(value ? "置位（ON）" : "复位（OFF）")}";
-        return _owner.RequestConfirmedOperation(title, json, () => WriteOutputAsync(index, point.BitOffset, value, json));
+        var title = $"输出字节 {index} 位 {bit}：{StateText(current)} → {StateText(value)}";
+        await _owner.RequestConfirmedOperation(title, json, () => WriteOutputAsync(index, bit, value, json));
+
+        // 仅在读取真实成功后允许生成切换请求，异常不能被默认 false 掩盖。
+        void CompleteRead(string result)
+        {
+            current = readback;
+            SetState(true, readback);
+        }
     }
 
     private Task WriteOutputAsync(uint index, uint bit, bool value, string json)
     {
-        byte readback = 0;
-        return _owner.RunAsync("写入输出位",
+        bool readback = false;
+        return _owner.RunAsync("切换输出状态",
             () => WriteAndReadOutput(index, bit, value, json, out readback),
-            completed: _ => UpdatePoints(Outputs, readback), failed: ClearOutputs);
+            completed: _ => SetState(true, readback), failed: ClearOutputs);
     }
 
-    /// <summary>写后回读实际输出；值不一致视为失败，不用目标值模拟成功。</summary>
-    private string WriteAndReadOutput(uint index, uint bit, bool value, string json, out byte readback)
+    /// <summary>只写指定输出位并回读；不一致则报告失败，不用目标值模拟成功。</summary>
+    private string WriteAndReadOutput(uint index, uint bit, bool value, string json, out bool readback)
     {
         _session.Execute("Io.WriteOutputBit", json);
-        readback = ReadByte("Io.ReadOutputByte", index);
-        if (((readback >> (int)bit & 1) != 0) != value)
+        readback = ReadBit(true, index, bit);
+        if (readback != value)
             throw new InvalidOperationException($"输出字节 {index} 位 {bit} 回读与目标值不一致，请检查控制器。");
-        return $"输出字节 {index} 位 {bit} 已{(value ? "置位" : "复位")}，实际回读 {(value ? "ON" : "OFF")}。";
+        return $"输出字节 {index} 位 {bit} 已切换，实际回读 {StateText(readback)}。";
     }
 
-    private static void UpdatePoints(IReadOnlyList<IoPointViewModel> points, byte? value)
+    private static string StateText(bool? state) => state.HasValue ? state.Value ? "ON" : "OFF" : "未知";
+
+    private void SetState(bool output, bool? value)
     {
-        foreach (var point in points)
-            point.Update(value.HasValue ? (value.Value & 1 << (int)point.BitOffset) != 0 : null);
+        if (output)
+        {
+            if (!SetProperty(ref _outputState, value, nameof(OutputState))) return;
+            OnPropertyChanged(nameof(OutputStateText));
+        }
+        else
+        {
+            if (!SetProperty(ref _inputState, value, nameof(InputState))) return;
+            OnPropertyChanged(nameof(InputStateText));
+        }
     }
 
-    private void UpdateSnapshot(byte input, byte output)
-    {
-        UpdatePoints(Inputs, input);
-        UpdatePoints(Outputs, output);
-    }
-
-    private void ClearOutputs() => UpdatePoints(Outputs, null);
+    private void ClearOutputs() => SetState(true, null);
     private void ClearSnapshot()
     {
-        UpdatePoints(Inputs, null);
+        SetState(false, null);
         ClearOutputs();
     }
 
@@ -193,12 +229,13 @@ public sealed class IoViewModel : ObservableObject
 
     internal async Task ReadAutomaticallyAsync()
     {
-        if (!_pageActive || _reading || _editing || !CanRefresh(null)) return;
+        if (!_pageActive || _reading || _editing || !(CanRead(false) || CanRead(true))) return;
         _reading = true;
         _readTimer.Stop();
         try
         {
-            await ReadSnapshotAsync(false);
+            if (CanRead(false)) await ReadStateAsync(false, false);
+            if (CanRead(true)) await ReadStateAsync(true, false);
         }
         finally
         {
@@ -209,7 +246,7 @@ public sealed class IoViewModel : ObservableObject
 
     private void UpdateReadSchedule()
     {
-        if (_pageActive && !_reading && !_editing && CanRefresh(null)) _readTimer.Start();
+        if (_pageActive && !_reading && !_editing && (CanRead(false) || CanRead(true))) _readTimer.Start();
         else _readTimer.Stop();
     }
 
@@ -224,11 +261,11 @@ public sealed class IoViewModel : ObservableObject
     internal void RefreshState()
     {
         if (!IsConnected) ClearSnapshot();
-        foreach (var name in new[] { nameof(IsEditable), nameof(IsConnected), nameof(IsConfirmationPending), nameof(PendingSummary), nameof(AddressValidationMessage) })
+        foreach (var name in new[] { nameof(IsEditable), nameof(IsConnected), nameof(IsConfirmationPending), nameof(PendingSummary), nameof(InputValidationMessage), nameof(OutputValidationMessage) })
             OnPropertyChanged(name);
-        RefreshCommand.RaiseCanExecuteChanged();
-        SetOutputOnCommand.RaiseCanExecuteChanged();
-        SetOutputOffCommand.RaiseCanExecuteChanged();
+        ReadInputCommand.RaiseCanExecuteChanged();
+        ReadOutputCommand.RaiseCanExecuteChanged();
+        ToggleOutputCommand.RaiseCanExecuteChanged();
         UpdateReadSchedule();
     }
     #endregion
