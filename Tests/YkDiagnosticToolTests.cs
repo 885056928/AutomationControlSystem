@@ -102,7 +102,7 @@ public sealed class YkDiagnosticToolTests
         var vm = new MainWindowViewModel(session);
         try
         {
-            Assert.Equal(new[] { "Connection", "Axis", "Io", "Pdo", "Sdo" }, vm.Menus.Select(menu => menu.Id));
+            Assert.Equal(new[] { "Connection", "AxisControl", "Axis", "Io", "Pdo", "Sdo" }, vm.Menus.Select(menu => menu.Id));
             Assert.DoesNotContain(vm.Commands, command => command.Group == "System");
             vm.SearchText = "System";
             Assert.Empty(vm.VisibleCommands);
@@ -140,7 +140,7 @@ public sealed class YkDiagnosticToolTests
         vm.SelectedCommand = vm.Commands.Single(command => command.Key == "Axis.ReadAxisActualPosition");
         vm.ParameterJson = "{\"axisIndex\":7}";
         await vm.ExecuteCommand.ExecuteAsync(null);
-        Assert.Equal("Axis.ReadAxisActualPosition", session.LastKey); Assert.Equal("{\"position\":12}", vm.ResultJson);
+        Assert.Equal("Axis.ReadAxisActualPosition", session.LastKey); Assert.Equal("12", vm.ResultJson);
         vm.SelectedCommand = vm.Commands.Single(command => command.Key == "Axis.PowerOn");
         vm.ParameterJson = "{\"axisIndex\":7}";
         vm.SelectedMenu = vm.Menus.Single(item => item.Id == "Axis");
@@ -262,6 +262,7 @@ public sealed class YkDiagnosticToolTests
         private bool _connected, _controllerConnected;
         public bool FailConnect, BlockExecution, FailDispose, FailDisconnect;
         public int Executions, Disposals, Connections;
+        public uint? LastStoppedAxis;
         public string LastKey = "", LastJson = "";
         public string LibraryVersion = "V1.5.3.3", RuntimeVersion = "V1.5.3.0";
         public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -286,8 +287,9 @@ public sealed class YkDiagnosticToolTests
         {
             Executions++; LastKey = key; LastJson = json; Entered.TrySetResult();
             if (BlockExecution && !Release.Wait(TimeSpan.FromSeconds(5))) throw new TimeoutException("Test release missing");
-            return key switch { "System.GetSysVersion" => System.Text.Json.JsonSerializer.Serialize(LibraryVersion), "System.GetRuntimeVersion" => System.Text.Json.JsonSerializer.Serialize(RuntimeVersion), "System.GetThreadID" => "42", _ => "{\"position\":12}" };
+            return key switch { "Axis.ReadAxisActualPosition" => "12", "Axis.ReadAxisStatusBase" => "{\"power_on\":\"YKE_TRUE\"}", "System.GetSysVersion" => System.Text.Json.JsonSerializer.Serialize(LibraryVersion), "System.GetRuntimeVersion" => System.Text.Json.JsonSerializer.Serialize(RuntimeVersion), "System.GetThreadID" => "42", _ => "{\"position\":12}" };
         }
+        public override void StopAxis(uint axisIndex) => LastStoppedAxis = axisIndex;
         public override void Dispose() { Disposals++; if (FailDispose) throw new InvalidOperationException("Stop not confirmed"); _connected = false; _controllerConnected = false; Release.Dispose(); }
     }
 

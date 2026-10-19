@@ -16,7 +16,7 @@ dotnet run --project YK_Ethercat.Tool/YK_Ethercat.Tool.csproj
 
 主页面为 `Views/MainWindow.xaml`，后台文件为 `Views/MainWindow.cs`，由 `MainWindowViewModel` 管理菜单、共享会话、日志和退出生命周期。系统页面为 `Views/SystemView.xaml`、`Views/SystemView.cs`，绑定专属 `SystemViewModel`（MainWindowViewModel.SystemPage），提供“连接控制器”“断开控制器”“冷复位”和“热复位”，一次完成本机控制器及 Runtime 通道连接；已移除独立通道操作、版本与线程 ID 查询及结果框。系统页操作复用主窗口的任务跟踪和日志入口；切页保留同一个系统视图模型及连接状态，关闭仍等待系统页活动任务完成。
 
-主窗口采用左侧菜单、中间绑定 `CurrentPage` 的 ContentControl 页面容器、右侧统一日志栏：左侧宽 180px，提供“系统、轴指令、IO 指令、PDO 指令、SDO 指令”。首次显示系统页；所有页面共享同一个连接、结果及日志，切换菜单不创建额外会话或下发指令。页面标题、连接状态和停止轴操作所在的整行顶栏已移除，页面容器和统一日志区向上扩展；底栏依次显示版本、连接状态、操作反馈和时间。
+主窗口采用左侧菜单、中间绑定 `CurrentPage` 的 ContentControl 页面容器、右侧统一日志栏：左侧宽 180px，提供“系统、轴控制、轴指令、IO 指令、PDO 指令、SDO 指令”。首次显示系统页；所有页面共享同一个连接、结果及日志，切换菜单不创建额外会话或下发指令。页面标题、连接状态和停止轴操作所在的整行顶栏已移除，页面容器和统一日志区向上扩展；底栏依次显示版本、连接状态、操作反馈和时间。
 
 菜单通过 `PageTemplateKey` 指定页面模板，`DiagnosticPageTemplateSelector` 将当前页面填入容器；容器不再默认固定显示指令页。运行时默认打开系统页，无页面数据时保持空容器。新增页面时，在 MainWindow 资源中注册 DataTemplate，并在菜单项设置对应的 PageTemplateKey，即可接入切换；各页面可使用自己的模板内容，现有系统页与指令页继续共享主窗口会话。忙碌和待确认期间的菜单冻结规则保持。
 
@@ -46,3 +46,9 @@ IO 测试使用 SDK 的 **全局 byteIndex / bitOffset**，不读取 Main 的 IO
 ## 控制器路由边界
 
 Tool 只使用 Hardware 的会话、指令元数据和结果，不创建 SDK 对象，也不直接依赖优易控适配器。IHardwareController 由 Hardware 定义，YkEthercatHardware 复用现有优易控封装实现该接口；底层 YK_Ethercat 不引用 Hardware。默认会话在 Hardware 内注册本机优易控控制器；通过 YkDiagnosticSession(manager, controllerId) 可选择管理器中已注册的控制器，连接、执行、停止和释放均按该标识分发。未知标识明确拒绝，不回退到其他控制器。指令目录与停止轴范围由所选控制器提供，菜单、参数确认、日志及关闭等待流程沿用现有行为。
+
+## 轴控制
+
+“轴控制”使用 AxisView.xaml、AxisView.cs 和专属 AxisViewModel，由主窗口 AxisPage 持有，PageTemplateKey 为 AxisPage。填写实际轴号后可手动读取位置或基本状态、使能/去使能、清除报警和停止。轴号必须在所选控制器 AxisCapacity 范围内，未连接或无效轴号时禁止调用；不加载 Main 的轴配置，不在页面打开或切换时自动读取硬件。
+
+位置和 SDK 状态均为手动读取的快照，切换轴号、断开及冷复位后清空，读取失败不会显示零位置。使能及清报警与原指令页共用确认、取消及参数快照，去使能和停止按现有规则直接执行；忙碌及待确认时禁止修改轴号，停止在窗口未关闭且连接有效时仍可提交。请求、实际返回及错误均进入右侧统一日志，停止返回不代表轴已经停止，需回读状态确认。运动与其他轴参数测试继续使用原“轴指令”页。

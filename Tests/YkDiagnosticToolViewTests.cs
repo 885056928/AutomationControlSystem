@@ -30,7 +30,7 @@ public sealed class YkDiagnosticToolViewTests
                 {
                     Assert.False(vm.IsConnected);
                     var menu = Assert.IsType<ListBox>(window.FindName("NavigationMenu"));
-                    Assert.Equal(5, menu.Items.Count);
+                    Assert.Equal(6, menu.Items.Count);
                     Assert.DoesNotContain(vm.Menus, item => item.Id == "System");
                     var container = Assert.IsType<ContentControl>(window.FindName("PageContainer"));
                     Assert.Same(vm.SelectedMenu, container.Content);
@@ -238,6 +238,65 @@ public sealed class YkDiagnosticToolViewTests
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     Assert.Empty(vm.Logs); Assert.Equal("", viewer.Text);
                     Assert.False(clear.IsEnabled); Assert.False(export.IsEnabled);
+                }
+                catch (Exception error)
+                {
+                    failure = error;
+                }
+                finally
+                {
+                    window.Close();
+                }
+            };
+            window.ShowDialog();
+            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        });
+    }
+
+    [Theory]
+    [InlineData(980, 720)]
+    [InlineData(1280, 820)]
+    public async Task AxisPage_BindsDedicatedModelAndConfirmsAtSupportedSizes(int width, int height)
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var session = new YkDiagnosticToolTests.FakeSession();
+            var vm = new MainWindowViewModel(session);
+            var window = new MainWindow(vm) { Width = width, Height = height };
+            Exception? failure = null;
+            window.ContentRendered += async (_, _) =>
+            {
+                try
+                {
+                    await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+                    vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "AxisControl");
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    var page = Assert.Single(VisualChildren(window).OfType<AxisView>());
+                    Assert.Same(vm.AxisPage, page.DataContext);
+                    Assert.Equal(0, session.Executions);
+                    Assert.IsType<TextBox>(page.FindName("AxisIndexEditor"));
+                    var status = Assert.IsType<TextBox>(page.FindName("AxisStatusViewer"));
+                    Assert.True(status.IsReadOnly);
+                    Assert.True(status.ActualWidth > 200);
+                    vm.AxisPage.AxisIndex = "7";
+                    await vm.AxisPage.ReadPositionCommand.ExecuteAsync(null);
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    Assert.Equal("12", ((TextBlock)page.FindName("AxisPosition")).Text);
+                    Capture(window, $"yk-tool-axis-{width}.png");
+                    vm.SelectedMenu = vm.Menus[0];
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "AxisControl");
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    page = Assert.Single(VisualChildren(window).OfType<AxisView>());
+                    Assert.Same(vm.AxisPage, page.DataContext);
+                    Assert.Equal("7", ((TextBox)page.FindName("AxisIndexEditor")).Text);
+                    await vm.AxisPage.PowerOnCommand.ExecuteAsync(null);
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    Assert.False(((TextBox)page.FindName("AxisIndexEditor")).IsEnabled);
+                    Assert.True(((Button)page.FindName("AxisCancelButton")).IsKeyboardFocused);
+                    Capture(window, $"yk-tool-axis-confirm-{width}.png");
+                    vm.AxisPage.CancelCommand.Execute(null);
+                    Assert.Equal(1, session.Executions);
                 }
                 catch (Exception error)
                 {

@@ -17,8 +17,9 @@ public sealed class MainWindowViewModel : ObservableObject
     public MainWindowViewModel(YkDiagnosticSession? session = null)
     {
         _session = session ?? new(); Logs = new(_logs); _selectedGroup = Groups[0];
-        Menus = [new("Connection", "系统", "SystemPage"), .. Groups]; _selectedMenu = Menus[0];
+        Menus = [new("Connection", "系统", "SystemPage"), new("AxisControl", "轴控制", "AxisPage"), .. Groups]; _selectedMenu = Menus[0];
         SystemPage = new(this, _session);
+        AxisPage = new AxisViewModel(this, _session);
         ExecuteCommand = new AsyncRelayCommand(
             ExecuteSelectedCommand,
             CanExecuteSelectedCommand,
@@ -81,6 +82,7 @@ public sealed class MainWindowViewModel : ObservableObject
     }
     public DiagnosticGroup CurrentPage => SelectedMenu;
     public SystemViewModel SystemPage { get; }
+    public AxisViewModel AxisPage { get; }
     // 系统指令仅由首页固定操作调用，不再出现在分类页面或全局搜索中。
     public IReadOnlyList<YkDiagnosticCommand> Commands => _session.Commands.Where(command => command.Group != "System").ToArray();
     public ObservableCollection<YkDiagnosticCommand> VisibleCommands { get; } = [];
@@ -381,6 +383,7 @@ public sealed class MainWindowViewModel : ObservableObject
         foreach (var command in new[] { ExecuteCommand, ConfirmCommand, StopAxisCommand, ExportLogsCommand }) command?.RaiseCanExecuteChanged();
         foreach (var command in new[] { CancelCommand, RestoreTemplateCommand, ClearSearchCommand, ClearLogsCommand }) command?.RaiseCanExecuteChanged();
         SystemPage.RefreshState();
+        AxisPage.RefreshState();
     }
     /// <summary>复用当前关闭任务；上次关闭失败或取消后允许重新尝试释放资源。</summary>
     public Task ShutdownAsync()

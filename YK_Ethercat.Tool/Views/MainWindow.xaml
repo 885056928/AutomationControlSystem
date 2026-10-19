@@ -22,6 +22,9 @@
             <DataTemplate x:Key="SystemPage">
                 <views:SystemView DataContext="{Binding DataContext.SystemPage, RelativeSource={RelativeSource AncestorType={x:Type views:MainWindow}}}" />
             </DataTemplate>
+            <DataTemplate x:Key="AxisPage">
+                <views:AxisView DataContext="{Binding DataContext.AxisPage, RelativeSource={RelativeSource AncestorType={x:Type views:MainWindow}}}" />
+            </DataTemplate>
             <DataTemplate x:Key="CommandPage">
                 <views:DiagnosticCommandView DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType={x:Type views:MainWindow}}}" />
             </DataTemplate>
