@@ -73,7 +73,7 @@ Tool 的 IO配置与轴配置通过“选择文件”打开已有 JSON，选中�
 
 ## 优易控硬件底层项目
 
-新增 `YK_Ethercat` 类库，依赖方向为 `Motion → Hardware → YK_Ethercat → 优易控官方 SDK`。SDK 默认从 `D:\YouKong\ProCon` 引用，可通过 MSBuild 的 `YouKongSdkDirectory` 覆盖；托管接口及对应位数的原生库复制到构建/发布输出，其他开发机和 CI 也须安装 SDK。现已提供分类底层封装及 Motion 优易控适配，Main 登录后按 ControllerId 自动连接。构建、部署与资料位置见 [YK_Ethercat/README.md](YK_Ethercat/README.md)。
+新增 `YK_Ethercat` 类库，依赖方向为 `Motion → Hardware → YK_Ethercat → 优易控官方 SDK`。SDK 默认从 `D:\YouKong\ProCon` 引用，可通过 MSBuild 的 `YouKongSdkDirectory` 覆盖；托管接口及对应位数的原生库复制到构建/发布输出，其他开发机和 CI 也须安装 SDK。原生库按 SDK 对应位数目录整套复制，包括 YKCat2.dll 依赖的 YKCatN.dll、YKGroup.dll 等，不能只复制 YKCat2.dll；缺少依赖同样会产生 DllNotFoundException（0x8007007E）。现已提供分类底层封装及 Motion 优易控适配，Main 登录后按 ControllerId 自动连接。构建、部署与资料位置见 [YK_Ethercat/README.md](YK_Ethercat/README.md)。
 
 ## 优易控接口源码
 

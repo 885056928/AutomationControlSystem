@@ -25,20 +25,13 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
+    <!-- YKCat2 依赖 YKCatN、YKGroup 等同目录库，必须整套传递到应用和发布目录。 -->
     <Content Include="$(YouKongSdkDirectory)\lib\$(YouKongNativeArchitecture)\*.dll">
       <Link>Vendor\Native\$(YouKongNativeArchitecture)\%(Filename)%(Extension)</Link>
       <TargetPath>%(Filename)%(Extension)</TargetPath>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
-  </ItemGroup>
-
-  <ItemGroup>
-    <Content Remove="D:\YouKong\ProCon\lib\x64\**" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Content Remove="D:\YouKong\ProCon\lib\include\NoSys.Net.dll" />
   </ItemGroup>
 
   <Target Name="ValidateYouKongSdk" BeforeTargets="ResolveAssemblyReferences">
