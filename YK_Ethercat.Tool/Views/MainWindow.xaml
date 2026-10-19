@@ -2,6 +2,7 @@
     x:Class="YK_Ethercat.Tool.Views.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:selectors="clr-namespace:YK_Ethercat.Tool.Selectors"
     xmlns:views="clr-namespace:YK_Ethercat.Tool.Views"
     Title="优易控指令测试 - YK_Ethercat.Tool"
     Width="1280"
@@ -28,7 +29,7 @@
             <DataTemplate x:Key="CommandPage">
                 <views:DiagnosticCommandView DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType={x:Type views:MainWindow}}}" />
             </DataTemplate>
-            <views:DiagnosticPageTemplateSelector x:Key="PageTemplateSelector" />
+            <selectors:DiagnosticPageTemplateSelector x:Key="PageTemplateSelector" />
         </ResourceDictionary>
     </Window.Resources>
     <Grid>

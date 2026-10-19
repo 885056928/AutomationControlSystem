@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using YK_Ethercat.Tool.ViewModels;
 
-namespace YK_Ethercat.Tool.Views;
+namespace YK_Ethercat.Tool.Selectors;
 
 /// <summary>按菜单指定的模板填充主页面容器，未选择页面时保持容器为空。</summary>
 public sealed class DiagnosticPageTemplateSelector : DataTemplateSelector

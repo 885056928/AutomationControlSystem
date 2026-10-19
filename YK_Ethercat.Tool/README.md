@@ -18,7 +18,7 @@ dotnet run --project YK_Ethercat.Tool/YK_Ethercat.Tool.csproj
 
 主窗口采用左侧菜单、中间绑定 `CurrentPage` 的 ContentControl 页面容器、右侧统一日志栏：左侧宽 180px，提供“系统、轴控制、轴指令、IO 指令、PDO 指令、SDO 指令”。首次显示系统页；所有页面共享同一个连接、结果及日志，切换菜单不创建额外会话或下发指令。页面标题、连接状态和停止轴操作所在的整行顶栏已移除，页面容器和统一日志区向上扩展；底栏依次显示版本、连接状态、操作反馈和时间。
 
-菜单通过 `PageTemplateKey` 指定页面模板，`DiagnosticPageTemplateSelector` 将当前页面填入容器；容器不再默认固定显示指令页。运行时默认打开系统页，无页面数据时保持空容器。新增页面时，在 MainWindow 资源中注册 DataTemplate，并在菜单项设置对应的 PageTemplateKey，即可接入切换；各页面可使用自己的模板内容，现有系统页与指令页继续共享主窗口会话。忙碌和待确认期间的菜单冻结规则保持。
+菜单通过 `PageTemplateKey` 指定页面模板，`Selectors/DiagnosticPageTemplateSelector.cs` 将当前页面填入容器，命名空间为 `YK_Ethercat.Tool.Selectors`；Views 目录仅放页面及其后台代码；容器不再默认固定显示指令页。运行时默认打开系统页，无页面数据时保持空容器。新增页面时，在 MainWindow 资源中注册 DataTemplate，并在菜单项设置对应的 PageTemplateKey，即可接入切换；各页面可使用自己的模板内容，现有系统页与指令页继续共享主窗口会话。忙碌和待确认期间的菜单冻结规则保持。
 
 1. 在“系统”首页点击“连接控制器”，经 Hardware 按 ControllerId 调用 ConnectLocal，一次建立本机 Runtime 连接，连接成功后即可执行设备指令；仅支持本机共享内存句柄 0。“断开控制器”先停止并确认本工具启动的轴，再释放系统资源和连接；失败保留资源及重试入口。首页连接区显示连接与断开，复位区提供冷复位和热复位，状态在主窗口底栏显示，请求、返回和错误记录在右侧统一日志中；忙碌或待确认期间禁用连接与断开。
    - “冷复位”调用 System.SysColdReset，默认服务重启间隔 1000ms，会重启实时系统及 Runtime；成功后通道立即标记不可用并保留待卸载资源，等待服务恢复后手动断开、重新连接。若厂商提示必须重启应用，则按实际错误处理，不自动重连。
