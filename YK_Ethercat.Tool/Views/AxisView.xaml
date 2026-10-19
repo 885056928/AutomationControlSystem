@@ -8,7 +8,7 @@
              DataContext="{Binding DataContext.AxisPage, RelativeSource={RelativeSource AncestorType={x:Type local:MainWindow}}}"
              d:DataContext="{d:DesignInstance Type=viewModels:AxisViewModel, IsDesignTimeCreatable=False}"
              mc:Ignorable="d"
-             d:DesignHeight="450" d:DesignWidth="800">
+             d:DesignHeight="720" d:DesignWidth="1000">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -37,7 +37,7 @@
             </Style>
             <DataTemplate x:Key="MotionParametersTemplate">
                 <StackPanel>
-                    <UniformGrid Columns="2">
+                    <UniformGrid Columns="3">
                         <StackPanel Margin="0,0,12,10">
                             <Label Content="运行速度" Padding="0,0,0,4" Target="{Binding ElementName=VelocityParameterInput}" />
                             <TextBox x:Name="VelocityParameterInput" Text="{Binding Velocity, UpdateSourceTrigger=PropertyChanged}"
@@ -86,9 +86,9 @@
         <KeyBinding Key="Escape" Command="{Binding CancelCommand}" />
     </UserControl.InputBindings>
     <DockPanel LastChildFill="True">
-            <Border DockPanel.Dock="Top" Padding="14" Style="{DynamicResource PanelBorderStyle}">
+            <Border DockPanel.Dock="Top" Padding="10" Style="{DynamicResource PanelBorderStyle}">
                 <StackPanel>
-                    <Grid Margin="0,0,0,10">
+                    <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="110" />
                             <ColumnDefinition Width="16" />
@@ -129,55 +129,55 @@
                                  FontFamily="{DynamicResource MonoFont}" FontSize="22"
                                  VerticalContentAlignment="Center" Style="{StaticResource ParameterEditorStyle}" />
                     </Grid>
-                    <UniformGrid Columns="6" Margin="0,0,0,10">
-                        <Border Margin="0,0,6,0" Padding="8" CornerRadius="4" Background="{DynamicResource SurfaceRaisedBrush}">
+                    <UniformGrid Columns="6" Margin="0,0,0,8">
+                        <Border Margin="0,0,6,0" Padding="6" CornerRadius="4" Background="{DynamicResource SurfaceRaisedBrush}">
                             <StackPanel>
-                                <TextBlock Text="使能状态" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                <TextBlock Text="使能状态" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse x:Name="EnabledStatusLamp" Tag="{Binding Enabled}" Style="{StaticResource AxisStatusLamp}" />
                                     <TextBlock x:Name="EnabledStatusText" Text="{Binding EnabledText}" FontSize="12" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                        <Border Margin="0,0,6,0" Padding="8" CornerRadius="4" Background="{DynamicResource SurfaceRaisedBrush}">
+                        <Border Margin="0,0,6,0" Padding="6" CornerRadius="4" Background="{DynamicResource SurfaceRaisedBrush}">
                             <StackPanel>
-                                <TextBlock Text="原点" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                <TextBlock Text="原点" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse x:Name="HomeSignalStatusLamp" Tag="{Binding HomeSignal}" Style="{StaticResource AxisStatusLamp}" />
                                     <TextBlock x:Name="HomeSignalStatusText" Text="{Binding HomeSignalText}" FontSize="12" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                        <Border Margin="0,0,6,0" Padding="8" CornerRadius="4" Background="{DynamicResource SurfaceRaisedBrush}">
+                        <Border Margin="0,0,6,0" Padding="6" CornerRadius="4" Background="{DynamicResource SurfaceRaisedBrush}">
                             <StackPanel>
-                                <TextBlock Text="正限位" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                <TextBlock Text="正限位" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse x:Name="PositiveLimitStatusLamp" Tag="{Binding PositiveLimit}" Style="{StaticResource AxisAlarmLamp}" />
                                     <TextBlock x:Name="PositiveLimitStatusText" Text="{Binding PositiveLimitText}" FontSize="12" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                        <Border Margin="0,0,6,0" Padding="8" CornerRadius="4" Background="{DynamicResource SurfaceRaisedBrush}">
+                        <Border Margin="0,0,6,0" Padding="6" CornerRadius="4" Background="{DynamicResource SurfaceRaisedBrush}">
                             <StackPanel>
-                                <TextBlock Text="负限位" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                <TextBlock Text="负限位" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse x:Name="NegativeLimitStatusLamp" Tag="{Binding NegativeLimit}" Style="{StaticResource AxisAlarmLamp}" />
                                     <TextBlock x:Name="NegativeLimitStatusText" Text="{Binding NegativeLimitText}" FontSize="12" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                        <Border Margin="0,0,6,0" Padding="8" CornerRadius="4" Background="{DynamicResource SurfaceRaisedBrush}" ToolTip="{Binding AxisAlarmCode}">
+                        <Border Margin="0,0,6,0" Padding="6" CornerRadius="4" Background="{DynamicResource SurfaceRaisedBrush}" ToolTip="{Binding AxisAlarmCode}">
                             <StackPanel>
-                                <TextBlock Text="轴报警" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                <TextBlock Text="轴报警" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse x:Name="AxisAlarmStatusLamp" Tag="{Binding AxisAlarm}" Style="{StaticResource AxisAlarmLamp}" />
                                     <TextBlock x:Name="AxisAlarmStatusText" Text="{Binding AxisAlarmText}" FontSize="12" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                        <Border Margin="0,0,6,0" Padding="8" CornerRadius="4" Background="{DynamicResource SurfaceRaisedBrush}" ToolTip="{Binding DriveAlarmCode}">
+                        <Border Margin="0,0,6,0" Padding="6" CornerRadius="4" Background="{DynamicResource SurfaceRaisedBrush}" ToolTip="{Binding DriveAlarmCode}">
                             <StackPanel>
-                                <TextBlock Text="驱动器报警" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                <TextBlock Text="驱动器报警" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse x:Name="DriveAlarmStatusLamp" Tag="{Binding DriveAlarm}" Style="{StaticResource AxisAlarmLamp}" />
                                     <TextBlock x:Name="DriveAlarmStatusText" Text="{Binding DriveAlarmText}" FontSize="12" />
@@ -185,10 +185,12 @@
                             </StackPanel>
                         </Border>
                     </UniformGrid>
-                    <TextBlock Text="{Binding AxisListMessage}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <TextBlock Text="位置与状态自动更新 · 间隔 500 ms" Margin="0,4,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <WrapPanel>
+                        <TextBlock Text="{Binding AxisListMessage}" Margin="0,0,16,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Text="位置与状态自动更新 · 500 ms" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </WrapPanel>
                     <TextBlock Text="{Binding AxisValidationMessage}" Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
-                    <WrapPanel Margin="0,10,0,0">
+                    <WrapPanel Margin="0,8,0,0">
                         <Button x:Name="PowerOnButton" Content="使能" Command="{Binding PowerOnCommand}" Margin="0,0,8,6" />
                         <Button x:Name="PowerOffButton" Content="去使能" Command="{Binding PowerOffCommand}" Margin="0,0,8,6" />
                         <Button x:Name="ClearAlarmButton" Content="清除报警" Command="{Binding ClearAlarmCommand}" Margin="0,0,8,6" />
@@ -220,7 +222,7 @@
                             <StackPanel>
                                 <TextBlock Text="读取所选轴现有配置后应用以下参数；模式使用控制器支持的编号。"
                                    Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
-                        <UniformGrid Columns="2">
+                        <UniformGrid Columns="3">
                         <StackPanel Margin="0,0,12,10">
                             <Label Content="回零模式编号" Padding="0,0,0,4" Target="{Binding ElementName=HomeModeInput}" />
                             <TextBox x:Name="HomeModeInput" Text="{Binding HomeMotion.Mode, UpdateSourceTrigger=PropertyChanged}"

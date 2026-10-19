@@ -555,7 +555,7 @@ public sealed class YkDiagnosticToolViewTests
                         var viewport = (ScrollViewer)page.FindName(keys[index] + "ParametersScrollViewer");
                         var action = (Button)page.FindName(buttons[index]);
                         var actionPosition = action.TranslatePoint(new Point(), page);
-                        Assert.True(viewport.ViewportHeight > 0);
+                        Assert.True(viewport.ViewportHeight >= 120, $"参数可视高度不足：{viewport.ViewportHeight}");
                         Assert.True(viewport.ActualWidth <= tabs.ActualWidth);
                         Assert.True(actionPosition.Y >= 0);
                         Assert.True(actionPosition.Y + action.ActualHeight <= page.ActualHeight + 1);
