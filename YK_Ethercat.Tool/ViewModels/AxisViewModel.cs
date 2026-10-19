@@ -17,6 +17,7 @@ public sealed class AxisViewModel : ObservableObject
         RelativeMotion = new AxisMotionParametersViewModel(CanEditMotionParameters, OnMotionParametersChanged);
         AbsoluteMotion = new AxisMotionParametersViewModel(CanEditMotionParameters, OnMotionParametersChanged);
         VelocityMotion = new AxisMotionParametersViewModel(CanEditMotionParameters, OnMotionParametersChanged);
+        ReciprocatingMotion = new AxisMotionParametersViewModel(CanEditMotionParameters, OnMotionParametersChanged);
         HomeMotion = new AxisHomeParametersViewModel(CanEditMotionParameters, OnMotionParametersChanged);
         SelectAxisCommand = new AsyncRelayCommand(
             ExecuteSelectAxis,
@@ -45,6 +46,10 @@ public sealed class AxisViewModel : ObservableObject
         MoveVelocityCommand = new AsyncRelayCommand(
             ExecuteMoveVelocity,
             CanMoveVelocity,
+            _owner.ReportError);
+        ReciprocateCommand = new AsyncRelayCommand(
+            ExecuteReciprocate,
+            CanReciprocate,
             _owner.ReportError);
         ReadPositionCommand = new AsyncRelayCommand(
             ExecuteReadPosition,
@@ -113,6 +118,40 @@ public sealed class AxisViewModel : ObservableObject
     public AxisMotionParametersViewModel AbsoluteMotion { get; }
     public AxisMotionParametersViewModel VelocityMotion { get; }
     public AxisHomeParametersViewModel HomeMotion { get; }
+    public AxisMotionParametersViewModel ReciprocatingMotion { get; }
+    private string _reciprocatingStart = "0";
+    private string _reciprocatingEnd = "10";
+    private string _reciprocatingCycles = "1";
+    private string _reciprocatingTimeout = "30";
+    private CancellationTokenSource? _reciprocationCancellation;
+    private Task? _reciprocationTask;
+    public string ReciprocatingStart
+    {
+        get => _reciprocatingStart;
+        set => SetMotionInput(ref _reciprocatingStart, value, nameof(ReciprocatingStart));
+    }
+    public string ReciprocatingEnd
+    {
+        get => _reciprocatingEnd;
+        set => SetMotionInput(ref _reciprocatingEnd, value, nameof(ReciprocatingEnd));
+    }
+    public string ReciprocatingCycles
+    {
+        get => _reciprocatingCycles;
+        set => SetMotionInput(ref _reciprocatingCycles, value, nameof(ReciprocatingCycles));
+    }
+    public string ReciprocatingTimeout
+    {
+        get => _reciprocatingTimeout;
+        set => SetMotionInput(ref _reciprocatingTimeout, value, nameof(ReciprocatingTimeout));
+    }
+    public string ReciprocatingValidationMessage =>
+        !TryGetFiniteNumber(ReciprocatingStart, out var start) || !TryGetFiniteNumber(ReciprocatingEnd, out var end) || start == end
+            ? "起点和终点必须是不同的有限数值。"
+            : !int.TryParse(ReciprocatingCycles, NumberStyles.None, CultureInfo.InvariantCulture, out var count) || count <= 0
+                ? "往复次数必须为正整数。"
+                : !TryGetFiniteNumber(ReciprocatingTimeout, out var timeout) || timeout <= 0
+                    ? "单段超时必须大于零。" : "";
     public int SelectedMotionTab
     {
         get => _selectedMotionTab;
@@ -203,6 +242,7 @@ public sealed class AxisViewModel : ObservableObject
     public AsyncRelayCommand MoveRelativeCommand { get; }
     public AsyncRelayCommand MoveAbsoluteCommand { get; }
     public AsyncRelayCommand MoveVelocityCommand { get; }
+    public AsyncRelayCommand ReciprocateCommand { get; }
     public AsyncRelayCommand ReadPositionCommand { get; }
     public AsyncRelayCommand ReadStatusCommand { get; }
     public AsyncRelayCommand PowerOnCommand { get; }
@@ -516,6 +556,62 @@ public sealed class AxisViewModel : ObservableObject
         return _owner.RequestDiagnosticCommand(key, request.ToJsonString());
     }
 
+    private bool CanReciprocate(object? parameter)
+    {
+        return CanUseAxisCommand("Axis.MoveAbsoluteEx") && CanRefreshAxis(null)
+            && ReciprocatingMotion.IsValid && ReciprocatingValidationMessage.Length == 0;
+    }
+
+    /// <summary>确认前固定轴号、两个绝对位置和速度；运行中不再读取可变输入。</summary>
+    private Task ExecuteReciprocate(object? parameter)
+    {
+        var start = CreateMotionRequest("Axis.MoveAbsoluteEx");
+        var end = CreateMotionRequest("Axis.MoveAbsoluteEx");
+        start["config"]!["position"] = double.Parse(ReciprocatingStart, CultureInfo.InvariantCulture);
+        end["config"]!["position"] = double.Parse(ReciprocatingEnd, CultureInfo.InvariantCulture);
+        ReciprocatingMotion.ApplyTo(start["config"]!["motion"]!.AsObject());
+        ReciprocatingMotion.ApplyTo(end["config"]!["motion"]!.AsObject());
+        var request = new AxisReciprocationRequest(GetAxis(), start.ToJsonString(), end.ToJsonString(),
+            int.Parse(ReciprocatingCycles, CultureInfo.InvariantCulture), double.Parse(ReciprocatingTimeout, CultureInfo.InvariantCulture));
+        _session.Commands.Single(command => command.Key == "Axis.MoveAbsoluteEx").ValidateParameters(request.StartJson);
+        _session.Commands.Single(command => command.Key == "Axis.MoveAbsoluteEx").ValidateParameters(request.EndJson);
+        var summary = $"轴 {request.Axis}，起点 {ReciprocatingStart} → 终点 {ReciprocatingEnd} → 起点，共 {request.Cycles} 次；单段超时 {ReciprocatingTimeout} 秒。"
+            + Environment.NewLine + request.StartJson;
+        return _owner.RequestConfirmedOperation("往复运动", summary, () => RunReciprocationAsync(request));
+    }
+
+    /// <summary>沿用主窗口的后台任务和关闭等待；取消后等待停止指令真实返回才恢复编辑。</summary>
+    private async Task RunReciprocationAsync(AxisReciprocationRequest request)
+    {
+        using var cancellation = new CancellationTokenSource();
+        _reciprocationCancellation = cancellation;
+        var progress = new Progress<string>(UpdateReciprocationSnapshot);
+        try
+        {
+            _reciprocationTask = _owner.RunAsync("往复运动 轴 " + request.Axis,
+                () => AxisReciprocation.Run(_session, request, cancellation.Token, progress), failed: ClearReadResults);
+            await _reciprocationTask;
+        }
+        finally
+        {
+            _reciprocationCancellation = null;
+            _reciprocationTask = null;
+        }
+    }
+
+    /// <summary>关闭和停止仅发出取消信号；硬件循环负责停止并禁止后续运动。</summary>
+    internal void CancelReciprocation()
+    {
+        _reciprocationCancellation?.Cancel();
+    }
+
+    /// <summary>运行中的回读由硬件循环产生，界面线程更新；结束后的排队回调不覆盖新状态。</summary>
+    private void UpdateReciprocationSnapshot(string snapshot)
+    {
+        if (_reciprocationCancellation is { IsCancellationRequested: false } && !_owner.IsClosing)
+            UpdateAxisSnapshot(snapshot);
+    }
+
     /// <summary>只刷新参数相关命令，不触发硬件读取或启动运动。</summary>
     private void RefreshMotionCommands()
     {
@@ -526,6 +622,8 @@ public sealed class AxisViewModel : ObservableObject
         MoveRelativeCommand.RaiseCanExecuteChanged();
         MoveAbsoluteCommand.RaiseCanExecuteChanged();
         MoveVelocityCommand.RaiseCanExecuteChanged();
+        ReciprocateCommand.RaiseCanExecuteChanged();
+        OnPropertyChanged(nameof(ReciprocatingValidationMessage));
     }
 
     /// <summary>轴范围来自当前会话控制器，禁止沿用某一厂商的静态容量。</summary>
@@ -638,6 +736,11 @@ public sealed class AxisViewModel : ObservableObject
     /// <summary>固定轴号后提交停止请求，不改变其他页面的操作目标。</summary>
     private Task ExecuteStop(object? parameter)
     {
+        if (_reciprocationCancellation is not null)
+        {
+            CancelReciprocation();
+            return _reciprocationTask ?? Task.CompletedTask;
+        }
         var axis = GetAxis();
         return _owner.RunAsync(
             "停止轴 " + axis,
@@ -691,6 +794,7 @@ public sealed class AxisViewModel : ObservableObject
         AbsoluteMotion.RefreshEditableState();
         VelocityMotion.RefreshEditableState();
         HomeMotion.RefreshEditableState();
+        ReciprocatingMotion.RefreshEditableState();
         OnPropertyChanged(nameof(IsEditable));
         OnPropertyChanged(nameof(IsConnected));
         OnPropertyChanged(nameof(AxisValidationMessage));

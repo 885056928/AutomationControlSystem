@@ -36,7 +36,7 @@ public sealed class MainWindowViewModel : ObservableObject
     private bool _closing;
     private int _busy;
     private DiagnosticGroup _selectedMenu;
-    private (YkDiagnosticCommand Command, string Json)? _pending;
+    private (string Title, string Json, Func<Task> Execute)? _pending;
     private string _status = "请在系统页面连接控制器。";
     public IReadOnlyList<DiagnosticGroup> Menus { get; }
     public DiagnosticGroup SelectedMenu
@@ -61,7 +61,7 @@ public sealed class MainWindowViewModel : ObservableObject
     public string CurrentTime => DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
     public string Version => "v" + (Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0");
     public string StatusMessage { get => _status; private set => SetProperty(ref _status, value); }
-    public string PendingSummary => _pending is { } request ? request.Command.Key + Environment.NewLine + request.Json : "";
+    public string PendingSummary => _pending is { } request ? request.Title + Environment.NewLine + request.Json : "";
     #endregion
 
     #region 命令
@@ -98,14 +98,22 @@ public sealed class MainWindowViewModel : ObservableObject
         command.ValidateParameters(json);
         if (command.RequiresConfirmation)
         {
-            _pending = (command, json);
-            StatusMessage = "请核对下方指令及参数，确认后下发。";
-            Notify();
-            return Task.CompletedTask;
+            return RequestConfirmedOperation(command.Key, json,
+                () => RunAsync(command.Key + " " + json, () => _session.Execute(command.Key, json)));
         }
         return RunAsync(
             command.Key + " " + json,
             () => _session.Execute(command.Key, json));
+    }
+
+    /// <summary>复用同一确认面板保存整段操作的参数快照，确认前不启动设备任务。</summary>
+    internal Task RequestConfirmedOperation(string title, string json, Func<Task> execute)
+    {
+        if (!IsEditable || !IsConnected) return Task.CompletedTask;
+        _pending = (title, json, execute);
+        StatusMessage = "请核对下方指令及参数，确认后下发。";
+        Notify();
+        return Task.CompletedTask;
     }
 
     /// <summary>仅使用此前捕获的参数，防止确认期间改变设备操作目标。</summary>
@@ -114,9 +122,7 @@ public sealed class MainWindowViewModel : ObservableObject
         var request = _pending!.Value;
         _pending = null;
         Notify();
-        return RunAsync(
-            request.Command.Key + " " + request.Json,
-            () => _session.Execute(request.Command.Key, request.Json));
+        return request.Execute();
     }
 
     /// <summary>统一跟踪专用页面操作至真实返回，供忙碌门控及关闭等待复用。</summary>
@@ -200,6 +206,7 @@ public sealed class MainWindowViewModel : ObservableObject
     private async Task ShutdownCoreAsync()
     {
         _closing = true;
+        AxisPage.CancelReciprocation();
         _pending = null;
         Notify();
         try

@@ -332,6 +332,53 @@
                         </Border>
                     </Grid>
                 </TabItem>
+                <TabItem Header="往复运动">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <ScrollViewer x:Name="ReciprocatingParametersScrollViewer" VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+                            <StackPanel>
+                                <TextBlock Text="先定位起点；起点→终点→起点为一次往复。每段完成且实际位置误差≤0.01后继续。"
+                                           TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,12" />
+                                <UniformGrid Columns="2">
+                                    <StackPanel Margin="0,0,12,10">
+                                        <Label Content="起点位置" Padding="0,0,0,4" Target="{Binding ElementName=ReciprocatingStartInput}" />
+                                        <TextBox x:Name="ReciprocatingStartInput" Text="{Binding ReciprocatingStart, UpdateSourceTrigger=PropertyChanged}"
+                                                 Style="{StaticResource ParameterEditorStyle}" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,12,10">
+                                        <Label Content="终点位置" Padding="0,0,0,4" Target="{Binding ElementName=ReciprocatingEndInput}" />
+                                        <TextBox x:Name="ReciprocatingEndInput" Text="{Binding ReciprocatingEnd, UpdateSourceTrigger=PropertyChanged}"
+                                                 Style="{StaticResource ParameterEditorStyle}" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,12,10">
+                                        <Label Content="往复次数" Padding="0,0,0,4" Target="{Binding ElementName=ReciprocatingCyclesInput}" />
+                                        <TextBox x:Name="ReciprocatingCyclesInput" Text="{Binding ReciprocatingCycles, UpdateSourceTrigger=PropertyChanged}"
+                                                 Style="{StaticResource ParameterEditorStyle}" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,12,10">
+                                        <Label Content="单段超时（秒）" Padding="0,0,0,4" Target="{Binding ElementName=ReciprocatingTimeoutInput}" />
+                                        <TextBox x:Name="ReciprocatingTimeoutInput" Text="{Binding ReciprocatingTimeout, UpdateSourceTrigger=PropertyChanged}"
+                                                 Style="{StaticResource ParameterEditorStyle}" />
+                                    </StackPanel>
+                                </UniformGrid>
+                                <TextBlock Text="{Binding ReciprocatingValidationMessage}" MinHeight="18" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}" />
+                                <ContentControl Content="{Binding ReciprocatingMotion}" ContentTemplate="{StaticResource MotionParametersTemplate}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                        <Border Grid.Row="1" Margin="0,10,0,0" Padding="0,10,0,0"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="ReciprocateButton" Content="开始往复" Command="{Binding ReciprocateCommand}" />
+                                <TextBlock Text="运行中点击上方“停止轴”终止往复。" VerticalAlignment="Center" Margin="12,0,0,0"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
             </TabControl>
             <Border x:Name="AxisConfirmationPanel" Grid.Row="2" Margin="0,12,0,0" Padding="14"
                     BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="4"

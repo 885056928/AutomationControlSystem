@@ -249,6 +249,7 @@ public sealed class YkDiagnosticToolViewTests
                     Assert.Same(vm.AxisPage.MoveRelativeCommand, ((Button)page.FindName("MoveRelativeButton")).Command);
                     Assert.Same(vm.AxisPage.MoveAbsoluteCommand, ((Button)page.FindName("MoveAbsoluteButton")).Command);
                     Assert.Same(vm.AxisPage.MoveVelocityCommand, ((Button)page.FindName("MoveVelocityButton")).Command);
+                    Assert.Same(vm.AxisPage.ReciprocateCommand, ((Button)page.FindName("ReciprocateButton")).Command);
                     await vm.AxisPage.ReadAllAxesCommand.ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     var selector = Assert.IsType<ComboBox>(page.FindName("AxisNumberSelector"));
@@ -293,7 +294,7 @@ public sealed class YkDiagnosticToolViewTests
                     }
                     var readCalls = session.Calls.Count;
                     var tabs = Assert.IsType<TabControl>(page.FindName("MotionTabs"));
-                    Assert.Equal(new[] { "回零运动", "相对运动", "绝对运动", "速度运动" }, tabs.Items.Cast<TabItem>().Select(tab => tab.Header));
+                    Assert.Equal(new[] { "回零运动", "相对运动", "绝对运动", "速度运动", "往复运动" }, tabs.Items.Cast<TabItem>().Select(tab => tab.Header));
                     tabs.SelectedIndex = 1;
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     var distance = Assert.IsType<TextBox>(page.FindName("RelativeDistanceInput"));
@@ -546,8 +547,8 @@ public sealed class YkDiagnosticToolViewTests
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     var page = Assert.Single(VisualChildren(window).OfType<AxisView>());
                     var tabs = (TabControl)page.FindName("MotionTabs");
-                    var keys = new[] { "Home", "Relative", "Absolute", "Velocity" };
-                    var buttons = new[] { "HomeButton", "MoveRelativeButton", "MoveAbsoluteButton", "MoveVelocityButton" };
+                    var keys = new[] { "Home", "Relative", "Absolute", "Velocity", "Reciprocating" };
+                    var buttons = new[] { "HomeButton", "MoveRelativeButton", "MoveAbsoluteButton", "MoveVelocityButton", "ReciprocateButton" };
                     for (var index = 0; index < keys.Length; index++)
                     {
                         tabs.SelectedIndex = index;
