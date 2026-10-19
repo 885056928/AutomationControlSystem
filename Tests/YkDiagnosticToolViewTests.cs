@@ -27,8 +27,8 @@ public sealed class YkDiagnosticToolViewTests
                 try
                 {
                     var menu = Assert.IsType<ListBox>(window.FindName("NavigationMenu"));
-                    Assert.Equal(new[] { "系统", "轴控制" }, vm.Menus.Select(item => item.Title));
-                    Assert.Equal(2, menu.Items.Count);
+                    Assert.Equal(new[] { "系统", "轴控制", "IO控制" }, vm.Menus.Select(item => item.Title));
+                    Assert.Equal(3, menu.Items.Count);
                     var container = Assert.IsType<ContentControl>(window.FindName("PageContainer"));
                     Assert.True(container.ActualWidth > width - 300);
                     Assert.Empty(VisualChildren(window).OfType<GridSplitter>());
@@ -40,12 +40,13 @@ public sealed class YkDiagnosticToolViewTests
                         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                         Assert.Same(item, container.Content);
                     }
-                    Assert.Single(VisualChildren(container).OfType<AxisView>());
+                    Assert.Single(VisualChildren(container).OfType<IoView>());
                     Assert.Equal(0, session.Executions);
                     Capture(window, $"yk-tool-full-container-{width}.png");
                     container.SetCurrentValue(ContentControl.ContentProperty, null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     Assert.Empty(VisualChildren(container).OfType<AxisView>());
+                    Assert.Empty(VisualChildren(container).OfType<IoView>());
                     Assert.Empty(VisualChildren(container).OfType<SystemView>());
                 }
                 catch (Exception error)
@@ -572,6 +573,75 @@ public sealed class YkDiagnosticToolViewTests
                     }
                     Assert.True(((TextBlock)page.FindName("MotionHint")).ActualWidth <= page.ActualWidth);
                     Capture(window, $"yk-tool-axis-tabs-layout-{width}.png");
+                }
+                catch (Exception error)
+                {
+                    failure = error;
+                }
+                finally
+                {
+                    window.Close();
+                }
+            };
+            window.ShowDialog();
+            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        });
+    }
+
+    [Theory]
+    [InlineData(980, 720)]
+    [InlineData(1280, 820)]
+    public async Task IoPage_BindsStatesAndConfirmedOutputWithoutClipping(int width, int height)
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var session = new YkIoToolTests.IoSession();
+            var vm = new MainWindowViewModel(session);
+            var window = new MainWindow(vm) { Width = width, Height = height };
+            Exception? failure = null;
+            window.ContentRendered += async (_, _) =>
+            {
+                try
+                {
+                    await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+                    vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "IoControl");
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    var page = Assert.Single(VisualChildren(window).OfType<IoView>());
+                    Assert.Same(vm.IoPage, page.DataContext);
+                    var address = (TextBox)page.FindName("OutputByteIndexInput");
+                    address.Focus();
+                    await WaitUntilIdle(vm);
+                    vm.IoPage.OutputByteIndex = "9";
+                    await vm.IoPage.RefreshCommand.ExecuteAsync(null);
+                    var inputs = (ItemsControl)page.FindName("InputPoints");
+                    var outputs = (ItemsControl)page.FindName("OutputPoints");
+                    Assert.Equal(8, inputs.Items.Count);
+                    Assert.Equal(8, outputs.Items.Count);
+                    Assert.Empty(VisualChildren(inputs).OfType<Button>());
+                    var buttons = VisualChildren(outputs).OfType<Button>().ToArray();
+                    Assert.Equal(16, buttons.Length);
+                    var foreground = ((SolidColorBrush)page.FindResource("TextPrimaryBrush")).Color;
+                    foreach (var label in VisualChildren(page).OfType<Label>())
+                        Assert.Equal(foreground, ((SolidColorBrush)label.Foreground).Color);
+                    foreach (var text in VisualChildren(outputs).OfType<TextBlock>().Where(text => text.Text.StartsWith("位 ") || text.Text is "ON" or "OFF"))
+                        Assert.Equal(foreground, ((SolidColorBrush)text.Foreground).Color);
+                    Assert.Same(vm.IoPage.SetOutputOnCommand, buttons[0].Command);
+                    Assert.Same(vm.IoPage.SetOutputOffCommand, buttons[1].Command);
+                    Assert.Same(vm.IoPage.Outputs[0], buttons[0].CommandParameter);
+                    await vm.IoPage.SetOutputOnCommand.ExecuteAsync(buttons[0].CommandParameter);
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    var cancel = (Button)page.FindName("IoCancelButton");
+                    Assert.True(cancel.IsKeyboardFocused);
+                    Assert.False(address.IsEnabled);
+                    var confirm = (Button)page.FindName("IoConfirmButton");
+                    var point = confirm.TranslatePoint(new Point(), page);
+                    Assert.True(point.Y + confirm.ActualHeight <= page.ActualHeight + 1);
+                    Assert.True(((ScrollViewer)page.FindName("IoStatesScrollViewer")).ViewportHeight > 100);
+                    Assert.True(buttons.All(button => button.ActualWidth >= 50));
+                    await vm.ConfirmCommand.ExecuteAsync(null);
+                    Assert.True(vm.IoPage.Outputs[0].State);
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    Capture(window, $"yk-tool-io-page-{width}.png");
                 }
                 catch (Exception error)
                 {

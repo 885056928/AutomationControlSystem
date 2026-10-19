@@ -13,10 +13,11 @@ public sealed class MainWindowViewModel : ObservableObject
     public MainWindowViewModel(YkDiagnosticSession? session = null)
     {
         _session = session ?? new YkDiagnosticSession();
-        Menus = [new("Connection", "系统", "SystemPage"), new("AxisControl", "轴控制", "AxisPage")];
+        Menus = [new("Connection", "系统", "SystemPage"), new("AxisControl", "轴控制", "AxisPage"), new("IoControl", "IO控制", "IoPage")];
         _selectedMenu = Menus[0];
         SystemPage = new SystemViewModel(this, _session);
         AxisPage = new AxisViewModel(this, _session);
+        IoPage = new IoViewModel(this, _session);
         ConfirmCommand = new AsyncRelayCommand(
             ConfirmExecution,
             CanConfirmExecution,
@@ -51,6 +52,7 @@ public sealed class MainWindowViewModel : ObservableObject
     public DiagnosticGroup CurrentPage => SelectedMenu;
     public SystemViewModel SystemPage { get; }
     public AxisViewModel AxisPage { get; }
+    public IoViewModel IoPage { get; }
     public bool IsConnected => _session.IsConnected;
     public bool IsControllerConnected => _session.IsControllerConnected;
     public bool IsBusy => _busy > 0;
@@ -193,6 +195,7 @@ public sealed class MainWindowViewModel : ObservableObject
         CancelCommand.RaiseCanExecuteChanged();
         SystemPage.RefreshState();
         AxisPage.RefreshState();
+        IoPage.RefreshState();
     }
 
     /// <summary>复用当前关闭任务；上次关闭失败或取消后允许再次回收资源。</summary>
@@ -214,6 +217,7 @@ public sealed class MainWindowViewModel : ObservableObject
             await Task.WhenAll(_active.ToArray());
             await Task.Run(_session.Dispose);
             AxisPage.StopAutomaticReading();
+            IoPage.StopAutomaticReading();
             _clock.Stop();
             _clock.Tick -= OnClockTick;
         }

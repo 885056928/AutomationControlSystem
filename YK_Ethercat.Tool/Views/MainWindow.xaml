@@ -26,6 +26,9 @@
             <DataTemplate x:Key="AxisPage">
                 <views:AxisView />
             </DataTemplate>
+            <DataTemplate x:Key="IoPage">
+                <views:IoView />
+            </DataTemplate>
             <selectors:DiagnosticPageTemplateSelector x:Key="PageTemplateSelector" />
         </ResourceDictionary>
     </Window.Resources>

@@ -91,12 +91,12 @@ public sealed class YkDiagnosticToolTests
     }
 
     [Fact]
-    public async Task Menus_OnlyContainDedicatedSystemAndAxisPages()
+    public async Task Menus_OnlyContainDedicatedSystemAxisAndIoPages()
     {
         var vm = new MainWindowViewModel(new FakeSession());
         try
         {
-            Assert.Equal(new[] { "Connection", "AxisControl" }, vm.Menus.Select(menu => menu.Id));
+            Assert.Equal(new[] { "Connection", "AxisControl", "IoControl" }, vm.Menus.Select(menu => menu.Id));
             Assert.Null(typeof(MainWindowViewModel).GetProperty("LogText"));
             Assert.Null(typeof(MainWindowViewModel).GetProperty("SearchText"));
             Assert.Null(typeof(MainWindowViewModel).GetProperty("ParameterJson"));
