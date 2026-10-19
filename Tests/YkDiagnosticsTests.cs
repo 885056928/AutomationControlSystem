@@ -1,4 +1,6 @@
+using Hardware.Controllers;
 using Hardware.Diagnostics;
+using Hardware.Services;
 using YK_Ethercat.Controls.Core;
 using YK_Ethercat.Library;
 
@@ -109,32 +111,67 @@ public sealed class YkDiagnosticsTests
         public override YKE_RESULT_CODE Unload(int handle)
         { Calls.Add($"unload:{handle}"); Unloads++; return FailUnload ? (YKE_RESULT_CODE)(-1) : 0; }
     }
-    private sealed class MotionSession(YkClient client) : YkDiagnosticSession(client)
+    private sealed class MotionSession : YkDiagnosticSession
+    {
+        public MotionSession(YkClient client) : this(new MotionHardware(client)) { }
+        private MotionSession(MotionHardware hardware) : base(Register(hardware), hardware.ControllerId) => Hardware = hardware;
+
+        public MotionHardware Hardware { get; }
+        public bool FailStop { get => Hardware.FailStop; set => Hardware.FailStop = value; }
+        public bool FailRead { get => Hardware.FailRead; set => Hardware.FailRead = value; }
+        public List<uint> Stops => Hardware.Stops;
+        public void SeedMotion(uint axis) => Hardware.SeedMotion(axis);
+
+        private static HardwareManager Register(MotionHardware hardware)
+        {
+            var manager = new HardwareManager();
+            manager.RegisterController(hardware);
+            return manager;
+        }
+    }
+
+    private sealed class MotionHardware(YkClient client) : YkEthercatHardware(client)
     {
         public bool FailStop, FailRead;
         public List<uint> Stops { get; } = [];
-        public void SeedMotion(uint axis) => ((HashSet<uint>)typeof(YkDiagnosticSession).GetField("_movingAxes", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(this)!).Add(axis);
-        protected override void StopOwnedAxis(uint axis) { Stops.Add(axis); if (FailStop) throw new InvalidOperationException("Stop failed"); }
+        // 只植入待回收的运动归属，停止与失败重试仍走实际硬件生命周期。
+        public void SeedMotion(uint axis) => ((HashSet<uint>)typeof(YkEthercatHardware).GetField("_movingAxes", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(this)!).Add(axis);
+        protected override void StopOwnedAxis(uint axis)
+        {
+            Stops.Add(axis);
+            if (FailStop) throw new InvalidOperationException("Stop failed");
+        }
         protected override bool IsOwnedAxisMoving(uint axis) => FailRead ? throw new InvalidOperationException("Read failed") : false;
     }
 
     [Fact]
     public async Task ConnectionStatus_DoesNotWaitForBusyNativeClient()
     {
-        using var session = new YkDiagnosticSession();
+        using var session = new MotionSession(new YkClient(new LocalApi()));
         var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-        var client = typeof(YkDiagnosticSession).GetField("_client", flags)!.GetValue(session)!;
+        var client = typeof(YkEthercatHardware).GetField("_client", flags)!.GetValue(session.Hardware)!;
         var gate = client.GetType().GetField("_gate", flags)!.GetValue(client)!;
         using var release = new ManualResetEventSlim(false);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var blocked = Task.Run(() => { lock (gate) { entered.SetResult(); release.Wait(TimeSpan.FromSeconds(5)); } });
+        var blocked = Task.Run(() =>
+        {
+            lock (gate)
+            {
+                entered.SetResult();
+                Assert.True(release.Wait(TimeSpan.FromSeconds(5)));
+            }
+        });
         try
         {
-            await entered.Task;
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.False(await Task.Run(() => session.IsConnected).WaitAsync(TimeSpan.FromSeconds(1)));
             Assert.False(await Task.Run(() => session.IsControllerConnected).WaitAsync(TimeSpan.FromSeconds(1)));
         }
-        finally { release.Set(); await blocked; }
+        finally
+        {
+            release.Set();
+            await blocked;
+        }
     }
 
     [Fact]

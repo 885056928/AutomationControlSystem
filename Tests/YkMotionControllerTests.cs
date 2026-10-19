@@ -16,7 +16,7 @@ public sealed class YkMotionControllerTests
             [new("I0", DigitalIoDirection.Input, new(0, 3, 4)), new("Q0", DigitalIoDirection.Output, new(0, 5, 6))], hardware);
         await using var manager = new MotionControlManager(driver, new RuntimeDataStore());
         await manager.ConnectAsync();
-        Assert.Equal(1, hardware.Connects); Assert.Equal(0, hardware.Commands);
+        Assert.Equal(1, hardware.Connects); Assert.Equal(0, hardware.CommandCount);
         var axis = Assert.Single(manager.RuntimeDataStore.Current.Axes);
         Assert.Equal("Elevator", axis.AxisId); Assert.Equal(23m, axis.Position);
         Assert.True(axis.PositiveLimit); Assert.False(axis.NegativeLimit); Assert.True(axis.OriginSignal);
@@ -89,7 +89,7 @@ public sealed class YkMotionControllerTests
         private bool _connected;
         public bool FailConnect, Moving, PhysicalMapping, FailStop, FailRead;
         public List<uint> StoppedAxes { get; } = [];
-        public int Connects, Commands, Disposals;
+        public int Connects, CommandCount, Disposals;
         public List<(uint, uint)> IoReads { get; } = [];
         public (uint, decimal, decimal) LastMove;
         public (uint, uint, bool) LastOutput;
@@ -97,12 +97,12 @@ public sealed class YkMotionControllerTests
         public override void ConnectLocal() { Connects++; if (FailConnect) throw new InvalidOperationException("Runtime unavailable"); _connected = true; }
         public override void Disconnect() => _connected = false;
         public override YkAxisReadback ReadAxis(uint number) => FailRead ? throw new InvalidOperationException("Read failed") : new(true, true, Moving, 23, 0, 0, 0, 0, false, true, false, true, 0, 0);
-        public override void MoveAbsolute(uint number, decimal position, decimal velocity) { Commands++; LastMove = (number, position, velocity); }
+        public override void MoveAbsolute(uint number, decimal position, decimal velocity) { CommandCount++; LastMove = (number, position, velocity); }
         public override uint ResolveIoByte(YkIoAddress address, bool output) => PhysicalMapping ? (output ? 16u + (uint)address.BoardNo * 24 : (uint)address.BoardNo * 8) + address.ByteIndex : address.ByteIndex;
         public override bool ReadInput(uint byteIndex, uint bit) { IoReads.Add((byteIndex, bit)); return true; }
         public override bool ReadOutput(uint byteIndex, uint bit) { IoReads.Add((byteIndex, bit)); return false; }
-        public override void WriteOutput(uint byteIndex, uint bit, bool value) { Commands++; LastOutput = (byteIndex, bit, value); }
-        public override void Stop(uint number, bool emergency) { Commands++; StoppedAxes.Add(number); if (FailStop) throw new InvalidOperationException("Stop failed"); Moving = false; }
+        public override void WriteOutput(uint byteIndex, uint bit, bool value) { CommandCount++; LastOutput = (byteIndex, bit, value); }
+        public override void Stop(uint number, bool emergency) { CommandCount++; StoppedAxes.Add(number); if (FailStop) throw new InvalidOperationException("Stop failed"); Moving = false; }
         public override void Dispose() { Disposals++; _connected = false; }
     }
 }

@@ -1,6 +1,6 @@
 # YK_Ethercat.Tool
 
-独立 WPF 优易控指令测试程序，位于解决方案的 **6. Tool** 分组。直接依赖 `Hardware`，调用链为 `YK_Ethercat.Tool → Hardware → YK_Ethercat → 官方 SDK`；UI 复用 `Common.Mvvm` 和 `WpfControlLibrary`，不引用 Motion、Main 或现有 Tool。
+独立 WPF 优易控指令测试程序，位于解决方案的 **6. Tool** 分组。直接依赖 `Hardware`，调用链为 `YK_Ethercat.Tool → YkDiagnosticSession → HardwareManager（ControllerId）→ IHardwareController → YkEthercatHardware → YK_Ethercat → 官方 SDK`；UI 复用 `Common.Mvvm` 和 `WpfControlLibrary`，不引用 Motion、Main 或现有 Tool。
 
 ## 启动
 
@@ -42,3 +42,7 @@ IO 测试使用 SDK 的 **全局 byteIndex / bitOffset**，不读取 Main 的 IO
 释放系统资源、断开或关闭前等待已启动任务（含导出）结束；向本工具本次连接发起过运动的轴发送停止并有界回读确认，再释放连接，不干预其他程序启动的轴。停止失败或状态不能确认时保留连接及窗口，显示失败详情供再次停止或重试关闭。连接状态显示使用无锁快照，避免 SDK 阻塞时卡住 UI；不自动重试指令或恢复连接。
 
 本工具直接测试真实控制器，不应用 Main 的用户权限或业务互锁，不改写 Main 的参数、配方或数据库。自动验证仅使用模拟 SDK/会话与离线 WPF 窗口，尚未进行真机测试。
+
+## 控制器路由边界
+
+Tool 只使用 Hardware 的会话、指令元数据和结果，不创建 SDK 对象，也不直接依赖优易控适配器。IHardwareController 由 Hardware 定义，YkEthercatHardware 复用现有优易控封装实现该接口；底层 YK_Ethercat 不引用 Hardware。默认会话在 Hardware 内注册本机优易控控制器；通过 YkDiagnosticSession(manager, controllerId) 可选择管理器中已注册的控制器，连接、执行、停止和释放均按该标识分发。未知标识明确拒绝，不回退到其他控制器。指令目录与停止轴范围由所选控制器提供，菜单、参数确认、日志及关闭等待流程沿用现有行为。

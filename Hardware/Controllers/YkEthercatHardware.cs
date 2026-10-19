@@ -1,19 +1,219 @@
+using System.Diagnostics;
+using System.Reflection;
+using System.Runtime.ExceptionServices;
+using System.Text.Json;
+using Hardware.Abstractions;
+using Hardware.Diagnostics;
 using Hardware.Models;
+using YK_Ethercat;
+using YK_Ethercat.Controls.Axis;
 using YK_Ethercat.Controls.Core;
+using YK_Ethercat.Controls.IO;
+using YK_Ethercat.Controls.PDO;
+using YK_Ethercat.Controls.SDO;
 using YK_Ethercat.Library;
 
 namespace Hardware.Controllers;
 
-/// <summary>优易控本机 Runtime 硬件入口。仅负责同步 SDK 调用；连接和任务生命周期由 Motion 管理。</summary>
-public class YkEthercatHardware : IDisposable
+/// <summary>优易控本机 Runtime 适配器，封装 SDK 调用并回收诊断指令启动的运动；Motion 自行管理其运动任务。</summary>
+public class YkEthercatHardware : IHardwareController
 {
-    private readonly YkClient _client = new();
+    public YkEthercatHardware() : this(new YkClient()) { }
+    protected YkEthercatHardware(YkClient client) => _client = client;
+
+    private readonly YkClient _client;
+    private readonly object _diagnosticGate = new();
+    private readonly HashSet<uint> _movingAxes = [];
+    private volatile bool _connected;
+    private volatile bool _controllerConnected;
+    private bool _disposed;
     private IReadOnlyList<YkIoByteLocation>? _ioLocations;
-    public virtual bool IsConnected => _client.IsConnected;
+    private static readonly IReadOnlyList<YkDiagnosticCommand> Catalog =
+        new[] { ("Axis", typeof(YkAxis)), ("Io", typeof(YkIo)), ("System", typeof(YkSystem)), ("Pdo", typeof(YkPdo)), ("Sdo", typeof(YkSdo)) }
+        .SelectMany(group => group.Item2.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+            .Where(method => !method.IsSpecialName).OrderBy(method => method.Name, StringComparer.Ordinal)
+            .Select(method => new YkDiagnosticCommand(group.Item1, method))).ToArray();
+    public virtual string ControllerId => "YK_Ethercat";
+    // UI 状态不得等待原生调用锁，只在连接生命周期边界更新快照。
+    public virtual bool IsConnected => _connected;
+    public virtual bool IsControllerConnected => _controllerConnected;
+    public IReadOnlyList<YkDiagnosticCommand> Commands => Catalog;
     public static uint AxisCapacity => (uint)YKE_SYSTEM_DEFINE.YKE_AXIS_NUM;
+    uint IHardwareController.AxisCapacity => AxisCapacity;
     public static uint DigitalByteCapacity => (uint)YKE_SYSTEM_DEFINE.YKE_DIGITAL_INPUT_NUM / 8;
-    public virtual void ConnectLocal() { _client.ConnectLocal(); _ioLocations = null; }
-    public virtual void Disconnect() { _client.Disconnect(); _ioLocations = null; }
+    /// <summary>选择本机控制器句柄，Runtime 通道由调用方单独打开。</summary>
+    public virtual void AttachLocalController()
+    {
+        lock (_diagnosticGate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            try
+            {
+                _client.AttachLocalController();
+            }
+            finally
+            {
+                UpdateConnectionState();
+            }
+        }
+    }
+    /// <summary>打开已选控制器的 Runtime 通道。</summary>
+    public virtual void OpenRuntimeChannel()
+    {
+        lock (_diagnosticGate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            try
+            {
+                _client.OpenRuntimeChannel();
+                _ioLocations = null;
+            }
+            finally
+            {
+                UpdateConnectionState();
+            }
+        }
+    }
+    /// <summary>确认诊断指令启动的轴已停止后关闭 Runtime，保留控制器供重新打开。</summary>
+    public virtual void CloseRuntimeChannel()
+    {
+        lock (_diagnosticGate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            try
+            {
+                EnsureOwnedAxesStopped();
+                _client.CloseRuntimeChannel();
+                _movingAxes.Clear();
+                _ioLocations = null;
+            }
+            finally
+            {
+                UpdateConnectionState();
+            }
+        }
+    }
+    public virtual void ConnectLocal()
+    {
+        lock (_diagnosticGate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            try
+            {
+                _client.ConnectLocal();
+                _ioLocations = null;
+            }
+            finally
+            {
+                UpdateConnectionState();
+            }
+        }
+    }
+    public virtual void Disconnect()
+    {
+        lock (_diagnosticGate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            try
+            {
+                EnsureOwnedAxesStopped();
+                _client.Disconnect();
+                _movingAxes.Clear();
+                _ioLocations = null;
+            }
+            finally
+            {
+                UpdateConnectionState();
+            }
+        }
+    }
+    /// <summary>通过已封装的厂商接口执行诊断命令，并记录本入口启动的轴运动以便安全释放。</summary>
+    public virtual string ExecuteCommand(string key, string json)
+    {
+        lock (_diagnosticGate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            // 库版本由 DLL 本身提供，可以在 Runtime 通道打开之前查询。
+            if (!IsConnected && key != "System.GetSysVersion") throw new InvalidOperationException("请先连接优易控 Runtime。");
+            var command = Catalog.SingleOrDefault(item => item.Key == key) ?? throw new ArgumentException("不支持的测试指令：" + key);
+            var arguments = command.ParseParameters(json);
+            object target = command.Group switch
+            {
+                "Axis" => _client.Axis, "Io" => _client.Io, "System" => _client.System,
+                "Pdo" => _client.Pdo, "Sdo" => _client.Sdo, _ => throw new ArgumentException("未知分类")
+            };
+            object? result;
+            try
+            {
+                result = command.Method.Invoke(target, arguments);
+            }
+            catch (TargetInvocationException error) when (error.InnerException is not null)
+            {
+                ExceptionDispatchInfo.Capture(error.InnerException).Throw();
+                throw;
+            }
+            if (command.Group == "Axis" && command.Name is "StartHome" or "MoveAbsolute" or "MoveRelative" or "MoveAbsoluteEx" or "MoveRelativeEx" or "MoveVelocity")
+                _movingAxes.Add((uint)arguments[0]!);
+            return command.Method.ReturnType == typeof(void)
+                ? "SDK 已接受指令，请使用相应读取指令确认实际状态。"
+                : JsonSerializer.Serialize(result, command.Method.ReturnType, YkDiagnosticCommand.JsonOptions);
+        }
+    }
+    /// <summary>按明确轴号紧急停止，不依赖诊断命令选择或参数编辑状态。</summary>
+    public virtual void StopAxis(uint axisIndex)
+    {
+        lock (_diagnosticGate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            _client.Axis.StopAxis(axisIndex, YKE_STOP_DEC.YKE_STOP_SEL_EMG);
+        }
+    }
+    private void UpdateConnectionState()
+    {
+        _controllerConnected = _client.IsControllerConnected;
+        _connected = _client.IsConnected;
+    }
+    private void EnsureOwnedAxesStopped()
+    {
+        var errors = new List<Exception>();
+        if (_client.IsConnected)
+        {
+            // 先向所有诊断入口启动过的轴尝试停止，状态读取失败不能导致漏发停止。
+            foreach (var axis in _movingAxes)
+            {
+                try
+                {
+                    StopOwnedAxis(axis);
+                }
+                catch (Exception error)
+                {
+                    errors.Add(new InvalidOperationException($"轴 {axis} 停止失败", error));
+                }
+            }
+            foreach (var axis in _movingAxes)
+            {
+                try
+                {
+                    var elapsed = Stopwatch.StartNew();
+                    while (IsOwnedAxisMoving(axis))
+                    {
+                        if (elapsed.Elapsed > TimeSpan.FromSeconds(3)) throw new TimeoutException($"轴 {axis} 停止确认超时。");
+                        Thread.Sleep(25); // SDK 同步边界内有界回读，仅状态确认后才认为已停止。
+                    }
+                }
+                catch (Exception error)
+                {
+                    errors.Add(error);
+                }
+            }
+        }
+        // 停止未确认时保留通道与轴归属；释放失败也不得清除归属，允许调用方重试。
+        if (errors.Count > 0) throw new AggregateException("停止确认失败，连接已保留，请重试停止或关闭。", errors);
+    }
+    /// <summary>平滑停止由诊断入口启动的轴，供无硬件验证替换厂商调用。</summary>
+    protected virtual void StopOwnedAxis(uint axis) => _client.Axis.StopAxis(axis, YKE_STOP_DEC.YKE_STOP_SEL_SMOOTH);
+    /// <summary>回读诊断入口启动轴的活动状态，仅停止确认后才允许释放连接。</summary>
+    protected virtual bool IsOwnedAxisMoving(uint axis) => _client.Axis.ReadAxisStatusBase(axis).active != 0;
     public virtual YkAxisReadback ReadAxis(uint number)
     {
         var state = _client.Axis.ReadAxisStatusBase(number);
@@ -74,5 +274,15 @@ public class YkEthercatHardware : IDisposable
     public virtual bool ReadInput(uint byteIndex, uint bitOffset) => _client.Io.ReadInputBit(byteIndex, bitOffset);
     public virtual bool ReadOutput(uint byteIndex, uint bitOffset) => _client.Io.ReadOutputBit(byteIndex, bitOffset);
     public virtual void WriteOutput(uint byteIndex, uint bitOffset, bool value) => _client.Io.WriteOutputBit(byteIndex, bitOffset, value);
-    public virtual void Dispose() => _client.Dispose();
+    public virtual void Dispose()
+    {
+        lock (_diagnosticGate)
+        {
+            if (_disposed) return;
+            Disconnect();
+            _client.Dispose();
+            _disposed = true;
+            _connected = _controllerConnected = false;
+        }
+    }
 }

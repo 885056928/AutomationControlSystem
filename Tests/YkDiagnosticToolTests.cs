@@ -1,4 +1,7 @@
+using Hardware.Abstractions;
+using Hardware.Controllers;
 using Hardware.Diagnostics;
+using Hardware.Services;
 using YK_Ethercat.Tool.ViewModels;
 
 namespace Tests;
@@ -149,6 +152,50 @@ public sealed class YkDiagnosticToolTests
         finally { await vm.ShutdownAsync(); if (System.IO.File.Exists(path)) System.IO.File.Delete(path); }
     }
 
+    [Fact]
+    public async Task InjectedManager_RoutesConfirmedMoveAndStopOnlyToSelectedController()
+    {
+        // 真实适配器只提供既有参数元数据，连接和运动全部由模拟控制器承接。
+        using var catalog = new YkEthercatHardware();
+        var manager = new HardwareManager();
+        var selected = new RoutedController("selected", catalog.Commands);
+        var other = new RoutedController("other", catalog.Commands);
+        manager.RegisterController(selected);
+        manager.RegisterController(other);
+        var vm = new MainWindowViewModel(new YkDiagnosticSession(manager, "SELECTED"));
+        try
+        {
+            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+            await vm.SystemPage.OpenRuntimeChannelCommand.ExecuteAsync(null);
+            vm.SelectedCommand = vm.Commands.Single(command => command.Key == "Axis.MoveAbsoluteEx");
+            var parameters = vm.ParameterJson;
+            await vm.ExecuteCommand.ExecuteAsync(null);
+            Assert.True(vm.IsConfirmationPending);
+            Assert.Empty(selected.Executions);
+            await vm.ConfirmCommand.ExecuteAsync(null);
+
+            Assert.Equal(new[] { ("Axis.MoveAbsoluteEx", parameters) }, selected.Executions);
+            Assert.Equal(selected.Result, vm.ResultJson);
+            Assert.Contains("返回 " + selected.Result, vm.LogText);
+            // 选中控制器只有四根轴，不能使用优易控适配器的静态轴容量放行轴号。
+            vm.StopAxisIndex = "4";
+            await vm.StopAxisCommand.ExecuteAsync(null);
+            Assert.Null(selected.StoppedAxis);
+            Assert.Contains("停止轴号超出控制器范围", vm.StatusMessage);
+            vm.StopAxisIndex = "3";
+            await vm.StopAxisCommand.ExecuteAsync(null);
+            Assert.Equal(3u, selected.StoppedAxis);
+        }
+        finally
+        {
+            await vm.ShutdownAsync();
+        }
+        Assert.Equal(0, other.Calls);
+        Assert.Empty(other.Executions);
+        Assert.Same(other, manager.GetController("other"));
+        Assert.Null(manager.GetController("selected"));
+    }
+
     internal sealed class FakeSession : YkDiagnosticSession
     {
         private bool _connected, _controllerConnected;
@@ -172,5 +219,32 @@ public sealed class YkDiagnosticToolTests
             return key switch { "System.GetSysVersion" => System.Text.Json.JsonSerializer.Serialize(LibraryVersion), "System.GetRuntimeVersion" => System.Text.Json.JsonSerializer.Serialize(RuntimeVersion), "System.GetThreadID" => "42", _ => "{\"position\":12}" };
         }
         public override void Dispose() { Disposals++; if (FailDispose) throw new InvalidOperationException("Stop not confirmed"); _connected = false; _controllerConnected = false; Release.Dispose(); }
+    }
+
+    private sealed class RoutedController(string controllerId, IReadOnlyList<YkDiagnosticCommand> commands) : IHardwareController
+    {
+        public string ControllerId => controllerId;
+        public bool IsConnected { get; private set; }
+        public bool IsControllerConnected { get; private set; }
+        public uint AxisCapacity => 4;
+        public IReadOnlyList<YkDiagnosticCommand> Commands => commands;
+        public int Calls { get; private set; }
+        public uint? StoppedAxis { get; private set; }
+        public List<(string Key, string Json)> Executions { get; } = [];
+        public string Result => "{\"accepted\":true}";
+
+        public void AttachLocalController() { Calls++; IsControllerConnected = true; }
+        public void OpenRuntimeChannel() { Calls++; IsConnected = true; }
+        public void CloseRuntimeChannel() { Calls++; IsConnected = false; }
+        public void ConnectLocal() { Calls++; IsControllerConnected = IsConnected = true; }
+        public void Disconnect() { Calls++; IsControllerConnected = IsConnected = false; }
+        public void StopAxis(uint axisIndex) { Calls++; StoppedAxis = axisIndex; }
+        public string ExecuteCommand(string key, string json)
+        {
+            Calls++;
+            Executions.Add((key, json));
+            return Result;
+        }
+        public void Dispose() { Calls++; IsControllerConnected = IsConnected = false; }
     }
 }

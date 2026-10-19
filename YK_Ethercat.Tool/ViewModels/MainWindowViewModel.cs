@@ -5,7 +5,6 @@ using System.Reflection;
 using System.Text;
 using System.Windows.Threading;
 using Common.Mvvm;
-using Hardware.Controllers;
 using Hardware.Diagnostics;
 
 namespace YK_Ethercat.Tool.ViewModels;
@@ -286,7 +285,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// <summary>校验并固定停止轴号，允许在其他调用忙碌时提交停止请求。</summary>
     private Task ExecuteStopAxis(object? parameter)
     {
-        if (!uint.TryParse(StopAxisIndex, NumberStyles.None, CultureInfo.InvariantCulture, out var axis) || axis >= YkEthercatHardware.AxisCapacity)
+        if (!uint.TryParse(StopAxisIndex, NumberStyles.None, CultureInfo.InvariantCulture, out var axis) || axis >= _session.AxisCapacity)
             throw new ArgumentException("停止轴号超出控制器范围。");
         return RunAsync(
             $"紧急停止轴 {axis}",
