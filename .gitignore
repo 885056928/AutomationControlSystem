@@ -29,4 +29,4 @@ Desktop.ini
 *.db-wal
 
 # Local collected YouKong SDK binaries
-/YK_Ethercat/Dependencies/
+/YK_Ethercat/Dlls/**/*.dll

@@ -73,7 +73,7 @@ Tool 的 IO配置与轴配置通过“选择文件”打开已有 JSON，选中�
 
 ## 优易控硬件底层项目
 
-新增 `YK_Ethercat` 类库，依赖方向为 `Motion → Hardware → YK_Ethercat → 优易控官方 SDK`。SDK 默认目录 `D:\YouKong\ProCon`，新增 `YK_Ethercat/Copy-YouKongDependencies.ps1` 收集依赖到本地 `Dependencies/x64` 或 `Dependencies/x86`，也可指定程序目标目录。构建优先使用收集包，未收集时兼容 `YouKongSdkDirectory`；托管接口及整套对应位数原生 DLL 自动传递到引用项目的输出和发布目录。CMD 入口、PowerShell 脚本与 `YouKongDependencies-Usage.txt` 一起复制到生成和发布目录；双击 `Copy-YouKongDependencies.cmd` 可补齐程序依赖，窗口保留执行结果，按任意键关闭。源码目录双击时仍收集到对应位数的 Dependencies 构建缓存。已移除 Vendor 虚拟分类，供应商 DLL 不上传 Git。真机仍须安装 Runtime、驱动与授权环境。构建、部署与资料位置见 [YK_Ethercat/README.md](YK_Ethercat/README.md)。
+新增 `YK_Ethercat` 类库，依赖方向为 `Motion → Hardware → YK_Ethercat → 优易控官方 SDK`。SDK 默认目录 `D:\YouKong\ProCon`，新增 `YK_Ethercat/Copy-YouKongDependencies.ps1` 收集依赖到本地 `Dlls/x64` 或 `Dlls/x86`，也可指定程序目标目录。构建优先使用收集包，未收集时兼容 `YouKongSdkDirectory`；托管接口及整套对应位数原生 DLL 自动传递到引用项目的输出和发布目录。CMD 入口、PowerShell 脚本与 `YouKongDependencies-Usage.txt` 一起复制到生成和发布目录；双击 `Copy-YouKongDependencies.cmd` 可补齐程序依赖，窗口保留执行结果，按任意键关闭。源码目录双击时仍收集到对应位数的 Dlls 构建缓存。已移除 Vendor 虚拟分类，供应商 DLL 不上传 Git。真机仍须安装 Runtime、驱动与授权环境。构建、部署与资料位置见 [YK_Ethercat/README.md](YK_Ethercat/README.md)。
 
 ## 优易控接口源码
 

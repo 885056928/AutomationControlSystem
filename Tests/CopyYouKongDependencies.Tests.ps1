@@ -50,6 +50,20 @@ $sdk = Join-Path $testRoot 'sdk'
 $destination = Join-Path $testRoot 'application [测试 空格]'
 New-TestSdk $sdk 'x64'
 New-TestSdk $sdk 'x86'
+# 在隔离目录运行默认收集，确认两种位数都进入 Dlls 且不会写入源码目录。
+$defaultScript = Join-Path $testRoot 'Copy-YouKongDependencies.ps1'
+Copy-Item -LiteralPath $dependencyScript -Destination $defaultScript
+foreach ($architecture in @('x64', 'x86'))
+{
+    $defaultFiles = @(& $defaultScript -SdkDirectory $sdk -Architecture $architecture)
+    $defaultDirectory = Join-Path $testRoot ('Dlls\' + $architecture)
+    Assert-Condition ($defaultFiles.Count -eq 8) '默认收集应包含完整依赖。'
+    foreach ($file in $defaultFiles)
+    {
+        Assert-Condition ([IO.Path]::GetDirectoryName($file.Destination) -eq $defaultDirectory) '默认依赖应放在 Dlls 对应位数目录。'
+    }
+}
+Assert-Condition (-not (Test-Path -LiteralPath (Join-Path $testRoot 'Dependencies'))) '默认收集不应创建旧 Dependencies 目录。'
 $copied = @(& $dependencyScript -SdkDirectory $sdk -Architecture x64 -DestinationDirectory $destination)
 Assert-Condition ($copied.Count -eq 8) '应收集七个原生 DLL 和 NoSys.Net.dll。'
 Assert-Condition (-not (Test-Path -LiteralPath (Join-Path $destination 'YKCat2.Net.dll'))) '不得混入重复定义接口的托管程序集。'

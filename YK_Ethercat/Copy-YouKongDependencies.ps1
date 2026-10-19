@@ -49,7 +49,7 @@ function Get-NativeMachine([string] $Path)
 $sdkRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($SdkDirectory)
 if ([string]::IsNullOrWhiteSpace($DestinationDirectory))
 {
-    $DestinationDirectory = Join-Path $PSScriptRoot ('Dependencies\' + $Architecture)
+    $DestinationDirectory = Join-Path $PSScriptRoot ('Dlls\' + $Architecture)
 }
 $destinationRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($DestinationDirectory)
 $sdkPrefix = $sdkRoot.TrimEnd([char[]]'\/') + [IO.Path]::DirectorySeparatorChar

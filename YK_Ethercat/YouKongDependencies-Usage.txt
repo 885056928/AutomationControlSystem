@@ -9,7 +9,7 @@ CMD 调用同目录的 PowerShell 脚本，请保留这两个文件。
 Copy-YouKongDependencies.cmd -SdkDirectory "D:\YouKong\ProCon" -Architecture x86
 
 Architecture 必须与最终运行程序的位数一致。只复制依赖，不连接控制器。
-在源码 YK_Ethercat 目录双击 CMD 时，依赖仍收集到 Dependencies\x64 或 Dependencies\x86，供构建使用。
+在源码 YK_Ethercat 目录双击 CMD 时，依赖仍收集到 Dlls\x64 或 Dlls\x86，供构建使用。
 如需自定义目标目录，可在 PowerShell 中直接调用：
 .\Copy-YouKongDependencies.ps1 -DestinationDirectory 'H:\Application'
 
