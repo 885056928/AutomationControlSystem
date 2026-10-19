@@ -89,7 +89,7 @@ public sealed class AxisReciprocationTests
     }
 
     [Fact]
-    public async Task ViewModel_ConfirmsCapturedRequestAndRejectsInvalidInputs()
+    public async Task ViewModel_ExecutesDirectlyAndRejectsInvalidInputs()
     {
         var session = new ReciprocatingSession();
         var vm = new MainWindowViewModel(session);
@@ -104,11 +104,9 @@ public sealed class AxisReciprocationTests
             Assert.False(page.ReciprocateCommand.CanExecute(null));
             page.ReciprocatingEnd = "10";
             await page.ReciprocateCommand.ExecuteAsync(null);
-            Assert.True(page.IsConfirmationPending);
-            Assert.Empty(session.Targets);
+            Assert.False(vm.IsConfirmationPending);
             page.ReciprocatingEnd = "20";
-            Assert.Equal("10", page.ReciprocatingEnd);
-            await vm.ConfirmCommand.ExecuteAsync(null);
+            Assert.Equal("20", page.ReciprocatingEnd);
             Assert.Equal(new double[] { 0, 10, 0 }, session.Targets);
             Assert.Contains("完成", vm.StatusMessage);
         }
@@ -130,8 +128,7 @@ public sealed class AxisReciprocationTests
         try
         {
             vm.AxisPage.AxisIndex = "2";
-            await vm.AxisPage.ReciprocateCommand.ExecuteAsync(null);
-            var execution = vm.ConfirmCommand.ExecuteAsync(null);
+            var execution = vm.AxisPage.ReciprocateCommand.ExecuteAsync(null);
             await moved.Task.WaitAsync(TimeSpan.FromSeconds(5));
             if (shutdown) await vm.ShutdownAsync();
             else await vm.AxisPage.StopCommand.ExecuteAsync(null);

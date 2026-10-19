@@ -91,14 +91,14 @@ public sealed class MainWindowViewModel : ObservableObject
     /// <summary>通知底栏时间刷新，不参与控制器通讯或运行状态判断。</summary>
     private void OnClockTick(object? sender, EventArgs args) => OnPropertyChanged(nameof(CurrentTime));
 
-    /// <summary>专用页面共用参数校验和确认快照；保留固定操作所需的底层指令元数据。</summary>
-    internal Task RequestDiagnosticCommand(string key, string json)
+    /// <summary>专用页面共用参数校验及任务跟踪；轴页显式直接执行，系统复位仍使用默认确认流程。</summary>
+    internal Task RequestDiagnosticCommand(string key, string json, bool requireConfirmation = true)
     {
         if (!IsEditable || !IsConnected) return Task.CompletedTask;
         var command = _session.Commands.SingleOrDefault(item => item.Key == key)
             ?? throw new ArgumentException("当前控制器不支持指令：" + key);
         command.ValidateParameters(json);
-        if (command.RequiresConfirmation)
+        if (requireConfirmation && command.RequiresConfirmation)
         {
             return RequestConfirmedOperation(command.Key, json,
                 () => RunAsync(command.Key + " " + json, () => _session.Execute(command.Key, json)));

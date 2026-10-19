@@ -51,7 +51,7 @@ public sealed class YkAxisToolTests
             var page = vm.AxisPage;
             page.AxisIndex = "3";
             await page.PowerOnCommand.ExecuteAsync(null);
-            Assert.False(page.IsConfirmationPending);
+            Assert.False(vm.IsConfirmationPending);
             Assert.Equal(1, session.Executions);
             Assert.Equal("Axis.PowerOn", session.LastKey);
             Assert.Equal("{\"axisIndex\":3}", session.LastJson);

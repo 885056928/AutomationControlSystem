@@ -7,7 +7,7 @@ using Hardware.Diagnostics;
 
 namespace YK_Ethercat.Tool.ViewModels;
 
-/// <summary>轴控制页固定轴号与请求参数，复用主窗口的硬件会话、确认流程和状态反馈。</summary>
+/// <summary>轴控制页固定轴号与请求参数，复用主窗口的硬件会话、任务跟踪和状态反馈。</summary>
 public sealed class AxisViewModel : ObservableObject
 {
     internal AxisViewModel(MainWindowViewModel owner, YkDiagnosticSession session)
@@ -216,8 +216,6 @@ public sealed class AxisViewModel : ObservableObject
     private string _statusJson = "尚未读取当前轴状态。";
     public bool IsEditable => _owner.IsEditable;
     public bool IsConnected => _session.IsConnected;
-    public bool IsConfirmationPending => _owner.IsConfirmationPending;
-    public string PendingSummary => _owner.PendingSummary;
     public string AxisIndex
     {
         get => _axisIndex;
@@ -249,8 +247,6 @@ public sealed class AxisViewModel : ObservableObject
     public AsyncRelayCommand PowerOffCommand { get; }
     public AsyncRelayCommand ClearAlarmCommand { get; }
     public AsyncRelayCommand StopCommand { get; }
-    public AsyncRelayCommand ConfirmCommand => _owner.ConfirmCommand;
-    public RelayCommand CancelCommand => _owner.CancelCommand;
     #endregion
 
     #region 方法
@@ -474,7 +470,7 @@ public sealed class AxisViewModel : ObservableObject
             && speed > 0 && VelocityDirections.Contains(VelocityDirection);
     }
 
-    /// <summary>先读取该轴已有回零配置，再固定轴号和配置进入确认流程；读取失败不启动回零。</summary>
+    /// <summary>先读取该轴已有回零配置，再固定轴号和配置直接启动回零；读取失败不启动运动。</summary>
     private async Task ExecuteHome(object? parameter)
     {
         var axis = GetAxis();
@@ -484,7 +480,7 @@ public sealed class AxisViewModel : ObservableObject
         var config = JsonNode.Parse(_homeConfigJson)!.AsObject();
         HomeMotion.ApplyTo(config);
         var json = JsonSerializer.Serialize(new { axisIndex = axis, config });
-        await _owner.RequestDiagnosticCommand("Axis.StartHome", json);
+        await _owner.RequestDiagnosticCommand("Axis.StartHome", json, requireConfirmation: false);
     }
 
     private void StoreHomeConfig(string result)
@@ -505,7 +501,7 @@ public sealed class AxisViewModel : ObservableObject
         return RequestProfileMotion("Axis.MoveAbsoluteEx", "position", position, AbsoluteMotion);
     }
 
-    /// <summary>速度保持正值，方向单独编码，确认前固定完整请求。</summary>
+    /// <summary>速度保持正值，方向单独编码，执行前固定完整请求。</summary>
     private Task ExecuteMoveVelocity(object? parameter)
     {
         if (!TryGetFiniteNumber(Velocity, out var velocity) || velocity <= 0 || !VelocityDirections.Contains(VelocityDirection))
@@ -517,7 +513,7 @@ public sealed class AxisViewModel : ObservableObject
         var config = request["config"]!.AsObject();
         config["direction"] = direction;
         VelocityMotion.ApplyTo(config["motion"]!.AsObject());
-        return _owner.RequestDiagnosticCommand("Axis.MoveVelocityEx", request.ToJsonString());
+        return _owner.RequestDiagnosticCommand("Axis.MoveVelocityEx", request.ToJsonString(), requireConfirmation: false);
     }
 
     private bool CanEditMotionParameters()
@@ -553,7 +549,7 @@ public sealed class AxisViewModel : ObservableObject
         var config = request["config"]!.AsObject();
         config[coordinateName] = coordinate;
         parameters.ApplyTo(config["motion"]!.AsObject());
-        return _owner.RequestDiagnosticCommand(key, request.ToJsonString());
+        return _owner.RequestDiagnosticCommand(key, request.ToJsonString(), requireConfirmation: false);
     }
 
     private bool CanReciprocate(object? parameter)
@@ -562,7 +558,7 @@ public sealed class AxisViewModel : ObservableObject
             && ReciprocatingMotion.IsValid && ReciprocatingValidationMessage.Length == 0;
     }
 
-    /// <summary>确认前固定轴号、两个绝对位置和速度；运行中不再读取可变输入。</summary>
+    /// <summary>执行前固定轴号、两个绝对位置和速度；运行中不再读取可变输入。</summary>
     private Task ExecuteReciprocate(object? parameter)
     {
         var start = CreateMotionRequest("Axis.MoveAbsoluteEx");
@@ -575,9 +571,7 @@ public sealed class AxisViewModel : ObservableObject
             int.Parse(ReciprocatingCycles, CultureInfo.InvariantCulture), double.Parse(ReciprocatingTimeout, CultureInfo.InvariantCulture));
         _session.Commands.Single(command => command.Key == "Axis.MoveAbsoluteEx").ValidateParameters(request.StartJson);
         _session.Commands.Single(command => command.Key == "Axis.MoveAbsoluteEx").ValidateParameters(request.EndJson);
-        var summary = $"轴 {request.Axis}，起点 {ReciprocatingStart} → 终点 {ReciprocatingEnd} → 起点，共 {request.Cycles} 次；单段超时 {ReciprocatingTimeout} 秒。"
-            + Environment.NewLine + request.StartJson;
-        return _owner.RequestConfirmedOperation("往复运动", summary, () => RunReciprocationAsync(request));
+        return RunReciprocationAsync(request);
     }
 
     /// <summary>沿用主窗口的后台任务和关闭等待；取消后等待停止指令真实返回才恢复编辑。</summary>
@@ -640,7 +634,7 @@ public sealed class AxisViewModel : ObservableObject
         return axis;
     }
 
-    /// <summary>固定当前轴号为 JSON 参数，后续确认和后台执行不再读取可变输入。</summary>
+    /// <summary>固定当前轴号为 JSON 参数，后台执行不再读取可变输入。</summary>
     private string GetAxisParameters()
     {
         return JsonSerializer.Serialize(new { axisIndex = GetAxis() });
@@ -718,19 +712,19 @@ public sealed class AxisViewModel : ObservableObject
     /// <summary>使能通过共享入口直接执行，仍保留连接、忙碌和目标轴校验。</summary>
     private Task ExecutePowerOn(object? parameter)
     {
-        return _owner.RequestDiagnosticCommand("Axis.PowerOn", GetAxisParameters());
+        return _owner.RequestDiagnosticCommand("Axis.PowerOn", GetAxisParameters(), requireConfirmation: false);
     }
 
     /// <summary>去使能按既有指令规则直接下发，结果进入底栏状态。</summary>
     private Task ExecutePowerOff(object? parameter)
     {
-        return _owner.RequestDiagnosticCommand("Axis.PowerOff", GetAxisParameters());
+        return _owner.RequestDiagnosticCommand("Axis.PowerOff", GetAxisParameters(), requireConfirmation: false);
     }
 
     /// <summary>清报警通过共享入口直接执行，错误和返回结果沿用统一反馈。</summary>
     private Task ExecuteClearAlarm(object? parameter)
     {
-        return _owner.RequestDiagnosticCommand("Axis.ClearAxisWarn", GetAxisParameters());
+        return _owner.RequestDiagnosticCommand("Axis.ClearAxisWarn", GetAxisParameters(), requireConfirmation: false);
     }
 
     /// <summary>固定轴号后提交停止请求，不改变其他页面的操作目标。</summary>
@@ -798,8 +792,6 @@ public sealed class AxisViewModel : ObservableObject
         OnPropertyChanged(nameof(IsEditable));
         OnPropertyChanged(nameof(IsConnected));
         OnPropertyChanged(nameof(AxisValidationMessage));
-        OnPropertyChanged(nameof(IsConfirmationPending));
-        OnPropertyChanged(nameof(PendingSummary));
         ReadPositionCommand.RaiseCanExecuteChanged();
         ReadStatusCommand.RaiseCanExecuteChanged();
         PowerOnCommand.RaiseCanExecuteChanged();

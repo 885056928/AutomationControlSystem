@@ -173,7 +173,7 @@ public sealed class YkDiagnosticToolViewTests
                     Assert.Equal("7", Assert.IsType<AxisViewModel>(page.DataContext).AxisIndex);
                     await vm.AxisPage.PowerOnCommand.ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                    Assert.False(vm.AxisPage.IsConfirmationPending);
+                    Assert.False(vm.IsConfirmationPending);
                     Assert.True(vm.AxisPage.IsEditable);
                     Capture(window, $"yk-tool-axis-enabled-{width}.png");
                     Assert.Equal(2, session.Executions);
@@ -228,7 +228,7 @@ public sealed class YkDiagnosticToolViewTests
     [Theory]
     [InlineData(980, 720)]
     [InlineData(1280, 820)]
-    public async Task AxisMotionPage_BindsDiscoverySelectionAndMotionConfirmation(int width, int height)
+    public async Task AxisMotionPage_BindsDiscoverySelectionAndDirectMotion(int width, int height)
     {
         await StaTestRunner.RunAsync(() =>
         {
@@ -309,14 +309,16 @@ public sealed class YkDiagnosticToolViewTests
                     Capture(window, $"yk-tool-axis-motion-{width}.png");
                     await vm.AxisPage.MoveRelativeCommand.ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                    Assert.True(((Button)page.FindName("AxisCancelButton")).IsKeyboardFocused);
-                    Assert.False(selector.IsEnabled);
+                    Assert.False(vm.IsConfirmationPending);
+                    Assert.Null(page.FindName("AxisConfirmationPanel"));
+                    Assert.Null(page.FindName("AxisCancelButton"));
+                    Assert.Null(page.FindName("AxisConfirmButton"));
+                    Assert.True(selector.IsEnabled);
                     Assert.True(((Button)page.FindName("StopButton")).IsVisible);
                     Assert.True(((Button)page.FindName("StopButton")).IsEnabled);
-                    Assert.Equal(readCalls, session.Calls.Count);
-                    Capture(window, $"yk-tool-axis-motion-confirm-{width}.png");
-                    vm.AxisPage.CancelCommand.Execute(null);
-                    Assert.Equal(readCalls, session.Calls.Count);
+                    Assert.Equal(readCalls + 1, session.Calls.Count);
+                    Assert.Equal("Axis.MoveRelativeEx", session.Calls.Last().Key);
+                    Capture(window, $"yk-tool-axis-motion-direct-{width}.png");
                 }
                 catch (Exception error)
                 {
@@ -396,7 +398,7 @@ public sealed class YkDiagnosticToolViewTests
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     await session.NextSnapshotRead.Task.WaitAsync(TimeSpan.FromSeconds(3));
                     await WaitUntilIdle(vm);
-                    await vm.AxisPage.MoveRelativeCommand.ExecuteAsync(null);
+                    await vm.SystemPage.WarmResetCommand.ExecuteAsync(null);
                     Assert.True(vm.IsConfirmationPending);
                     var pendingCalls = session.Calls.Count;
                     session.NextSnapshotRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

@@ -10,7 +10,6 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
-using System.Windows.Threading;
 using YK_Ethercat.Tool.ViewModels;
 
 namespace YK_Ethercat.Tool.Views
@@ -53,18 +52,5 @@ namespace YK_Ethercat.Tool.Views
             }
         }
 
-        /// <summary>确认区出现后等待布局完成，将焦点放在取消，避免连续按键误下发运动。</summary>
-        private void OnConfirmationVisibilityChanged(object sender, DependencyPropertyChangedEventArgs args)
-        {
-            if (args.NewValue is not true) return;
-            Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(FocusCancellation));
-        }
-
-        private void FocusCancellation()
-        {
-            if (!IsLoaded || !AxisConfirmationPanel.IsVisible) return;
-            AxisCancelButton.BringIntoView();
-            AxisCancelButton.Focus();
-        }
     }
 }

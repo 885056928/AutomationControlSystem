@@ -204,7 +204,6 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <TextBlock x:Name="MotionHint" Margin="0,12,0,8" Text="速度参数仅用于本次测试指令，单位沿用控制器轴设置；执行结果以自动回读为准。"
                        TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -380,22 +379,7 @@
                     </Grid>
                 </TabItem>
             </TabControl>
-            <Border x:Name="AxisConfirmationPanel" Grid.Row="2" Margin="0,12,0,0" Padding="14"
-                    BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="4"
-                    Visibility="{Binding IsConfirmationPending, Converter={StaticResource VisibleWhenTrue}}"
-                    IsVisibleChanged="OnConfirmationVisibilityChanged">
-                <StackPanel>
-                    <TextBlock Text="确认下发轴指令？" FontWeight="SemiBold" Margin="0,0,0,8" />
-                    <ScrollViewer MaxHeight="100" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,12">
-                        <TextBlock Text="{Binding PendingSummary}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                    </ScrollViewer>
-                    <WrapPanel>
-                        <Button x:Name="AxisCancelButton" Content="取消" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
-                        <Button x:Name="AxisConfirmButton" Content="确认执行" Command="{Binding ConfirmCommand}" />
-                    </WrapPanel>
-                </StackPanel>
-            </Border>
-            <Expander Grid.Row="3" Header="轴状态（读取快照）" Margin="0,12,0,0" Foreground="{DynamicResource TextPrimaryBrush}">
+            <Expander Grid.Row="2" Header="轴状态（读取快照）" Margin="0,12,0,0" Foreground="{DynamicResource TextPrimaryBrush}">
                 <TextBox Text="{Binding StatusJson, Mode=OneWay}" IsReadOnly="True" Height="80"
                          Style="{StaticResource JsonEditor}" />
             </Expander>

@@ -25,16 +25,12 @@ public sealed class YkAxisMotionToolTests
             page.AxisIndex = "7";
             page.RelativeDistance = "-2.5";
             await page.MoveRelativeCommand.ExecuteAsync(null);
-            Assert.True(page.IsConfirmationPending);
-            Assert.Equal(4, session.Calls.Count);
+            Assert.False(vm.IsConfirmationPending);
+            Assert.Equal(5, session.Calls.Count);
             page.AxisIndex = "21";
             page.RelativeDistance = "9";
-            Assert.Equal("7", page.AxisIndex);
-            Assert.Equal("-2.5", page.RelativeDistance);
-            page.CancelCommand.Execute(null);
-            Assert.Equal(4, session.Calls.Count);
-            await page.MoveRelativeCommand.ExecuteAsync(null);
-            await page.ConfirmCommand.ExecuteAsync(null);
+            Assert.Equal("21", page.AxisIndex);
+            Assert.Equal("9", page.RelativeDistance);
             Assert.Equal("Axis.MoveRelativeEx", session.Calls.Last().Key);
             using var request = JsonDocument.Parse(session.Calls.Last().Json);
             Assert.Equal(7u, request.RootElement.GetProperty("axisIndex").GetUInt32());
@@ -73,7 +69,7 @@ public sealed class YkAxisMotionToolTests
     [InlineData("1e999")]
     [InlineData("abc")]
     [InlineData("")]
-    public async Task Motion_InvalidNumbersNeverEnterConfirmation(string invalid)
+    public async Task Motion_InvalidNumbersNeverReachHardware(string invalid)
     {
         var session = new AxisSession();
         var vm = new MainWindowViewModel(session);
@@ -106,7 +102,7 @@ public sealed class YkAxisMotionToolTests
     }
 
     [Fact]
-    public async Task HomeAndMoves_UseHardwareCatalogCaptureParametersAndRequireConfirmation()
+    public async Task HomeAndMoves_ValidateCatalogAndExecuteDirectly()
     {
         var session = new AxisSession();
         var vm = new MainWindowViewModel(session);
@@ -116,20 +112,18 @@ public sealed class YkAxisMotionToolTests
             var page = vm.AxisPage;
             page.AxisIndex = "7";
             await page.HomeCommand.ExecuteAsync(null);
-            Assert.True(page.IsConfirmationPending);
-            Assert.Equal("Axis.GetHomeConfig", Assert.Single(session.Calls).Key);
-            using (var pending = JsonDocument.Parse(vm.PendingSummary.Split(Environment.NewLine, 2)[1]))
+            Assert.False(vm.IsConfirmationPending);
+            Assert.Equal(new[] { "Axis.GetHomeConfig", "Axis.StartHome" }, session.Calls.Select(call => call.Key));
+            using (var pending = JsonDocument.Parse(session.Calls.Last().Json))
             {
                 Assert.Equal(7u, pending.RootElement.GetProperty("axisIndex").GetUInt32());
                 Assert.Equal(35, pending.RootElement.GetProperty("config").GetProperty("mode").GetInt32());
                 Assert.Equal(100, pending.RootElement.GetProperty("config").GetProperty("vel_high").GetDouble());
             }
-            await page.ConfirmCommand.ExecuteAsync(null);
             Assert.Equal("Axis.StartHome", session.Calls.Last().Key);
             page.AbsolutePosition = "123.25";
             await page.MoveAbsoluteCommand.ExecuteAsync(null);
-            Assert.True(page.IsConfirmationPending);
-            await page.ConfirmCommand.ExecuteAsync(null);
+            Assert.False(vm.IsConfirmationPending);
             Assert.Equal("Axis.MoveAbsoluteEx", session.Calls.Last().Key);
             using (var absolute = JsonDocument.Parse(session.Calls.Last().Json))
             {
@@ -138,10 +132,9 @@ public sealed class YkAxisMotionToolTests
             page.Velocity = "80.5";
             page.VelocityDirection = "负向";
             await page.MoveVelocityCommand.ExecuteAsync(null);
-            Assert.True(page.IsConfirmationPending);
+            Assert.False(vm.IsConfirmationPending);
             page.VelocityDirection = "正向";
-            Assert.Equal("负向", page.VelocityDirection);
-            await page.ConfirmCommand.ExecuteAsync(null);
+            Assert.Equal("正向", page.VelocityDirection);
             Assert.Equal("Axis.MoveVelocityEx", session.Calls.Last().Key);
             using var velocity = JsonDocument.Parse(session.Calls.Last().Json);
             Assert.Equal(80.5, velocity.RootElement.GetProperty("config").GetProperty("motion").GetProperty("velocity").GetDouble());
@@ -339,11 +332,52 @@ public sealed class YkAxisMotionToolTests
         }
     }
 
+    [Fact]
+    public async Task DirectMotion_LocksCapturedParametersRejectsDuplicatesAndKeepsStopAvailable()
+    {
+        var session = new AxisSession { BlockCommand = "Axis.MoveAbsoluteEx" };
+        var vm = new MainWindowViewModel(session);
+        try
+        {
+            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+            var page = vm.AxisPage;
+            page.AxisIndex = "7";
+            page.AbsolutePosition = "42";
+            page.AbsoluteMotion.Velocity = "33";
+            var execution = page.MoveAbsoluteCommand.ExecuteAsync(null);
+            await session.SnapshotEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.True(vm.IsBusy);
+            Assert.False(vm.IsConfirmationPending);
+            page.AxisIndex = "21";
+            page.AbsolutePosition = "99";
+            page.AbsoluteMotion.Velocity = "999";
+            Assert.Equal("7", page.AxisIndex);
+            Assert.Equal("42", page.AbsolutePosition);
+            Assert.Equal("33", page.AbsoluteMotion.Velocity);
+            Assert.False(page.MoveRelativeCommand.CanExecute(null));
+            await page.MoveAbsoluteCommand.ExecuteAsync(null);
+            Assert.Single(session.Calls);
+            Assert.True(page.StopCommand.CanExecute(null));
+            await page.StopCommand.ExecuteAsync(null);
+            Assert.Equal(7u, session.StoppedAxis);
+            session.SnapshotRelease.Set();
+            await execution;
+            using var request = JsonDocument.Parse(session.Calls[0].Json);
+            Assert.Equal(7u, request.RootElement.GetProperty("axisIndex").GetUInt32());
+            Assert.Equal(42, request.RootElement.GetProperty("config").GetProperty("position").GetDouble());
+        }
+        finally
+        {
+            session.SnapshotRelease.Set();
+            await vm.ShutdownAsync();
+        }
+    }
+
     [Theory]
     [InlineData("relative", "Axis.MoveRelativeEx")]
     [InlineData("absolute", "Axis.MoveAbsoluteEx")]
     [InlineData("velocity", "Axis.MoveVelocityEx")]
-    public async Task MotionTabs_SendIndependentSpeedParametersInConfirmedCommand(string tab, string key)
+    public async Task MotionTabs_SendIndependentSpeedParametersDirectly(string tab, string key)
     {
         var session = new AxisSession();
         var vm = new MainWindowViewModel(session);
@@ -364,11 +398,9 @@ public sealed class YkAxisMotionToolTests
             page.AbsolutePosition = "42";
             var command = tab switch { "relative" => page.MoveRelativeCommand, "absolute" => page.MoveAbsoluteCommand, _ => page.MoveVelocityCommand };
             await command.ExecuteAsync(null);
-            Assert.True(page.IsConfirmationPending);
-            Assert.Empty(session.Calls);
+            Assert.False(vm.IsConfirmationPending);
             parameters.Velocity = "999";
-            Assert.Equal("33.25", parameters.Velocity);
-            await page.ConfirmCommand.ExecuteAsync(null);
+            Assert.Equal("999", parameters.Velocity);
             Assert.Equal(key, Assert.Single(session.Calls).Key);
             using var request = JsonDocument.Parse(session.Calls[0].Json);
             var config = request.RootElement.GetProperty("config");
@@ -409,8 +441,7 @@ public sealed class YkAxisMotionToolTests
             page.HomeMotion.Offset = "-2";
             page.HomeMotion.ClearPositionAfterHome = false;
             await page.HomeCommand.ExecuteAsync(null);
-            Assert.Equal("Axis.GetHomeConfig", Assert.Single(session.Calls).Key);
-            await page.ConfirmCommand.ExecuteAsync(null);
+            Assert.Equal(new[] { "Axis.GetHomeConfig", "Axis.StartHome" }, session.Calls.Select(call => call.Key));
             using var request = JsonDocument.Parse(session.Calls.Last().Json);
             using var original = JsonDocument.Parse(session.HomeConfig);
             var config = request.RootElement.GetProperty("config");
@@ -449,7 +480,7 @@ public sealed class YkAxisMotionToolTests
             Assert.False(page.MoveVelocityCommand.CanExecute(null));
             page.HomeMotion.CrawlVelocity = "0";
             Assert.False(page.HomeCommand.CanExecute(null));
-            Assert.False(page.IsConfirmationPending);
+            Assert.False(vm.IsConfirmationPending);
         }
         finally
         {
@@ -470,6 +501,7 @@ public sealed class YkAxisMotionToolTests
         public TaskCompletionSource? NextSnapshotRead;
         public string? FailOnKey;
         public bool BlockSnapshot;
+        public string? BlockCommand;
         public TaskCompletionSource SnapshotEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public ManualResetEventSlim SnapshotRelease { get; } = new(false);
         public uint? StoppedAxis;
@@ -494,7 +526,7 @@ public sealed class YkAxisMotionToolTests
         {
             Calls.Add((key, json));
             if (FailRead || key == FailOnKey) throw new InvalidOperationException("read failed");
-            if (BlockSnapshot && key == "Axis.ReadAxisCommandPosition")
+            if (BlockSnapshot && key == "Axis.ReadAxisCommandPosition" || key == BlockCommand)
             {
                 SnapshotEntered.TrySetResult();
                 if (!SnapshotRelease.Wait(TimeSpan.FromSeconds(5))) throw new TimeoutException("Test snapshot release missing");
