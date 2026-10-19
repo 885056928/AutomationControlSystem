@@ -76,6 +76,25 @@ public sealed class AxisViewModel : ObservableObject
     private readonly DispatcherTimer _automaticReadTimer = new(DispatcherPriority.Background) { Interval = AutomaticReadInterval };
     private bool _pageActive;
     private bool _automaticReadRunning;
+    private bool _isAxisDropDownOpen;
+    private bool _isVelocityDirectionDropDownOpen;
+    public bool IsAxisDropDownOpen
+    {
+        get => _isAxisDropDownOpen;
+        set
+        {
+            if (SetProperty(ref _isAxisDropDownOpen, value)) UpdateAutomaticReadSchedule();
+        }
+    }
+    public bool IsVelocityDirectionDropDownOpen
+    {
+        get => _isVelocityDirectionDropDownOpen;
+        set
+        {
+            if (SetProperty(ref _isVelocityDirectionDropDownOpen, value)) UpdateAutomaticReadSchedule();
+        }
+    }
+
 
     private string _axisIndex = string.Empty;
     private IReadOnlyList<string> _axisNumbers = Array.Empty<string>();
@@ -251,7 +270,7 @@ public sealed class AxisViewModel : ObservableObject
     /// <summary>轮询复用共享任务跟踪，忙碌或待确认时跳过；失败后清空旧快照，下一轮仅重试只读查询。</summary>
     internal async Task ReadAutomaticallyAsync()
     {
-        if (!_pageActive || _automaticReadRunning || !CanRefreshAxis(null)) return;
+        if (!_pageActive || _automaticReadRunning || IsAxisDropDownOpen || IsVelocityDirectionDropDownOpen || !CanRefreshAxis(null)) return;
         _automaticReadRunning = true;
         _automaticReadTimer.Stop();
         try
@@ -274,7 +293,8 @@ public sealed class AxisViewModel : ObservableObject
     /// <summary>只有页面可见、已连接且目标有效时计时；命令忙碌和确认期间暂停。</summary>
     private void UpdateAutomaticReadSchedule()
     {
-        if (_pageActive && !_automaticReadRunning && CanRefreshAxis(null))
+        // 展开列表时暂停轮询，避免自动读取的忙碌门控禁用 ComboBox 并关闭弹层。
+        if (_pageActive && !_automaticReadRunning && !IsAxisDropDownOpen && !IsVelocityDirectionDropDownOpen && CanRefreshAxis(null))
         {
             _automaticReadTimer.Start();
         }

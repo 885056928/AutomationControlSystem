@@ -465,6 +465,59 @@ public sealed class YkDiagnosticToolViewTests
         });
     }
 
+    [Fact]
+    public async Task AxisAutomaticRead_DropdownsRemainOpenAndPollingResumesAfterClosing()
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var session = new YkAxisMotionToolTests.AxisSession();
+            var vm = new MainWindowViewModel(session);
+            var window = new MainWindow(vm);
+            Exception? failure = null;
+            window.ContentRendered += async (_, _) =>
+            {
+                try
+                {
+                    await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+                    vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "AxisControl");
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    await vm.AxisPage.ReadAllAxesCommand.ExecuteAsync(null);
+                    var page = Assert.Single(VisualChildren(window).OfType<AxisView>());
+                    foreach (var name in new[] { "AxisNumberSelector", "VelocityDirectionSelector" })
+                    {
+                        var selector = Assert.IsType<ComboBox>(page.FindName(name));
+                        selector.BringIntoView();
+                        await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                        selector.IsDropDownOpen = true;
+                        session.NextSnapshotRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                        // 跨过两次正常读取间隔，展开列表期间不应有 SDK 轮询打断选择。
+                        await Assert.ThrowsAsync<TimeoutException>(() => session.NextSnapshotRead.Task.WaitAsync(TimeSpan.FromMilliseconds(1100)));
+                        Assert.True(selector.IsDropDownOpen);
+                        Assert.True(selector.IsEnabled);
+                        selector.IsDropDownOpen = false;
+                        await session.NextSnapshotRead.Task.WaitAsync(TimeSpan.FromSeconds(3));
+                        await WaitUntilIdle(vm);
+                    }
+                    var axes = (ComboBox)page.FindName("AxisNumberSelector");
+                    axes.SelectedItem = "7";
+                    await WaitUntilIdle(vm);
+                    Assert.Equal("7", vm.AxisPage.AxisIndex);
+                    Assert.Equal("120.250", vm.AxisPage.CurrentPosition);
+                }
+                catch (Exception error)
+                {
+                    failure = error;
+                }
+                finally
+                {
+                    window.Close();
+                }
+            };
+            window.ShowDialog();
+            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        });
+    }
+
     /// <summary>等待模型的实际忙碌状态结束，不用固定延时猜测自动读取完成。</summary>
     private static async Task WaitUntilIdle(MainWindowViewModel model)
     {

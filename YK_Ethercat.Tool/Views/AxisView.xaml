@@ -74,6 +74,7 @@
                                 Content="读取所有轴" Command="{Binding ReadAllAxesCommand}" />
                         <ComboBox x:Name="AxisNumberSelector" Grid.Row="1" Grid.Column="2" Height="44"
                                   ItemsSource="{Binding AxisNumbers}"
+                                  IsDropDownOpen="{Binding IsAxisDropDownOpen, Mode=TwoWay}"
                                   SelectedItem="{Binding AxisIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                   IsEnabled="{Binding IsEditable}" Style="{StaticResource IndustrialComboBoxStyle}"
                                   AutomationProperties.Name="轴号选择" SelectionChanged="OnAxisSelectionChanged" />
@@ -204,6 +205,7 @@
                         <TextBlock Text="{Binding VelocityValidationMessage}" MinHeight="18" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}" />
                         <Label Content="运动方向" Target="{Binding ElementName=VelocityDirectionSelector}" Padding="0,0,0,4" />
                         <ComboBox x:Name="VelocityDirectionSelector" ItemsSource="{Binding VelocityDirections}"
+                                  IsDropDownOpen="{Binding IsVelocityDirectionDropDownOpen, Mode=TwoWay}"
                                   SelectedItem="{Binding VelocityDirection}" IsEnabled="{Binding IsEditable}"
                                   Style="{StaticResource IndustrialComboBoxStyle}" Margin="0,0,0,10" />
                         <Button x:Name="MoveVelocityButton" Content="速度运动" Command="{Binding MoveVelocityCommand}" HorizontalAlignment="Left" />
