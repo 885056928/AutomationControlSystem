@@ -25,23 +25,37 @@
     <DockPanel LastChildFill="True">
             <Border DockPanel.Dock="Top" Padding="14" Style="{DynamicResource PanelBorderStyle}">
                 <StackPanel>
-                    <WrapPanel VerticalAlignment="Center">
-                        <Button x:Name="ReadAllAxesButton" Margin="0,0,16,8"
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="160" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="44" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Column="0" Text="控制器轴" Margin="0,0,0,6"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <Label Grid.Column="2" Content="轴号" Padding="0,0,0,6"
+                               Target="{Binding ElementName=AxisNumberSelector}" />
+                        <Label Grid.Column="4" Content="当前位置（读取快照）" Padding="0,0,0,6"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Target="{Binding ElementName=CurrentPositionDisplay}" />
+                        <Button x:Name="ReadAllAxesButton" Grid.Row="1" Height="44"
                                 Content="读取所有轴" Command="{Binding ReadAllAxesCommand}" />
-                        <StackPanel Width="140" Margin="0,0,16,8">
-                            <Label Content="轴号" Target="{Binding ElementName=AxisNumberSelector}" Padding="0,0,0,4" />
-                            <ComboBox x:Name="AxisNumberSelector" ItemsSource="{Binding AxisNumbers}"
-                                      SelectedItem="{Binding AxisIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                      IsEnabled="{Binding IsEditable}" Style="{StaticResource IndustrialComboBoxStyle}"
-                                      AutomationProperties.Name="轴号选择" />
-                        </StackPanel>
-                        <StackPanel MinWidth="150" Margin="0,0,16,8">
-                            <TextBlock Text="当前位置（读取快照）" Margin="0,0,0,4" Foreground="{DynamicResource TextSecondaryBrush}" />
-                            <TextBlock Text="{Binding CurrentPosition}" FontFamily="{DynamicResource MonoFont}" FontSize="24" />
-                        </StackPanel>
-                        <Button x:Name="StopButton" Content="停止轴" Command="{Binding StopCommand}" Margin="0,0,0,8"
-                                Foreground="{DynamicResource DangerBrush}" />
-                    </WrapPanel>
+                        <ComboBox x:Name="AxisNumberSelector" Grid.Row="1" Grid.Column="2" Height="44"
+                                  ItemsSource="{Binding AxisNumbers}"
+                                  SelectedItem="{Binding AxisIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                  IsEnabled="{Binding IsEditable}" Style="{StaticResource IndustrialComboBoxStyle}"
+                                  AutomationProperties.Name="轴号选择" />
+                        <TextBox x:Name="CurrentPositionDisplay" Grid.Row="1" Grid.Column="4" Height="44"
+                                 Text="{Binding CurrentPosition, Mode=OneWay}" IsReadOnly="True"
+                                 FontFamily="{DynamicResource MonoFont}" FontSize="22"
+                                 VerticalContentAlignment="Center" Style="{StaticResource ParameterEditorStyle}" />
+                    </Grid>
                     <TextBlock Text="{Binding AxisListMessage}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
                     <TextBlock Text="{Binding AxisValidationMessage}" Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
                     <WrapPanel Margin="0,10,0,0">
@@ -49,7 +63,9 @@
                         <Button x:Name="ReadStatusButton" Content="读取状态" Command="{Binding ReadStatusCommand}" Margin="0,0,8,6" />
                         <Button x:Name="PowerOnButton" Content="使能" Command="{Binding PowerOnCommand}" Margin="0,0,8,6" />
                         <Button x:Name="PowerOffButton" Content="去使能" Command="{Binding PowerOffCommand}" Margin="0,0,8,6" />
-                        <Button x:Name="ClearAlarmButton" Content="清除报警" Command="{Binding ClearAlarmCommand}" Margin="0,0,0,6" />
+                        <Button x:Name="ClearAlarmButton" Content="清除报警" Command="{Binding ClearAlarmCommand}" Margin="0,0,8,6" />
+                        <Button x:Name="StopButton" Content="停止轴" Command="{Binding StopCommand}" Margin="0,0,0,6"
+                                Foreground="{DynamicResource DangerBrush}" BorderBrush="{DynamicResource DangerBrush}" />
                     </WrapPanel>
                 </StackPanel>
             </Border>

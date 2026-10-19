@@ -253,6 +253,14 @@ public sealed class YkDiagnosticToolViewTests
                     await vm.AxisPage.ReadAllAxesCommand.ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     var selector = Assert.IsType<ComboBox>(page.FindName("AxisNumberSelector"));
+                    // 验证顶部控件等高，停止位于下一行，避免布局回归到原来的混排。
+                    var readAll = (Button)page.FindName("ReadAllAxesButton");
+                    var position = (TextBox)page.FindName("CurrentPositionDisplay");
+                    var stop = (Button)page.FindName("StopButton");
+                    Assert.True(position.IsReadOnly);
+                    Assert.Equal(selector.ActualHeight, readAll.ActualHeight);
+                    Assert.Equal(selector.ActualHeight, position.ActualHeight);
+                    Assert.True(stop.TranslatePoint(new Point(), page).Y >= selector.TranslatePoint(new Point(), page).Y + selector.ActualHeight);
                     Assert.Equal(new[] { "2", "7", "21" }, selector.Items.Cast<string>());
                     Assert.Equal("2", selector.SelectedItem);
                     selector.SelectedItem = "7";
