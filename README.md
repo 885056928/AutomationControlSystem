@@ -207,20 +207,20 @@ SDK 接受全局字节地址，Hardware 扫描 SDK 支持的完整字节范围�
 
 ## 优易控 WPF 指令测试工具
 
-解决方案“6. Tool”新增独立 `YK_Ethercat.Tool` WPF 项目，直接引用 Hardware，复用现有封装提供轴、IO、PDO、SDO 四类指令测试，系统操作集中在首页。提供本机连接、分类与全局搜索、JSON 参数模板/枚举说明、实际返回及错误、写入页内确认、停止轴及当前窗口日志导出；默认离线，不修改 Main 配置。关闭等待任务并停止本工具启动的运动，停止不能确认时保留连接供重试。使用与验证边界见 [YK_Ethercat.Tool/README.md](YK_Ethercat.Tool/README.md)。
+解决方案“6. Tool”提供独立 `YK_Ethercat.Tool` WPF 程序，直接引用 Hardware。当前仅保留“系统”和“轴控制”两个专用页面；已删除 DiagnosticCommandView、DiagnosticLogView 及后台文件，并移除轴/IO/PDO/SDO 指令菜单、搜索、JSON 参数编辑、模板和日志显示/清除/导出。页面容器占满菜单右侧空间，操作返回及错误显示在底栏。默认离线，不修改 Main 配置；使用与验证边界见 [YK_Ethercat.Tool/README.md](YK_Ethercat.Tool/README.md)。
 
-主页面为 `Views/MainWindow.xaml`，后台文件为 `Views/MainWindow.cs`，由 `MainWindowViewModel` 管理菜单、共享会话、日志和退出生命周期。系统页为 `Views/SystemView.xaml`、`Views/SystemView.cs`，使用专属 `SystemViewModel` 管理连接操作、查询及输入参数，切页保留其状态，执行任务仍由主窗口统一跟踪。
+主页面为 `Views/MainWindow.xaml`，后台文件为 `Views/MainWindow.cs`，MainWindowViewModel 管理菜单、共享会话、状态反馈及退出任务。SystemView/SystemViewModel 管理连接、断开及冷/热复位，AxisView/AxisViewModel 管理轴号和基础操作；切页保留专用页面模型，不创建额外连接或自动下发设备调用。
 
 各项目的 ViewModel 统一将显式构造函数集中放在类体最上方，之后依次组织“属性、命令、方法”区域。命令在构造函数中使用明确的 RelayCommand/AsyncRelayCommand 类型和具名方法，执行、条件、业务操作及完成回调分开书写；原有权限复核、参数快照、异常边界、异步 Task 跟踪及退出等待行为保持。 方法区域的函数补充中文 XML 注释，说明业务用途、可执行条件、草稿保存边界和任务生命周期，便于定位命令对应的实际操作。 ViewModel 中的 try、catch、finally 统一采用展开的多行格式，关键字和左右花括号各占一行，即使块内只有一条语句也保持独立换行和缩进。
 
-YK_Ethercat.Tool 主窗口使用左侧功能菜单、右侧页面容器：系统、轴控制、轴指令、IO 指令、PDO 指令、SDO 指令六个菜单按标识切换，指令选择与全局搜索移入右侧测试页。中间容器绑定 MainWindowViewModel.CurrentPage，按菜单的 PageTemplateKey 选择模板，模板选择器位于 `YK_Ethercat.Tool/Selectors`，Views 目录仅放页面及其后台代码，支持接入其他页面；默认进入系统页，无页面数据时不显示固定指令页。页面共享连接、结果和日志，忙碌或待确认时冻结菜单；切换页面不触发硬件指令。页面上方的标题、连接状态和停止轴操作整行已移除，连接状态改在底栏版本号后显示，页面容器与日志区向上扩展。右侧常驻统一日志栏，各页面操作集中显示，提供清除与导出当前日志，分隔条可调整日志栏宽度；窄窗口中的请求参数与返回值改为上下排列并独立滚动。
+YK_Ethercat.Tool 主窗口为左侧菜单、右侧页面容器，绑定 MainWindowViewModel.CurrentPage，Selectors/DiagnosticPageTemplateSelector 按显式 PageTemplateKey 选择系统页或轴控制页；Views 目录仅放页面及后台代码。默认进入系统页，空选择保持空容器。底栏显示版本、连接状态、实际操作反馈和时间；忙碌及待确认时禁止切页，已删除日志栏与宽度分隔条。
 
-YK_Ethercat.Tool 首个“系统”页提供“连接控制器”“断开控制器”“冷复位”和“热复位”。连接按钮通过 Hardware 的 ConnectLocal 一次完成本机控制器及 Runtime 通道连接，成功后即可执行指令；断开前停止并确认本工具启动的轴，释放失败保留资源供重试。版本查询、线程 ID、独立通道打开/释放及独立结果框已从首页移除，连接状态显示在底栏，操作请求、返回和错误显示在右侧统一日志。冷复位采用 1000ms 重启间隔，热复位默认主站 A（含其他节点），两者经共享确认入口固定指令及参数，取消不下发；未连接、忙碌或待确认时禁用复位。冷复位成功立即标记通道不可用，保留待卸载资源，等待 Runtime 恢复后手动断开并重新连接，不自动重试或重连。已删除“系统指令”分类页面和菜单，系统指令不再出现在全局搜索中，底层接口保留供系统首页使用；GetSysVersion() 与 GetRuntimeVersion() 返回四段版本字符串，例如 1533 返回 V1.5.3.3。本工具仅支持本机连接；Main 原有登录后自动连接流程保持。
+YK_Ethercat.Tool 系统页提供连接、断开、冷复位和热复位。ConnectLocal 一次建立本机 Runtime 通道，断开由硬件层停止并确认归属运动后释放资源，失败保留重试入口。冷复位采用 1000ms 重启间隔，热复位默认主站 A（含其他节点），两者确认后才下发，取消不调用设备。冷复位成功后通道不可用，等待服务恢复后手动断开并重新连接，不自动重试。底栏显示实际返回及错误；Main 原有登录后自动连接保持。
 
 ## 指令工具的控制器路由
 
-YK_Ethercat.Tool 的连接、指令、停止与释放统一经过 Hardware 中的会话和 HardwareManager，按 ControllerId 路由到 IHardwareController；未知标识明确拒绝，不回退到默认控制器。接口归 Hardware 所有，优易控适配复用 YkEthercatHardware，再调用 YK_Ethercat 封装和厂商 SDK。YK_Ethercat 不反向引用 Hardware；Tool 只使用 Hardware 提供的会话、指令元数据和结果，不直接创建 SDK 对象。默认会话在 Hardware 内注册本机优易控适配器；注入管理器和控制器标识时只操作指定控制器。指令元数据与轴数量来自该控制器，原有确认、日志、任务跟踪和退出等待保持。
+YK_Ethercat.Tool 的连接、指令、停止与释放统一经过 Hardware 中的会话和 HardwareManager，按 ControllerId 路由到 IHardwareController；未知标识明确拒绝，不回退到默认控制器。接口归 Hardware 所有，优易控适配复用 YkEthercatHardware，再调用 YK_Ethercat 封装和厂商 SDK。YK_Ethercat 不反向引用 Hardware；Tool 只使用 Hardware 提供的会话、指令元数据和结果，不直接创建 SDK 对象。默认会话在 Hardware 内注册本机优易控适配器；注入管理器和控制器标识时只操作指定控制器。指令元数据与轴数量来自该控制器，确认、状态反馈、任务跟踪和退出等待保持。
 
 ## 优易控工具轴控制页
 
-YK_Ethercat.Tool 新增“轴控制”菜单，页面为 Views/AxisView.xaml（后台 AxisView.cs），绑定独立 AxisViewModel。按当前控制器轴容量校验输入轴号，提供手动读取实际位置、基本状态、使能、去使能、清除报警和停止；打开页面不自动下发设备指令。使能、清报警沿用共享确认流程，取消不下发，忙碌与待确认期间固定轴号；停止可在其他操作忙碌时提交，SDK 仍按既有边界串行执行。读取值明确标记为上次读取结果，切换轴号、断开或冷复位后清除旧快照。所有调用经 Hardware 会话路由，使用主窗口统一日志与任务跟踪，切页保留同一个视图模型；原“轴指令”页和参数草稿继续保留。
+YK_Ethercat.Tool 的 AxisView.xaml（后台 AxisView.cs）绑定 AxisViewModel，按控制器轴容量校验轴号，提供位置/基本状态读取、使能、去使能、清报警和停止。使能及清报警沿用确认流程；读取值标记为上次快照，切换轴号、断开或冷复位后清空。忙碌及待确认期间固定目标轴，停止仍可提交，SDK 按既有边界串行执行。所有调用经 Hardware 路由，使用主窗口状态反馈和任务跟踪，关闭等待真实调用结束。

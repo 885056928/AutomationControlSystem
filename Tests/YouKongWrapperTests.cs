@@ -286,9 +286,9 @@ public sealed class YouKongWrapperTests
             Assert.Equal(!cold, hardware.IsConnected);
             if (cold)
             {
-                Assert.False(vm.ExecuteCommand.CanExecute(null));
+                Assert.False(vm.AxisPage.PowerOnCommand.CanExecute(null));
                 Assert.False(vm.SystemPage.ColdResetCommand.CanExecute(null));
-                Assert.Contains("重新连接", vm.ResultJson);
+                Assert.Contains("重新连接", vm.StatusMessage);
                 Assert.True(vm.SystemPage.DisconnectCommand.CanExecute(null));
                 await vm.SystemPage.DisconnectCommand.ExecuteAsync(null);
                 await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);

@@ -70,7 +70,7 @@ public sealed class YkAxisToolTests
             Assert.Equal("Axis.ClearAxisWarn", session.LastKey);
             await page.StopCommand.ExecuteAsync(null);
             Assert.Equal(3u, session.LastStoppedAxis);
-            Assert.Contains("停止轴 3", vm.LogText);
+            Assert.Contains("停止指令已发送", vm.StatusMessage);
         }
         finally
         {

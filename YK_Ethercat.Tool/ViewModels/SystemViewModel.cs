@@ -3,7 +3,7 @@ using Hardware.Diagnostics;
 
 namespace YK_Ethercat.Tool.ViewModels;
 
-/// <summary>系统页管理控制器连接、断开与冷/热复位；日志、任务跟踪和会话生命周期由主窗口统一负责。</summary>
+/// <summary>系统页管理控制器连接、断开与冷/热复位；状态反馈、任务跟踪和会话生命周期由主窗口统一负责。</summary>
 public sealed class SystemViewModel : ObservableObject
 {
     internal SystemViewModel(MainWindowViewModel owner, YkDiagnosticSession session)
@@ -69,7 +69,7 @@ public sealed class SystemViewModel : ObservableObject
         return "控制器已连接。";
     }
 
-    /// <summary>通过统一入口跟踪断开操作，并将实际返回与异常记录到主窗口日志。</summary>
+    /// <summary>通过统一入口跟踪断开操作，并将实际返回与异常显示在底栏。</summary>
     private Task ExecuteDisconnectController(object? parameter)
     {
         return _owner.RunAsync(

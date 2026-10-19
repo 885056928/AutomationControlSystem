@@ -5,7 +5,7 @@ using Hardware.Diagnostics;
 
 namespace YK_Ethercat.Tool.ViewModels;
 
-/// <summary>轴控制页固定轴号与请求参数，复用主窗口的硬件会话、确认流程和日志。</summary>
+/// <summary>轴控制页固定轴号与请求参数，复用主窗口的硬件会话、确认流程和状态反馈。</summary>
 public sealed class AxisViewModel : ObservableObject
 {
     internal AxisViewModel(MainWindowViewModel owner, YkDiagnosticSession session)
@@ -129,7 +129,7 @@ public sealed class AxisViewModel : ObservableObject
         return ReadAxisValue("Axis.ReadAxisStatusBase", UpdateStatus);
     }
 
-    /// <summary>读取复用主窗口任务跟踪，退出时等待真实调用完成，日志包含固定轴号。</summary>
+    /// <summary>读取复用主窗口任务跟踪，退出时等待真实调用完成，状态提示包含固定轴号。</summary>
     private Task ReadAxisValue(string key, Action<string> completed)
     {
         var json = GetAxisParameters();
@@ -153,19 +153,19 @@ public sealed class AxisViewModel : ObservableObject
         return _owner.RequestDiagnosticCommand("Axis.PowerOn", GetAxisParameters());
     }
 
-    /// <summary>去使能按既有指令规则直接下发，结果进入统一日志。</summary>
+    /// <summary>去使能按既有指令规则直接下发，结果进入底栏状态。</summary>
     private Task ExecutePowerOff(object? parameter)
     {
         return _owner.RequestDiagnosticCommand("Axis.PowerOff", GetAxisParameters());
     }
 
-    /// <summary>清报警通过共享确认入口执行，保持指令页相同的设备变更规则。</summary>
+    /// <summary>清报警通过共享确认入口执行，保持既有设备变更确认规则。</summary>
     private Task ExecuteClearAlarm(object? parameter)
     {
         return _owner.RequestDiagnosticCommand("Axis.ClearAxisWarn", GetAxisParameters());
     }
 
-    /// <summary>固定轴号后提交停止请求，不改变原轴指令页的选择和参数草稿。</summary>
+    /// <summary>固定轴号后提交停止请求，不改变其他页面的操作目标。</summary>
     private Task ExecuteStop(object? parameter)
     {
         var axis = GetAxis();

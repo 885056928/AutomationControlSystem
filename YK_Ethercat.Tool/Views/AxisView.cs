@@ -8,7 +8,7 @@ public partial class AxisView : UserControl
 {
     public AxisView() => InitializeComponent();
 
-    /// <summary>确认区布局完成后聚焦取消，让键盘操作与指令页保持一致。</summary>
+    /// <summary>确认区布局完成后聚焦取消，让键盘操作与系统页保持一致。</summary>
     private void OnConfirmationVisibilityChanged(object sender, DependencyPropertyChangedEventArgs args)
     {
         if (args.NewValue is not true) return;
