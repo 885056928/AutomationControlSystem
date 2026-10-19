@@ -26,7 +26,7 @@ SystemView 绑定 SystemViewModel，提供连接控制器、断开控制器、�
 
 ### 轴控制
 
-AxisView 绑定 AxisViewModel，支持轴号校验、手动读取实际位置与基本状态、使能、去使能、清除报警和停止。轴号范围由所选控制器 AxisCapacity 决定，不读取 Main 的轴配置。位置和 SDK 状态为上次读取的快照，切换轴号、断开或冷复位后清空；页面打开和切换不自动读取硬件。
+AxisView.xaml（后台 AxisView.xaml.cs）在根节点通过 MainWindow.DataContext.AxisPage 绑定 AxisViewModel；主窗口模板只创建页面，不重复设置 DataContext。d:DesignInstance 声明设计期类型且不实例化 ViewModel；当前自定义页面布局保持，后续控件可直接绑定已有属性和命令。AxisViewModel，支持轴号校验、手动读取实际位置与基本状态、使能、去使能、清除报警和停止。轴号范围由所选控制器 AxisCapacity 决定，不读取 Main 的轴配置。位置和 SDK 状态为上次读取的快照，切换轴号、断开或冷复位后清空；页面打开和切换不自动读取硬件。
 
 使能和清报警使用共享确认流程，确认期间固定轴号，取消不下发；去使能与停止按既有规则直接执行。忙碌时禁止普通操作，停止仍可提交，SDK 调用遵循原有串行边界。停止指令返回不代表轴已经停止，需读取状态确认。
 

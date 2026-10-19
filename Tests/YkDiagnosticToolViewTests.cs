@@ -139,7 +139,7 @@ public sealed class YkDiagnosticToolViewTests
     [Theory]
     [InlineData(980, 720)]
     [InlineData(1280, 820)]
-    public async Task AxisPage_BindsDedicatedModelAndConfirmsAtSupportedSizes(int width, int height)
+    public async Task AxisPage_BindsDedicatedModelAndRetainsTargetAtSupportedSizes(int width, int height)
     {
         await StaTestRunner.RunAsync(() =>
         {
@@ -157,14 +157,11 @@ public sealed class YkDiagnosticToolViewTests
                     var page = Assert.Single(VisualChildren(window).OfType<AxisView>());
                     Assert.Same(vm.AxisPage, page.DataContext);
                     Assert.Equal(0, session.Executions);
-                    Assert.IsType<TextBox>(page.FindName("AxisIndexEditor"));
-                    var status = Assert.IsType<TextBox>(page.FindName("AxisStatusViewer"));
-                    Assert.True(status.IsReadOnly);
-                    Assert.True(status.ActualWidth > 200);
+                    // 当前页面已由用户重建为空布局，验证绑定与模型状态，不依赖旧控件名称。
                     vm.AxisPage.AxisIndex = "7";
                     await vm.AxisPage.ReadPositionCommand.ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                    Assert.Equal("12", ((TextBlock)page.FindName("AxisPosition")).Text);
+                    Assert.Equal("12", vm.AxisPage.CurrentPosition);
                     Capture(window, $"yk-tool-axis-{width}.png");
                     vm.SelectedMenu = vm.Menus[0];
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
@@ -172,11 +169,11 @@ public sealed class YkDiagnosticToolViewTests
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     page = Assert.Single(VisualChildren(window).OfType<AxisView>());
                     Assert.Same(vm.AxisPage, page.DataContext);
-                    Assert.Equal("7", ((TextBox)page.FindName("AxisIndexEditor")).Text);
+                    Assert.Equal("7", Assert.IsType<AxisViewModel>(page.DataContext).AxisIndex);
                     await vm.AxisPage.PowerOnCommand.ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                    Assert.False(((TextBox)page.FindName("AxisIndexEditor")).IsEnabled);
-                    Assert.True(((Button)page.FindName("AxisCancelButton")).IsKeyboardFocused);
+                    Assert.True(vm.AxisPage.IsConfirmationPending);
+                    Assert.False(vm.AxisPage.IsEditable);
                     Capture(window, $"yk-tool-axis-confirm-{width}.png");
                     vm.AxisPage.CancelCommand.Execute(null);
                     Assert.Equal(1, session.Executions);
@@ -191,6 +188,39 @@ public sealed class YkDiagnosticToolViewTests
                 }
             };
             window.ShowDialog();
+            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        });
+    }
+
+    [Fact]
+    public async Task AxisView_BindsSharedModelWithoutRelyingOnPageTemplate()
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var session = new YkDiagnosticToolTests.FakeSession();
+            var vm = new MainWindowViewModel(session);
+            var page = new AxisView();
+            var window = new MainWindow(vm) { Content = page };
+            Exception? failure = null;
+            window.ContentRendered += (_, _) =>
+            {
+                try
+                {
+                    Assert.Same(vm.AxisPage, Assert.IsType<AxisViewModel>(page.DataContext));
+                    Assert.Equal(0, session.Executions);
+                    Assert.False(vm.IsConnected);
+                }
+                catch (Exception error)
+                {
+                    failure = error;
+                }
+                finally
+                {
+                    window.Close();
+                }
+            };
+            window.ShowDialog();
+            Assert.Equal(1, session.Disposals);
             if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
         });
     }
