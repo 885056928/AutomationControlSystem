@@ -148,8 +148,8 @@ public sealed class YkDiagnosticToolViewTests
                     await ((Common.Mvvm.AsyncRelayCommand)((Button)page.FindName("RuntimeVersionButton")).Command).ExecuteAsync(null);
                     await ((Common.Mvvm.AsyncRelayCommand)((Button)page.FindName("ThreadIdButton")).Command).ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                    Assert.Equal("66051 (0x00010203)", ((TextBox)page.FindName("LibraryVersionValue")).Text);
-                    Assert.Equal("131844 (0x00020304)", ((TextBox)page.FindName("RuntimeVersionValue")).Text);
+                    Assert.Equal("V1.5.3.3", ((TextBox)page.FindName("LibraryVersionValue")).Text);
+                    Assert.Equal("V1.5.3.0", ((TextBox)page.FindName("RuntimeVersionValue")).Text);
                     Assert.Equal("42", ((TextBox)page.FindName("ThreadIdValue")).Text);
                     Assert.Equal("42", ((TextBox)page.FindName("SystemResultViewer")).Text);
                     Assert.False(((Button)page.FindName("ConnectLocalButton")).IsEnabled);

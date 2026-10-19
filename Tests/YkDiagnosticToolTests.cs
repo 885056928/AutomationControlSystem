@@ -14,7 +14,7 @@ public sealed class YkDiagnosticToolTests
         Assert.False(vm.SystemPage.OpenRuntimeChannelCommand.CanExecute(null));
         Assert.False(vm.SystemPage.GetRuntimeVersionCommand.CanExecute(null));
         await vm.SystemPage.GetLibraryVersionCommand.ExecuteAsync(null);
-        Assert.Equal("66051 (0x00010203)", vm.SystemPage.LibraryVersion);
+        Assert.Equal("V1.5.3.3", vm.SystemPage.LibraryVersion);
         await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
         Assert.True(vm.IsControllerConnected); Assert.False(vm.IsConnected);
         Assert.False(vm.ExecuteCommand.CanExecute(null));
@@ -23,7 +23,7 @@ public sealed class YkDiagnosticToolTests
         await vm.SystemPage.OpenRuntimeChannelCommand.ExecuteAsync(null);
         await vm.SystemPage.GetRuntimeVersionCommand.ExecuteAsync(null);
         await vm.SystemPage.GetThreadIdCommand.ExecuteAsync(null);
-        Assert.Equal("131844 (0x00020304)", vm.SystemPage.RuntimeVersion); Assert.Equal("42", vm.SystemPage.ThreadId);
+        Assert.Equal("V1.5.3.0", vm.SystemPage.RuntimeVersion); Assert.Equal("42", vm.SystemPage.ThreadId);
         Assert.Equal("System.GetThreadID", session.LastKey);
         Assert.False(vm.SystemPage.OpenRuntimeChannelCommand.CanExecute(null));
         await vm.SystemPage.ReleaseSystemResourcesCommand.ExecuteAsync(null);
@@ -36,6 +36,29 @@ public sealed class YkDiagnosticToolTests
         Assert.False(vm.IsControllerConnected); Assert.False(vm.IsConnected);
         Assert.True(vm.SystemPage.ConnectLocalCommand.CanExecute(null));
         await vm.ShutdownAsync();
+    }
+
+    [Theory]
+    [InlineData(1533u, "V1.5.3.3")]
+    [InlineData(1530u, "V1.5.3.0")]
+    [InlineData(1000u, "V1.0.0.0")]
+    [InlineData(1602u, "V1.6.0.2")]
+    [InlineData(0u, "V0.0.0.0")]
+    public async Task LibraryVersion_FormatsDecimalComponentsAndPreservesRawResult(uint value, string expected)
+    {
+        var raw = value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var vm = new MainWindowViewModel(new FakeSession { LibraryVersion = raw });
+        try
+        {
+            await vm.SystemPage.GetLibraryVersionCommand.ExecuteAsync(null);
+            Assert.Equal(expected, vm.SystemPage.LibraryVersion);
+            Assert.Equal(raw, vm.ResultJson);
+            Assert.Contains("返回 " + raw, vm.LogText);
+        }
+        finally
+        {
+            await vm.ShutdownAsync();
+        }
     }
 
     [Fact]
@@ -137,6 +160,7 @@ public sealed class YkDiagnosticToolTests
         public bool FailConnect, BlockExecution, FailDispose;
         public int Executions, Disposals;
         public string LastKey = "", LastJson = "";
+        public string LibraryVersion = "1533", RuntimeVersion = "1530";
         public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public ManualResetEventSlim Release { get; } = new(false);
         public override bool IsConnected => _connected;
@@ -151,7 +175,7 @@ public sealed class YkDiagnosticToolTests
         {
             Executions++; LastKey = key; LastJson = json; Entered.TrySetResult();
             if (BlockExecution && !Release.Wait(TimeSpan.FromSeconds(5))) throw new TimeoutException("Test release missing");
-            return key switch { "System.GetSysVersion" => "66051", "System.GetRuntimeVersion" => "131844", "System.GetThreadID" => "42", _ => "{\"position\":12}" };
+            return key switch { "System.GetSysVersion" => LibraryVersion, "System.GetRuntimeVersion" => RuntimeVersion, "System.GetThreadID" => "42", _ => "{\"position\":12}" };
         }
         public override void Dispose() { Disposals++; if (FailDispose) throw new InvalidOperationException("Stop not confirmed"); _connected = false; _controllerConnected = false; Release.Dispose(); }
     }

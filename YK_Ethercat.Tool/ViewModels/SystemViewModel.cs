@@ -211,7 +211,7 @@ public sealed class SystemViewModel : ObservableObject
         return _session.Execute("System.GetSysVersion", "{}");
     }
 
-    /// <summary>将库版本原始结果转换为十进制及十六进制显示值。</summary>
+    /// <summary>将库版本原始结果转换为四段十进制版本号。</summary>
     private void UpdateLibraryVersion(string result)
     {
         LibraryVersion = FormatVersion(result);
@@ -272,12 +272,18 @@ public sealed class SystemViewModel : ObservableObject
         foreach (var name in new[] { nameof(IsEditable), nameof(IsConnected), nameof(IsControllerConnected), nameof(ControllerState), nameof(RuntimeChannelState), nameof(ResultTitle), nameof(ResultJson) }) OnPropertyChanged(name);
         foreach (var command in new[] { ConnectLocalCommand, ConnectRemoteCommand, DisconnectCommand, OpenRuntimeChannelCommand, ReleaseSystemResourcesCommand, GetLibraryVersionCommand, GetRuntimeVersionCommand, GetThreadIdCommand }) command.RaiseCanExecuteChanged();
     }
-    /// <summary>同时显示版本的十进制和十六进制原值，避免推测 SDK 未公开的版本位段。</summary>
+    /// <summary>按十进制版本编码生成四段显示值，保留各段中的零。</summary>
     private static string FormatVersion(string json)
     {
-        // SDK 未公开版本位段格式，同时展示原始十进制及十六进制值，避免猜测版本号。
         var value = System.Text.Json.JsonSerializer.Deserialize<uint>(json);
-        return $"{value} (0x{value:X8})";
+        // SDK 的版本按十进制位编码，例如 1533 对应 V1.5.3.3，不按字节或十六进制拆分。
+        return string.Format(
+            CultureInfo.InvariantCulture,
+            "V{0}.{1}.{2}.{3}",
+            value / 1000,
+            value / 100 % 10,
+            value / 10 % 10,
+            value % 10);
     }
     /// <summary>将依赖 Runtime 通道的查询值恢复为占位符，库版本显示继续保留。</summary>
     private void ClearRuntimeResults()
