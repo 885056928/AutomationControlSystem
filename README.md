@@ -73,11 +73,11 @@ Tool 的 IO配置与轴配置通过“选择文件”打开已有 JSON，选中�
 
 ## 优易控硬件底层项目
 
-新增 `YK_Ethercat` 类库，依赖方向为 `Motion → Hardware → YK_Ethercat → 优易控官方 SDK`。SDK 默认从 `D:\YouKong\ProCon` 引用，可通过 MSBuild 的 `YouKongSdkDirectory` 覆盖；托管接口及对应位数的原生库复制到构建/发布输出，其他开发机和 CI 也须安装 SDK。原生库按 SDK 对应位数目录整套复制，包括 YKCat2.dll 依赖的 YKCatN.dll、YKGroup.dll 等，不能只复制 YKCat2.dll；缺少依赖同样会产生 DllNotFoundException（0x8007007E）。现已提供分类底层封装及 Motion 优易控适配，Main 登录后按 ControllerId 自动连接。构建、部署与资料位置见 [YK_Ethercat/README.md](YK_Ethercat/README.md)。
+新增 `YK_Ethercat` 类库，依赖方向为 `Motion → Hardware → YK_Ethercat → 优易控官方 SDK`。SDK 默认目录 `D:\YouKong\ProCon`，新增 `YK_Ethercat/Copy-YouKongDependencies.ps1` 收集依赖到本地 `Dependencies/x64` 或 `Dependencies/x86`，也可指定程序目标目录。构建优先使用收集包，未收集时兼容 `YouKongSdkDirectory`；托管接口及整套对应位数原生 DLL 自动传递到引用项目的输出和发布目录。已移除 Vendor 虚拟分类，供应商 DLL 不上传 Git。真机仍须安装 Runtime、驱动与授权环境。构建、部署与资料位置见 [YK_Ethercat/README.md](YK_Ethercat/README.md)。
 
 ## 优易控接口源码
 
-`YK_Ethercat/Vendor/Source/YKCat2.cs` 已从 `D:\YouKong\ProCon\lib\include\YKCat2.cs` 原样导入并参与编译，保留官方命名空间、注释及 P/Invoke 签名。项目不再引用或部署 `YKCat2.Net.dll`，避免重复类型；NoSys 托管接口及原生 SDK 库保持不变。此变更不连接设备。
+项目内的官方 `YKCat2.cs` 接口源文件参与编译，不再引用或部署 `YKCat2.Net.dll`，避免重复类型；现有 NoSys 托管接口及原生 SDK 调用保持。依赖收集脚本不改写供应商源码或连接设备。
 
 ## 优易控分类封装
 
@@ -85,7 +85,7 @@ Tool 的 IO配置与轴配置通过“选择文件”打开已有 JSON，选中�
 
 ## 优易控项目文件分类
 
-`YK_Ethercat` 按 `Core`、`Axis`、`IO`、`System`、`PDO`、`SDO` 分类封装代码，官方源码移至 `Vendor/Source/YKCat2.cs`。外部 DLL 在项目中按 `Vendor/Managed` 与 `Vendor/Native/x64`（或 x86）显示，实际 SDK 路径不变，构建和发布输出保持根目录加载方式；公共 API 不变。
+`YK_Ethercat/Controls` 按 `Core`、`Axis`、`IO`、`System`、`PDO`、`SDO` 分类封装代码。DLL 由 `Copy-YouKongDependencies.ps1` 收集，支持 x64/x86、SDK 来源和目标目录参数；复制前检查核心库、PE 位数及目标冲突，相同文件跳过。Vendor 虚拟目录已移除，构建及发布仍将依赖放到使用程序根目录，公共 API 不变。
 
 ## 硬件依赖层级
 

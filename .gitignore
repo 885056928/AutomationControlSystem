@@ -27,3 +27,6 @@ Desktop.ini
 *.db
 *.db-shm
 *.db-wal
+
+# Local collected YouKong SDK binaries
+/YK_Ethercat/Dependencies/

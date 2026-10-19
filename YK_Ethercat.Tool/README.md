@@ -10,7 +10,7 @@
 dotnet run --project YK_Ethercat.Tool/YK_Ethercat.Tool.csproj
 ```
 
-使用 .NET 10 WPF。优易控 SDK 默认目录为 `D:\YouKong\ProCon`，沿用底层 `YouKongSdkDirectory` 与 `YouKongNativeArchitecture` 构建属性；Runtime 和驱动需按厂商要求安装。程序启动保持离线，不自动连接或执行命令。
+使用 .NET 10 WPF。优易控 SDK 默认目录为 `D:\YouKong\ProCon`，可先执行 `./YK_Ethercat/Copy-YouKongDependencies.ps1` 收集依赖，构建/发布自动复制到本工具目录；未收集时沿用底层 `YouKongSdkDirectory`，位数由 `YouKongNativeArchitecture` 决定。Runtime 和驱动需按厂商要求安装。程序启动保持离线，不自动连接或执行命令。
 
 ## 页面与功能
 

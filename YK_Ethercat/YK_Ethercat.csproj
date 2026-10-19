@@ -9,25 +9,32 @@
     <!-- 原生库必须与最终进程位数一致；不改变 Main 和其他项目的平台设置。 -->
     <YouKongNativeArchitecture Condition="'$(YouKongNativeArchitecture)' == '' and '$(PlatformTarget)' == 'x86'">x86</YouKongNativeArchitecture>
     <YouKongNativeArchitecture Condition="'$(YouKongNativeArchitecture)' == ''">x64</YouKongNativeArchitecture>
+    <!-- 优先使用脚本收集的同位数本地包；未收集时保持原 SDK 目录的构建兼容性。 -->
+    <YouKongDependenciesDirectory Condition="'$(YouKongDependenciesDirectory)' == ''">$(MSBuildThisFileDirectory)Dependencies\$(YouKongNativeArchitecture)</YouKongDependenciesDirectory>
+    <_YouKongUseLocalDependencies Condition="Exists('$(YouKongDependenciesDirectory)')">true</_YouKongUseLocalDependencies>
+    <_YouKongNativeDirectory Condition="'$(_YouKongUseLocalDependencies)' == 'true'">$(YouKongDependenciesDirectory)</_YouKongNativeDirectory>
+    <_YouKongManagedLibrary Condition="'$(_YouKongUseLocalDependencies)' == 'true'">$(YouKongDependenciesDirectory)\NoSys.Net.dll</_YouKongManagedLibrary>
+    <_YouKongNativeDirectory Condition="'$(_YouKongUseLocalDependencies)' != 'true'">$(YouKongSdkDirectory)\lib\$(YouKongNativeArchitecture)</_YouKongNativeDirectory>
+    <_YouKongManagedLibrary Condition="'$(_YouKongUseLocalDependencies)' != 'true'">$(YouKongSdkDirectory)\lib\include\NoSys.Net.dll</_YouKongManagedLibrary>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- YKCat2 接口由原样导入的官方 Vendor/Source/YKCat2.cs 编译，避免与托管 DLL 重复定义。 -->
+    <!-- YKCat2 接口由项目内的官方源文件编译，避免与托管 DLL 重复定义。 -->
     <Reference Include="NoSys.Net">
-      <HintPath>$(YouKongSdkDirectory)\lib\include\NoSys.Net.dll</HintPath>
+      <HintPath>$(_YouKongManagedLibrary)</HintPath>
       <Private>true</Private>
     </Reference>
-    <!-- Link 仅用于项目中的分类显示，TargetPath 保持 DLL 位于输出根目录，兼容官方 P/Invoke。 -->
+    <!-- 不再创建 Vendor 虚拟分类，DLL 仍传递到使用程序的输出根目录供 P/Invoke 加载。 -->
     <!-- 显式传递 NoSys 托管 DLL，保证引用项目的部署输出完整。 -->
-    <Content Include="$(YouKongSdkDirectory)\lib\include\NoSys.Net.dll">
-      <Link>Vendor\Managed\%(Filename)%(Extension)</Link>
+    <Content Include="$(_YouKongManagedLibrary)">
+      <Link>%(Filename)%(Extension)</Link>
       <TargetPath>%(Filename)%(Extension)</TargetPath>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
     <!-- YKCat2 依赖 YKCatN、YKGroup 等同目录库，必须整套传递到应用和发布目录。 -->
-    <Content Include="$(YouKongSdkDirectory)\lib\$(YouKongNativeArchitecture)\*.dll">
-      <Link>Vendor\Native\$(YouKongNativeArchitecture)\%(Filename)%(Extension)</Link>
+    <Content Include="$(_YouKongNativeDirectory)\*.dll" Exclude="$(_YouKongManagedLibrary)">
+      <Link>%(Filename)%(Extension)</Link>
       <TargetPath>%(Filename)%(Extension)</TargetPath>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
@@ -36,8 +43,11 @@
 
   <Target Name="ValidateYouKongSdk" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="'$(YouKongNativeArchitecture)' != 'x86' and '$(YouKongNativeArchitecture)' != 'x64'" Text="YouKongNativeArchitecture 仅支持 x86 或 x64。" />
-    <Error Condition="!Exists('$(YouKongSdkDirectory)\lib\include\NoSys.Net.dll')" Text="未找到优易控托管 SDK，请安装 ProCon 或通过 -p:YouKongSdkDirectory 指定目录。" />
-    <Error Condition="!Exists('$(YouKongSdkDirectory)\lib\$(YouKongNativeArchitecture)\YKCat2.dll') or !Exists('$(YouKongSdkDirectory)\lib\$(YouKongNativeArchitecture)\NoSys.dll')" Text="未找到优易控对应位数的原生库，请检查 SDK 目录和 YouKongNativeArchitecture。" />
+    <Error Condition="!Exists('$(_YouKongManagedLibrary)')" Text="未找到优易控托管库，请运行 YK_Ethercat/Copy-YouKongDependencies.ps1 收集依赖，或检查 YouKongSdkDirectory。" />
+    <ItemGroup>
+      <_YouKongRequiredNativeLibrary Include="YKCat2.dll;NoSys.dll;YKCatN.dll;YKGroup.dll;YKMath2.dll;NoExt.dll;Runtime.dll" />
+    </ItemGroup>
+    <Error Condition="!Exists('$(_YouKongNativeDirectory)\%(_YouKongRequiredNativeLibrary.Identity)')" Text="缺少优易控原生依赖 $(_YouKongNativeDirectory)\%(_YouKongRequiredNativeLibrary.Identity)，请运行依赖收集脚本并检查 YouKongNativeArchitecture。" />
   </Target>
 
 </Project>

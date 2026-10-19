@@ -4,13 +4,36 @@
 
 ## SDK 与构建
 
-默认资料目录为 `D:\YouKong\ProCon`。`Vendor/Source/YKCat2.cs` 从 `lib/include/YKCat2.cs` 原样复制并参与编译，保留官方命名空间、签名和注释；移除 `YKCat2.Net.dll` 引用，避免同名类型重复。系统接口仍使用 `lib/include/NoSys.Net.dll`，原生库来自 `lib/x64`，x86 平台改用 `lib/x86`。托管程序集及对应目录的原生 DLL 自动复制至引用项目的构建和发布输出；仅 `YKCat2.cs` 纳入 Git，供应商 DLL 不纳入 Git；不修改供应商源码。
+默认 SDK 目录为 `D:\YouKong\ProCon`。项目内官方 C# 接口源文件继续参与编译，不复制或引用 `YKCat2.Net.dll`，避免同名类型重复；现有 `NoSys.Net.dll` 引用保留。Vendor 是原项目的虚拟 DLL 分类，现已移除，不再生成 Vendor 文件夹。
+
+项目根目录新增 `Copy-YouKongDependencies.ps1`，支持 Windows PowerShell 5.1 和 PowerShell 7。从解决方案目录执行：
 
 ```powershell
-dotnet build YK_Ethercat/YK_Ethercat.csproj -p:YouKongSdkDirectory=D:\YouKong\ProCon
+# 默认收集本机 SDK 的 x64 依赖。
+.\YK_Ethercat\Copy-YouKongDependencies.ps1
+
+# x86 依赖单独存放，不与 x64 混用。
+.\YK_Ethercat\Copy-YouKongDependencies.ps1 -Architecture x86
+
+# 更换 SDK 来源，或直接复制到已构建程序、部署目录。
+.\YK_Ethercat\Copy-YouKongDependencies.ps1 -SdkDirectory 'D:\YouKong\ProCon' -Architecture x64 -DestinationDirectory 'H:\Application'
 ```
 
-更换 SDK 位置可使用 MSBuild 属性 `YouKongSdkDirectory`；选择原生库位数可使用 `YouKongNativeArchitecture=x86` 或 `x64`，必须与最终运行进程一致。显式 x86 PlatformTarget 默认选 x86，其余默认 x64。本项目不修改其他项目的平台配置。缺少官方程序集或核心原生库时构建明确报错；其他开发机和 CI 也须安装相同版本 SDK。复制 DLL 不替代厂商 Runtime、驱动和授权环境安装。
+默认目标为本项目下 `Dependencies/x64` 或 `Dependencies/x86`，收集 `lib/include/NoSys.Net.dll` 及对应位数目录内全部原生 DLL。当前 SDK 共八个依赖：NoSys.Net.dll、YKCat2.dll、NoSys.dll、YKCatN.dll、YKGroup.dll、YKMath2.dll、NoExt.dll、Runtime.dll。脚本只复制依赖，不复制 SDK 安装环境或修改官方源文件，不连接设备。
+
+复制前检查核心库是否存在、所有原生 DLL 的 PE 文件头和位数、目标目录是否混入其他位数；不允许目标位于 SDK 安装目录内。源包检查失败不创建目标目录。SHA256 相同的文件跳过复制，减少对已加载 DLL 的覆盖；文件占用、权限及 IO 错误明确报错，不静默忽略或自动重试。源包验证通过后发生的复制错误可能留下部分已复制文件，解决问题后可再次执行完成收集。
+
+构建优先使用 `Dependencies/$(YouKongNativeArchitecture)`，自动把依赖传递到引用项目（包括 Main、YK_Ethercat.Tool）的输出根目录和发布目录，保持 P/Invoke 加载方式。收集完成后构建不必依赖 SDK 安装路径；尚未收集时仍兼容原 `YouKongSdkDirectory` 路径。已有本地包不完整时明确报错，不混用另一套 SDK 文件。
+
+```powershell
+dotnet build YK_Ethercat/YK_Ethercat.csproj -c Release
+# 自定义收集包位置或最终进程位数。
+dotnet build YK_Ethercat/YK_Ethercat.csproj -p:YouKongDependenciesDirectory='H:\SDKCache\x64' -p:YouKongNativeArchitecture=x64
+```
+
+`YouKongNativeArchitecture` 支持 x86/x64，显式 x86 PlatformTarget 默认使用 x86，其余默认 x64；必须与最终进程一致。未收集时可用 `YouKongSdkDirectory` 指定备用 SDK 目录。Dependencies 目录被 Git 忽略，脚本与项目配置纳入 Git，供应商 DLL 不上传。真机运行仍需安装厂商 Runtime、驱动及授权环境。
+
+脚本离线验证：`./Tests/CopyYouKongDependencies.Tests.ps1`，覆盖 x64/x86、完整复制、内容一致性、重复执行、缺失库、损坏文件和目标位数冲突；测试不加载 DLL 或连接设备。
 
 ## 职责与当前边界
 
@@ -74,19 +97,20 @@ if (status.valid == YKE_BOOL.YKE_TRUE)
 
 ```text
 YK_Ethercat/
-├─ Core/                  连接生命周期、异常、参数校验
-├─ Axis/                  轴参数和运动封装
-├─ IO/                    数字及模拟 IO 封装
-├─ System/                系统和总线参数封装
-├─ PDO/                   PDO 读写及配置
-├─ SDO/                   SDO 命令队列
-└─ Vendor/
-   ├─ Source/             原样保留的官方 YKCat2.cs
-   ├─ Managed/            外部 NoSys.Net.dll 的项目链接
-   └─ Native/x64 或 x86/  对应位数原生 DLL 的项目链接
+├─ Controls/
+│  ├─ Core/               连接生命周期、异常与参数校验
+│  ├─ Axis/               轴参数和运动封装
+│  ├─ IO/                 数字及模拟 IO 封装
+│  ├─ System/             系统和总线参数封装
+│  ├─ PDO/                PDO 读写及配置
+│  └─ SDO/                SDO 命令队列
+├─ Copy-YouKongDependencies.ps1
+└─ Dependencies/          脚本收集的本地依赖，不纳入 Git
+   ├─ x64/
+   └─ x86/
 ```
 
-DLL 分类为项目虚拟链接，实际文件仍位于 `YouKongSdkDirectory` 对应 SDK 目录，不复制供应商安装目录到源码仓库。`Link` 指定分类位置，`TargetPath` 保持构建和发布输出中的 DLL 位于根目录，供官方 P/Invoke 正常查找。源码仅移动目录，命名空间、公共 API 与连接行为不变。
+DLL 不再使用 Vendor 虚拟目录，构建和发布输出仍在程序根目录。脚本不改动 SDK 源文件、公共接口或连接流程。
 
 ## 数字 IO 物理映射
 
