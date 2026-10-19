@@ -26,13 +26,13 @@ public sealed class YkAxisMotionToolTests
             page.RelativeDistance = "-2.5";
             await page.MoveRelativeCommand.ExecuteAsync(null);
             Assert.True(page.IsConfirmationPending);
-            Assert.Single(session.Calls);
+            Assert.Equal(4, session.Calls.Count);
             page.AxisIndex = "21";
             page.RelativeDistance = "9";
             Assert.Equal("7", page.AxisIndex);
             Assert.Equal("-2.5", page.RelativeDistance);
             page.CancelCommand.Execute(null);
-            Assert.Single(session.Calls);
+            Assert.Equal(4, session.Calls.Count);
             await page.MoveRelativeCommand.ExecuteAsync(null);
             await page.ConfirmCommand.ExecuteAsync(null);
             Assert.Equal("Axis.MoveRelative", session.Calls.Last().Key);
@@ -196,6 +196,148 @@ public sealed class YkAxisMotionToolTests
         }
     }
 
+    [Theory]
+    [InlineData(0, false, false)]
+    [InlineData(1, true, false)]
+    [InlineData(2, false, true)]
+    [InlineData(3, true, true)]
+    public async Task Selection_ReadsSameAxisInOrderAndSeparatesAlarmBits(uint warnings, bool axisAlarm, bool driveAlarm)
+    {
+        var session = new AxisSession
+        {
+            SnapshotStatus = JsonSerializer.Serialize(new
+            {
+                power_on = "YKE_TRUE", home_switch = "YKE_FALSE", is_homed = "YKE_TRUE",
+                limit_switch_pos = 1, limit_switch_neg = 0, warnning = warnings,
+                axis_warn_id = "example-axis-code", drv_error_id = 77
+            })
+        };
+        var vm = new MainWindowViewModel(session);
+        try
+        {
+            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+            var page = vm.AxisPage;
+            await page.ReadAllAxesCommand.ExecuteAsync(null);
+            session.Calls.Clear();
+            await page.SelectAxisCommand.ExecuteAsync("7");
+            Assert.Equal(new[] { "Axis.ReadAxisCommandPosition", "Axis.ReadAxisActualPosition", "Axis.ReadAxisStatusBase" }, session.Calls.Select(call => call.Key));
+            Assert.All(session.Calls, call => Assert.Equal("{\"axisIndex\":7}", call.Json));
+            Assert.Equal("125.5", page.CommandPosition);
+            Assert.Equal("120.25", page.CurrentPosition);
+            Assert.True(page.Enabled);
+            Assert.False(page.HomeSignal); // 回零完成为 true 不能代替原点信号。
+            Assert.True(page.PositiveLimit);
+            Assert.False(page.NegativeLimit);
+            Assert.Equal(axisAlarm, page.AxisAlarm);
+            Assert.Equal(driveAlarm, page.DriveAlarm);
+            Assert.Equal("example-axis-code", page.AxisAlarmCode);
+            Assert.Equal("77", page.DriveAlarmCode);
+        }
+        finally
+        {
+            await vm.ShutdownAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Snapshot_ReadFailureAndDisconnectClearOldValuesInsteadOfShowingNormal()
+    {
+        var session = new AxisSession();
+        var vm = new MainWindowViewModel(session);
+        try
+        {
+            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+            var page = vm.AxisPage;
+            await page.ReadAllAxesCommand.ExecuteAsync(null);
+            Assert.True(page.DriveAlarm);
+            session.FailOnKey = "Axis.ReadAxisActualPosition";
+            await page.SelectAxisCommand.ExecuteAsync("7");
+            Assert.Equal("--", page.CommandPosition);
+            Assert.Equal("--", page.CurrentPosition);
+            Assert.Null(page.Enabled);
+            Assert.Null(page.HomeSignal);
+            Assert.Null(page.AxisAlarm);
+            Assert.Null(page.DriveAlarm);
+            Assert.Equal("未知", page.DriveAlarmText);
+            Assert.Contains("read failed", vm.StatusMessage);
+            session.FailOnKey = null;
+            await page.RefreshAxisCommand.ExecuteAsync(null);
+            Assert.True(page.Enabled);
+            session.FailOnKey = "Axis.ReadAxisStatusBase";
+            await page.ReadStatusCommand.ExecuteAsync(null);
+            Assert.Null(page.Enabled);
+            Assert.Null(page.DriveAlarm);
+            session.FailOnKey = null;
+            await page.RefreshAxisCommand.ExecuteAsync(null);
+            await vm.SystemPage.DisconnectCommand.ExecuteAsync(null);
+            Assert.Equal("--", page.CommandPosition);
+            Assert.Equal("--", page.CurrentPosition);
+            Assert.Equal("未知", page.AxisAlarmText);
+            Assert.False(page.SelectAxisCommand.CanExecute("7"));
+        }
+        finally
+        {
+            await vm.ShutdownAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Snapshot_MissingOrInvalidFlagsRemainUnknown()
+    {
+        var session = new AxisSession { SnapshotStatus = "{\"power_on\":0,\"home_switch\":null,\"warnning\":\"invalid\"}" };
+        var vm = new MainWindowViewModel(session);
+        try
+        {
+            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+            await vm.AxisPage.ReadAllAxesCommand.ExecuteAsync(null);
+            Assert.Equal("未使能", vm.AxisPage.EnabledText);
+            Assert.Null(vm.AxisPage.HomeSignal);
+            Assert.Null(vm.AxisPage.PositiveLimit);
+            Assert.Null(vm.AxisPage.NegativeLimit);
+            Assert.Null(vm.AxisPage.AxisAlarm);
+            Assert.Null(vm.AxisPage.DriveAlarm);
+            Assert.Equal("--", vm.AxisPage.AxisAlarmCode);
+        }
+        finally
+        {
+            await vm.ShutdownAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Selection_BusyReadKeepsCapturedAxisAndStillAllowsStop()
+    {
+        var session = new AxisSession();
+        var vm = new MainWindowViewModel(session);
+        try
+        {
+            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+            var page = vm.AxisPage;
+            await page.ReadAllAxesCommand.ExecuteAsync(null);
+            session.Calls.Clear();
+            session.BlockSnapshot = true;
+            var reading = page.SelectAxisCommand.ExecuteAsync("7");
+            await session.SnapshotEntered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            Assert.True(vm.IsBusy);
+            Assert.Equal("--", page.CurrentPosition);
+            page.AxisIndex = "21";
+            Assert.Equal("7", page.AxisIndex);
+            Assert.False(page.SelectAxisCommand.CanExecute("21"));
+            Assert.True(page.StopCommand.CanExecute(null));
+            await page.StopCommand.ExecuteAsync(null);
+            Assert.Equal(7u, session.StoppedAxis);
+            session.SnapshotRelease.Set();
+            await reading;
+            Assert.All(session.Calls, call => Assert.Equal("{\"axisIndex\":7}", call.Json));
+            Assert.Equal("120.25", page.CurrentPosition);
+        }
+        finally
+        {
+            session.SnapshotRelease.Set();
+            await vm.ShutdownAsync();
+        }
+    }
+
     internal sealed class AxisSession : YkDiagnosticSession
     {
         public override bool IsConnected => Connected;
@@ -203,6 +345,11 @@ public sealed class YkAxisMotionToolTests
         public bool Connected;
         public bool FailRead;
         public string AxisList = "[2,7,21]";
+        public string SnapshotStatus = "{\"power_on\":\"YKE_TRUE\",\"home_switch\":\"YKE_FALSE\",\"is_homed\":\"YKE_TRUE\",\"limit_switch_pos\":\"YKE_TRUE\",\"limit_switch_neg\":\"YKE_FALSE\",\"warnning\":2,\"axis_warn_id\":0,\"drv_error_id\":77}";
+        public string? FailOnKey;
+        public bool BlockSnapshot;
+        public TaskCompletionSource SnapshotEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public ManualResetEventSlim SnapshotRelease { get; } = new(false);
         public uint? StoppedAxis;
         public List<(string Key, string Json)> Calls { get; } = new();
         public string HomeConfig
@@ -215,16 +362,28 @@ public sealed class YkAxisMotionToolTests
         }
         public override void ConnectLocal() => Connected = true;
         public override void Disconnect() => Connected = false;
-        public override void Dispose() => Connected = false;
+        public override void Dispose()
+        {
+            Connected = false;
+            SnapshotRelease.Dispose();
+        }
         public override void StopAxis(uint axisIndex) => StoppedAxis = axisIndex;
         public override string Execute(string key, string json)
         {
             Calls.Add((key, json));
-            if (FailRead) throw new InvalidOperationException("read failed");
+            if (FailRead || key == FailOnKey) throw new InvalidOperationException("read failed");
+            if (BlockSnapshot && key == "Axis.ReadAxisCommandPosition")
+            {
+                SnapshotEntered.TrySetResult();
+                if (!SnapshotRelease.Wait(TimeSpan.FromSeconds(5))) throw new TimeoutException("Test snapshot release missing");
+            }
             return key switch
             {
                 "Axis.GetAxisList" => AxisList,
                 "Axis.GetHomeConfig" => HomeConfig,
+                "Axis.ReadAxisCommandPosition" => "125.5",
+                "Axis.ReadAxisActualPosition" => "120.25",
+                "Axis.ReadAxisStatusBase" => SnapshotStatus,
                 _ => "accepted"
             };
         }

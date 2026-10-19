@@ -271,7 +271,28 @@ public sealed class YkDiagnosticToolViewTests
                     selector.IsDropDownOpen = false;
 
                     selector.SelectedItem = "7";
+                    await WaitUntilIdle(vm);
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     Assert.Equal("7", vm.AxisPage.AxisIndex);
+                    Assert.Equal("125.5", ((TextBox)page.FindName("CommandPositionDisplay")).Text);
+                    Assert.Equal("120.25", position.Text);
+                    Assert.Equal("已使能", ((TextBlock)page.FindName("EnabledStatusText")).Text);
+                    Assert.Equal("无效", ((TextBlock)page.FindName("HomeSignalStatusText")).Text);
+                    Assert.Equal("触发", ((TextBlock)page.FindName("PositiveLimitStatusText")).Text);
+                    Assert.Equal("未触发", ((TextBlock)page.FindName("NegativeLimitStatusText")).Text);
+                    Assert.Equal("正常", ((TextBlock)page.FindName("AxisAlarmStatusText")).Text);
+                    Assert.Equal("报警", ((TextBlock)page.FindName("DriveAlarmStatusText")).Text);
+                    foreach (var lampName in new[] { "EnabledStatusLamp", "AxisAlarmStatusLamp" })
+                    {
+                        var lamp = (System.Windows.Shapes.Ellipse)page.FindName(lampName);
+                        Assert.Equal(((SolidColorBrush)page.FindResource("SuccessBrush")).Color, ((SolidColorBrush)lamp.Fill).Color);
+                    }
+                    foreach (var lampName in new[] { "PositiveLimitStatusLamp", "DriveAlarmStatusLamp" })
+                    {
+                        var lamp = (System.Windows.Shapes.Ellipse)page.FindName(lampName);
+                        Assert.Equal(((SolidColorBrush)page.FindResource("DangerBrush")).Color, ((SolidColorBrush)lamp.Fill).Color);
+                    }
+                    var readCalls = session.Calls.Count;
                     var distance = Assert.IsType<TextBox>(page.FindName("RelativeDistanceInput"));
                     distance.Text = "-5.25";
                     Assert.Equal("-5.25", vm.AxisPage.RelativeDistance);
@@ -282,10 +303,10 @@ public sealed class YkDiagnosticToolViewTests
                     Assert.False(selector.IsEnabled);
                     Assert.True(((Button)page.FindName("StopButton")).IsVisible);
                     Assert.True(((Button)page.FindName("StopButton")).IsEnabled);
-                    Assert.Single(session.Calls);
+                    Assert.Equal(readCalls, session.Calls.Count);
                     Capture(window, $"yk-tool-axis-motion-confirm-{width}.png");
                     vm.AxisPage.CancelCommand.Execute(null);
-                    Assert.Single(session.Calls);
+                    Assert.Equal(readCalls, session.Calls.Count);
                 }
                 catch (Exception error)
                 {
@@ -299,6 +320,27 @@ public sealed class YkDiagnosticToolViewTests
             window.ShowDialog();
             if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
         });
+    }
+
+    /// <summary>等待模型的实际忙碌状态结束，不用固定延时猜测自动读取完成。</summary>
+    private static async Task WaitUntilIdle(MainWindowViewModel model)
+    {
+        if (!model.IsBusy) return;
+        var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+        {
+            if (!model.IsBusy) completed.TrySetResult();
+        }
+        model.PropertyChanged += OnChanged;
+        try
+        {
+            if (!model.IsBusy) completed.TrySetResult();
+            await completed.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        }
+        finally
+        {
+            model.PropertyChanged -= OnChanged;
+        }
     }
 
     private static void Capture(Window window, string name)

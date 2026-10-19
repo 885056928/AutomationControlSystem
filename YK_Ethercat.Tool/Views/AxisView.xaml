@@ -14,6 +14,27 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="../Resources/DiagnosticStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="AxisStatusLamp" TargetType="Ellipse">
+                <Setter Property="Width" Value="10" />
+                <Setter Property="Height" Value="10" />
+                <Setter Property="Margin" Value="0,0,6,0" />
+                <Setter Property="Fill" Value="{DynamicResource TextSecondaryBrush}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                        <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="AxisAlarmLamp" TargetType="Ellipse" BasedOn="{StaticResource AxisStatusLamp}">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                        <Setter Property="Fill" Value="{DynamicResource DangerBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="False">
+                        <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
             <Style TargetType="Label">
                 <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             </Style>
@@ -29,8 +50,10 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="110" />
                             <ColumnDefinition Width="16" />
-                            <ColumnDefinition Width="160" />
+                            <ColumnDefinition Width="140" />
                             <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
@@ -41,7 +64,10 @@
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                         <Label Grid.Column="2" Content="轴号" Padding="0,0,0,6"
                                Target="{Binding ElementName=AxisNumberSelector}" />
-                        <Label Grid.Column="4" Content="当前位置（读取快照）" Padding="0,0,0,6"
+                        <Label Grid.Column="4" Content="理论位置（规划）" Padding="0,0,0,6"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Target="{Binding ElementName=CommandPositionDisplay}" />
+                        <Label Grid.Column="6" Content="实际位置" Padding="0,0,0,6"
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                Target="{Binding ElementName=CurrentPositionDisplay}" />
                         <Button x:Name="ReadAllAxesButton" Grid.Row="1" Height="44"
@@ -50,16 +76,76 @@
                                   ItemsSource="{Binding AxisNumbers}"
                                   SelectedItem="{Binding AxisIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                   IsEnabled="{Binding IsEditable}" Style="{StaticResource IndustrialComboBoxStyle}"
-                                  AutomationProperties.Name="轴号选择" />
-                        <TextBox x:Name="CurrentPositionDisplay" Grid.Row="1" Grid.Column="4" Height="44"
+                                  AutomationProperties.Name="轴号选择" SelectionChanged="OnAxisSelectionChanged" />
+                        <TextBox x:Name="CommandPositionDisplay" Grid.Row="1" Grid.Column="4" Height="44"
+                                 Text="{Binding CommandPosition, Mode=OneWay}" IsReadOnly="True"
+                                 FontFamily="{DynamicResource MonoFont}" FontSize="22"
+                                 VerticalContentAlignment="Center" Style="{StaticResource ParameterEditorStyle}" />
+                        <TextBox x:Name="CurrentPositionDisplay" Grid.Row="1" Grid.Column="6" Height="44"
                                  Text="{Binding CurrentPosition, Mode=OneWay}" IsReadOnly="True"
                                  FontFamily="{DynamicResource MonoFont}" FontSize="22"
                                  VerticalContentAlignment="Center" Style="{StaticResource ParameterEditorStyle}" />
                     </Grid>
+                    <UniformGrid Columns="6" Margin="0,0,0,10">
+                        <Border Margin="0,0,6,0" Padding="8" CornerRadius="4" Background="{DynamicResource SurfaceRaisedBrush}">
+                            <StackPanel>
+                                <TextBlock Text="使能状态" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse x:Name="EnabledStatusLamp" Tag="{Binding Enabled}" Style="{StaticResource AxisStatusLamp}" />
+                                    <TextBlock x:Name="EnabledStatusText" Text="{Binding EnabledText}" FontSize="12" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Margin="0,0,6,0" Padding="8" CornerRadius="4" Background="{DynamicResource SurfaceRaisedBrush}">
+                            <StackPanel>
+                                <TextBlock Text="原点" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse x:Name="HomeSignalStatusLamp" Tag="{Binding HomeSignal}" Style="{StaticResource AxisStatusLamp}" />
+                                    <TextBlock x:Name="HomeSignalStatusText" Text="{Binding HomeSignalText}" FontSize="12" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Margin="0,0,6,0" Padding="8" CornerRadius="4" Background="{DynamicResource SurfaceRaisedBrush}">
+                            <StackPanel>
+                                <TextBlock Text="正限位" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse x:Name="PositiveLimitStatusLamp" Tag="{Binding PositiveLimit}" Style="{StaticResource AxisAlarmLamp}" />
+                                    <TextBlock x:Name="PositiveLimitStatusText" Text="{Binding PositiveLimitText}" FontSize="12" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Margin="0,0,6,0" Padding="8" CornerRadius="4" Background="{DynamicResource SurfaceRaisedBrush}">
+                            <StackPanel>
+                                <TextBlock Text="负限位" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse x:Name="NegativeLimitStatusLamp" Tag="{Binding NegativeLimit}" Style="{StaticResource AxisAlarmLamp}" />
+                                    <TextBlock x:Name="NegativeLimitStatusText" Text="{Binding NegativeLimitText}" FontSize="12" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Margin="0,0,6,0" Padding="8" CornerRadius="4" Background="{DynamicResource SurfaceRaisedBrush}" ToolTip="{Binding AxisAlarmCode}">
+                            <StackPanel>
+                                <TextBlock Text="轴报警" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse x:Name="AxisAlarmStatusLamp" Tag="{Binding AxisAlarm}" Style="{StaticResource AxisAlarmLamp}" />
+                                    <TextBlock x:Name="AxisAlarmStatusText" Text="{Binding AxisAlarmText}" FontSize="12" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Margin="0,0,6,0" Padding="8" CornerRadius="4" Background="{DynamicResource SurfaceRaisedBrush}" ToolTip="{Binding DriveAlarmCode}">
+                            <StackPanel>
+                                <TextBlock Text="驱动器报警" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse x:Name="DriveAlarmStatusLamp" Tag="{Binding DriveAlarm}" Style="{StaticResource AxisAlarmLamp}" />
+                                    <TextBlock x:Name="DriveAlarmStatusText" Text="{Binding DriveAlarmText}" FontSize="12" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
                     <TextBlock Text="{Binding AxisListMessage}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
                     <TextBlock Text="{Binding AxisValidationMessage}" Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
                     <WrapPanel Margin="0,10,0,0">
-                        <Button x:Name="ReadPositionButton" Content="读取位置" Command="{Binding ReadPositionCommand}" Margin="0,0,8,6" />
+                        <Button x:Name="ReadPositionButton" Content="刷新位置/状态" Command="{Binding RefreshAxisCommand}" Margin="0,0,8,6" />
                         <Button x:Name="ReadStatusButton" Content="读取状态" Command="{Binding ReadStatusCommand}" Margin="0,0,8,6" />
                         <Button x:Name="PowerOnButton" Content="使能" Command="{Binding PowerOnCommand}" Margin="0,0,8,6" />
                         <Button x:Name="PowerOffButton" Content="去使能" Command="{Binding PowerOffCommand}" Margin="0,0,8,6" />

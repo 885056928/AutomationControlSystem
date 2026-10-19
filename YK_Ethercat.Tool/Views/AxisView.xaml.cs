@@ -11,6 +11,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using YK_Ethercat.Tool.ViewModels;
 
 namespace YK_Ethercat.Tool.Views
 {
@@ -22,6 +23,15 @@ namespace YK_Ethercat.Tool.Views
         public AxisView()
         {
             InitializeComponent();
+        }
+
+        /// <summary>选择事件只转发命令并等待其完成；异步异常由命令统一报告，页面不直接访问硬件。</summary>
+        private async void OnAxisSelectionChanged(object sender, SelectionChangedEventArgs args)
+        {
+            if (sender is ComboBox { SelectedItem: string axis } && DataContext is AxisViewModel viewModel)
+            {
+                await viewModel.SelectAxisCommand.ExecuteAsync(axis);
+            }
         }
 
         /// <summary>确认区出现后等待布局完成，将焦点放在取消，避免连续按键误下发运动。</summary>

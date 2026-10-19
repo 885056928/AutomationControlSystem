@@ -12,6 +12,14 @@ public sealed class AxisViewModel : ObservableObject
     {
         _owner = owner;
         _session = session;
+        SelectAxisCommand = new AsyncRelayCommand(
+            ExecuteSelectAxis,
+            CanSelectAxis,
+            _owner.ReportError);
+        RefreshAxisCommand = new AsyncRelayCommand(
+            ExecuteRefreshAxis,
+            CanRefreshAxis,
+            _owner.ReportError);
         ReadAllAxesCommand = new AsyncRelayCommand(
             ExecuteReadAllAxes,
             CanReadAllAxes,
@@ -97,6 +105,30 @@ public sealed class AxisViewModel : ObservableObject
     public string PositionValidationMessage => TryGetFiniteNumber(AbsolutePosition, out _) ? "" : "目标位置必须为有限数值。";
     public string VelocityValidationMessage => TryGetFiniteNumber(Velocity, out var speed) && speed > 0 ? "" : "运行速度必须为大于零的有限数值。";
     private string _currentPosition = "--";
+    private string _commandPosition = "--";
+    private bool? _enabled;
+    private bool? _homeSignal;
+    private bool? _positiveLimit;
+    private bool? _negativeLimit;
+    private bool? _axisAlarm;
+    private bool? _driveAlarm;
+    private string _axisAlarmCode = "--";
+    private string _driveAlarmCode = "--";
+    public string CommandPosition { get => _commandPosition; private set => SetProperty(ref _commandPosition, value); }
+    public bool? Enabled { get => _enabled; private set => SetProperty(ref _enabled, value); }
+    public bool? HomeSignal { get => _homeSignal; private set => SetProperty(ref _homeSignal, value); }
+    public bool? PositiveLimit { get => _positiveLimit; private set => SetProperty(ref _positiveLimit, value); }
+    public bool? NegativeLimit { get => _negativeLimit; private set => SetProperty(ref _negativeLimit, value); }
+    public bool? AxisAlarm { get => _axisAlarm; private set => SetProperty(ref _axisAlarm, value); }
+    public bool? DriveAlarm { get => _driveAlarm; private set => SetProperty(ref _driveAlarm, value); }
+    public string AxisAlarmCode { get => _axisAlarmCode; private set => SetProperty(ref _axisAlarmCode, value); }
+    public string DriveAlarmCode { get => _driveAlarmCode; private set => SetProperty(ref _driveAlarmCode, value); }
+    public string EnabledText => StateText(Enabled, "已使能", "未使能");
+    public string HomeSignalText => StateText(HomeSignal, "有效", "无效");
+    public string PositiveLimitText => StateText(PositiveLimit, "触发", "未触发");
+    public string NegativeLimitText => StateText(NegativeLimit, "触发", "未触发");
+    public string AxisAlarmText => StateText(AxisAlarm, "报警", "正常");
+    public string DriveAlarmText => StateText(DriveAlarm, "报警", "正常");
     private string _statusJson = "尚未读取当前轴状态。";
     public bool IsEditable => _owner.IsEditable;
     public bool IsConnected => _session.IsConnected;
@@ -119,6 +151,8 @@ public sealed class AxisViewModel : ObservableObject
     #endregion
 
     #region 命令
+    public AsyncRelayCommand SelectAxisCommand { get; }
+    public AsyncRelayCommand RefreshAxisCommand { get; }
     public AsyncRelayCommand ReadAllAxesCommand { get; }
     public AsyncRelayCommand HomeCommand { get; }
     public AsyncRelayCommand MoveRelativeCommand { get; }
@@ -153,13 +187,15 @@ public sealed class AxisViewModel : ObservableObject
     }
 
     /// <summary>重新读取前使旧列表失效；失败时不继续使用已经过期的轴号。</summary>
-    private Task ExecuteReadAllAxes(object? parameter)
+    private async Task ExecuteReadAllAxes(object? parameter)
     {
         AxisNumbers = Array.Empty<string>();
         _axisListLoaded = true;
         AxisIndex = string.Empty;
         AxisListMessage = "尚未取得轴列表，请读取所有轴。";
-        return _owner.RunAsync("读取所有轴", ReadAllAxes, completed: UpdateAxisNumbers);
+        await _owner.RunAsync("读取所有轴", ReadAllAxes, completed: UpdateAxisNumbers);
+        // 默认选择列表中的第一个轴后，等列表读取结束再读取快照，避免嵌套任务被忙碌门槛拒绝。
+        await RefreshAxisCommand.ExecuteAsync(null);
     }
 
     private string ReadAllAxes()
@@ -181,6 +217,88 @@ public sealed class AxisViewModel : ObservableObject
         OnPropertyChanged(nameof(AxisIndex));
         ClearReadResults();
         AxisListMessage = axes.Length == 0 ? "控制器未配置可用轴。" : $"已读取 {axes.Length} 个轴。";
+    }
+
+    private bool CanSelectAxis(object? parameter)
+    {
+        return IsEditable && IsConnected && parameter is string axis && AxisNumbers.Contains(axis);
+    }
+
+    /// <summary>视图仅转发选择事件；请求轴号和后台读取仍由模型固定并交给共享任务边界。</summary>
+    private Task ExecuteSelectAxis(object? parameter)
+    {
+        AxisIndex = (string)parameter!;
+        return ExecuteRefreshAxis(null);
+    }
+
+    private bool CanRefreshAxis(object? parameter)
+    {
+        return CanUseAxisCommand("Axis.ReadAxisCommandPosition")
+            && CanUseAxisCommand("Axis.ReadAxisActualPosition")
+            && CanUseAxisCommand("Axis.ReadAxisStatusBase");
+    }
+
+    /// <summary>切换后先清空整组快照，读取期间禁止变更目标；停止仍沿用可排队入口。</summary>
+    private Task ExecuteRefreshAxis(object? parameter)
+    {
+        var json = GetAxisParameters();
+        ClearReadResults();
+        return _owner.RunAsync("读取轴位置及状态 " + json, () => ReadAxisSnapshot(json), completed: UpdateAxisSnapshot);
+    }
+
+    /// <summary>同一轴的规划位置、实际位置、基本状态顺序读取，不启动轮询或改变设备状态。</summary>
+    private string ReadAxisSnapshot(string json)
+    {
+        var commandPosition = JsonSerializer.Deserialize<double>(_session.Execute("Axis.ReadAxisCommandPosition", json));
+        var actualPosition = JsonSerializer.Deserialize<double>(_session.Execute("Axis.ReadAxisActualPosition", json));
+        var status = JsonSerializer.Deserialize<JsonElement>(_session.Execute("Axis.ReadAxisStatusBase", json));
+        if (!double.IsFinite(commandPosition) || !double.IsFinite(actualPosition) || status.ValueKind != JsonValueKind.Object)
+        {
+            throw new InvalidOperationException("控制器返回的位置或状态无效。");
+        }
+        return JsonSerializer.Serialize(new { commandPosition, actualPosition, status });
+    }
+
+    private void UpdateAxisSnapshot(string result)
+    {
+        using var document = JsonDocument.Parse(result);
+        var snapshot = document.RootElement;
+        CommandPosition = snapshot.GetProperty("commandPosition").GetDouble().ToString("G", CultureInfo.InvariantCulture);
+        CurrentPosition = snapshot.GetProperty("actualPosition").GetDouble().ToString("G", CultureInfo.InvariantCulture);
+        UpdateStatus(snapshot.GetProperty("status").GetRawText());
+    }
+
+    private static string StateText(bool? state, string active, string inactive)
+    {
+        return state.HasValue ? state.Value ? active : inactive : "未知";
+    }
+
+    /// <summary>SDK 枚举支持字符串或数值编码，缺失和未定义状态均保留未知，不默认视为 OFF。</summary>
+    private static bool? ReadSignal(JsonElement status, string name)
+    {
+        if (!status.TryGetProperty(name, out var value)) return null;
+        if (value.ValueKind == JsonValueKind.String)
+        {
+            return value.GetString() switch { "YKE_TRUE" => true, "YKE_FALSE" => false, _ => null };
+        }
+        if (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number)) return number switch { 1 => true, 0 => false, _ => null };
+        return null;
+    }
+
+    private static string ReadAlarmCode(JsonElement status, string name)
+    {
+        if (!status.TryGetProperty(name, out var value)) return "--";
+        return value.ValueKind == JsonValueKind.String ? value.GetString() ?? "--" : value.GetRawText();
+    }
+
+    private void NotifyStatusTexts()
+    {
+        OnPropertyChanged(nameof(EnabledText));
+        OnPropertyChanged(nameof(HomeSignalText));
+        OnPropertyChanged(nameof(PositiveLimitText));
+        OnPropertyChanged(nameof(NegativeLimitText));
+        OnPropertyChanged(nameof(AxisAlarmText));
+        OnPropertyChanged(nameof(DriveAlarmText));
     }
 
     private bool CanHome(object? parameter)
@@ -306,7 +424,7 @@ public sealed class AxisViewModel : ObservableObject
     /// <summary>读取所选轴的基本状态，保持 SDK 字段和值供工程测试核对。</summary>
     private Task ExecuteReadStatus(object? parameter)
     {
-        StatusJson = "尚未读取当前轴状态。";
+        ClearStatusResults();
         return ReadAxisValue("Axis.ReadAxisStatusBase", UpdateStatus);
     }
 
@@ -326,7 +444,25 @@ public sealed class AxisViewModel : ObservableObject
         CurrentPosition = JsonSerializer.Deserialize<double>(result).ToString("G", CultureInfo.InvariantCulture);
     }
 
-    private void UpdateStatus(string result) => StatusJson = result;
+    /// <summary>原点和限位读取基本状态中的信号，报警按厂商 warnning 位 0/位 1 分开显示。</summary>
+    private void UpdateStatus(string result)
+    {
+        using var document = JsonDocument.Parse(result);
+        var status = document.RootElement;
+        if (status.ValueKind != JsonValueKind.Object) throw new InvalidOperationException("控制器返回的轴状态无效。");
+        Enabled = ReadSignal(status, "power_on");
+        HomeSignal = ReadSignal(status, "home_switch");
+        PositiveLimit = ReadSignal(status, "limit_switch_pos");
+        NegativeLimit = ReadSignal(status, "limit_switch_neg");
+        var hasWarning = status.TryGetProperty("warnning", out var warningValue) && warningValue.ValueKind == JsonValueKind.Number && warningValue.TryGetUInt32(out _);
+        var warnings = hasWarning ? warningValue.GetUInt32() : 0;
+        AxisAlarm = hasWarning ? (warnings & 1u) != 0 : null;
+        DriveAlarm = hasWarning ? (warnings & 2u) != 0 : null;
+        AxisAlarmCode = ReadAlarmCode(status, "axis_warn_id");
+        DriveAlarmCode = ReadAlarmCode(status, "drv_error_id");
+        StatusJson = result;
+        NotifyStatusTexts();
+    }
 
     /// <summary>使能沿用既有确认规则，确认前不触发 SDK 调用。</summary>
     private Task ExecutePowerOn(object? parameter)
@@ -366,7 +502,17 @@ public sealed class AxisViewModel : ObservableObject
     private void ClearReadResults()
     {
         CurrentPosition = "--";
+        CommandPosition = "--";
+        ClearStatusResults();
+    }
+
+    /// <summary>失效和读取失败均使用未知状态，不沿用旧报警或将未知视为正常。</summary>
+    private void ClearStatusResults()
+    {
+        Enabled = HomeSignal = PositiveLimit = NegativeLimit = AxisAlarm = DriveAlarm = null;
+        AxisAlarmCode = DriveAlarmCode = "--";
         StatusJson = "尚未读取当前轴状态。";
+        NotifyStatusTexts();
     }
 
     /// <summary>同步全局忙碌、连接与确认状态；断开或冷复位后清除失效快照。</summary>
@@ -384,6 +530,8 @@ public sealed class AxisViewModel : ObservableObject
             _axisListLoaded = false;
             AxisListMessage = "请连接控制器后读取所有轴。";
         }
+        SelectAxisCommand.RaiseCanExecuteChanged();
+        RefreshAxisCommand.RaiseCanExecuteChanged();
         ReadAllAxesCommand.RaiseCanExecuteChanged();
         RefreshMotionCommands();
         OnPropertyChanged(nameof(IsEditable));
