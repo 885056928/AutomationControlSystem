@@ -552,6 +552,11 @@ public sealed class YkDiagnosticToolViewTests
                     {
                         tabs.SelectedIndex = index;
                         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                        var header = (TabItem)tabs.Items[index];
+                        var underline = (Border)header.Template.FindName("SelectedUnderline", header);
+                        Assert.Equal(header.ActualWidth, underline.ActualWidth, 1);
+                        var focusIndicator = (Border)header.Template.FindName("HeaderFocusIndicator", header);
+                        Assert.True(focusIndicator.Margin.Left > 0 && focusIndicator.Margin.Right > 0);
                         var viewport = (ScrollViewer)page.FindName(keys[index] + "ParametersScrollViewer");
                         var action = (Button)page.FindName(buttons[index]);
                         var actionPosition = action.TranslatePoint(new Point(), page);
