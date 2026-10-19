@@ -197,16 +197,28 @@
                     </WrapPanel>
                 </StackPanel>
             </Border>
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel>
-            <TextBlock Margin="0,12,0,8" Text="速度参数仅用于本次测试指令，单位沿用控制器轴设置；执行结果以自动回读为准。"
+        <Grid x:Name="MotionContentLayout">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock x:Name="MotionHint" Margin="0,12,0,8" Text="速度参数仅用于本次测试指令，单位沿用控制器轴设置；执行结果以自动回读为准。"
                        TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
-            <TabControl x:Name="MotionTabs" SelectedIndex="{Binding SelectedMotionTab}" IsEnabled="{Binding IsEditable}"
+            <TabControl x:Name="MotionTabs" Grid.Row="1" SelectedIndex="{Binding SelectedMotionTab}" IsEnabled="{Binding IsEditable}"
                         Style="{StaticResource DiagnosticMotionTabs}"
                         GotKeyboardFocus="OnMotionEditorFocusChanged" LostKeyboardFocus="OnMotionEditorFocusChanged">
                 <TabItem Header="回零运动">
-                    <StackPanel>
-                        <TextBlock Text="读取所选轴现有配置后应用以下参数；模式使用控制器支持的编号。"
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <ScrollViewer x:Name="HomeParametersScrollViewer" VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+                            <StackPanel>
+                                <TextBlock Text="读取所选轴现有配置后应用以下参数；模式使用控制器支持的编号。"
                                    Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
                         <UniformGrid Columns="2">
                         <StackPanel Margin="0,0,12,10">
@@ -243,59 +255,101 @@
                         <CheckBox Content="回零完成后清除坐标" IsChecked="{Binding HomeMotion.ClearPositionAfterHome}"
                                   Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,10" />
                         <TextBlock Text="{Binding HomeMotion.ValidationMessage}" MinHeight="18" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                        <Border Grid.Row="1" Margin="0,10,0,0" Padding="0,10,0,0"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
                         <Button x:Name="HomeButton" Content="回零运动" Command="{Binding HomeCommand}" HorizontalAlignment="Left" />
-                    </StackPanel>
+                        </Border>
+                    </Grid>
                 </TabItem>
                 <TabItem Header="相对运动">
-                    <StackPanel>
-                        <Label Content="相对距离（可正负）" Target="{Binding ElementName=RelativeDistanceInput}" Padding="0,0,0,4" />
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <ScrollViewer x:Name="RelativeParametersScrollViewer" VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+                            <StackPanel>
+                                <Label Content="相对距离（可正负）" Target="{Binding ElementName=RelativeDistanceInput}" Padding="0,0,0,4" />
                         <TextBox x:Name="RelativeDistanceInput" Text="{Binding RelativeDistance, UpdateSourceTrigger=PropertyChanged}"
                                  IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" Margin="0,0,12,0" />
                         <TextBlock Text="{Binding DistanceValidationMessage}" MinHeight="18" Foreground="{DynamicResource DangerBrush}" />
                         <ContentControl Content="{Binding RelativeMotion}" ContentTemplate="{StaticResource MotionParametersTemplate}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                        <Border Grid.Row="1" Margin="0,10,0,0" Padding="0,10,0,0"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
                         <Button x:Name="MoveRelativeButton" Content="相对运动" Command="{Binding MoveRelativeCommand}" HorizontalAlignment="Left" />
-                    </StackPanel>
+                        </Border>
+                    </Grid>
                 </TabItem>
                 <TabItem Header="绝对运动">
-                    <StackPanel>
-                        <Label Content="目标位置" Target="{Binding ElementName=AbsolutePositionInput}" Padding="0,0,0,4" />
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <ScrollViewer x:Name="AbsoluteParametersScrollViewer" VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+                            <StackPanel>
+                                <Label Content="目标位置" Target="{Binding ElementName=AbsolutePositionInput}" Padding="0,0,0,4" />
                         <TextBox x:Name="AbsolutePositionInput" Text="{Binding AbsolutePosition, UpdateSourceTrigger=PropertyChanged}"
                                  IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" Margin="0,0,12,0" />
                         <TextBlock Text="{Binding PositionValidationMessage}" MinHeight="18" Foreground="{DynamicResource DangerBrush}" />
                         <ContentControl Content="{Binding AbsoluteMotion}" ContentTemplate="{StaticResource MotionParametersTemplate}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                        <Border Grid.Row="1" Margin="0,10,0,0" Padding="0,10,0,0"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
                         <Button x:Name="MoveAbsoluteButton" Content="绝对运动" Command="{Binding MoveAbsoluteCommand}" HorizontalAlignment="Left" />
-                    </StackPanel>
+                        </Border>
+                    </Grid>
                 </TabItem>
                 <TabItem Header="速度运动">
-                    <StackPanel>
-                        <Label Content="运动方向" Target="{Binding ElementName=VelocityDirectionSelector}" Padding="0,0,0,4" />
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <ScrollViewer x:Name="VelocityParametersScrollViewer" VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+                            <StackPanel>
+                                <Label Content="运动方向" Target="{Binding ElementName=VelocityDirectionSelector}" Padding="0,0,0,4" />
                         <ComboBox x:Name="VelocityDirectionSelector" ItemsSource="{Binding VelocityDirections}"
                                   IsDropDownOpen="{Binding IsVelocityDirectionDropDownOpen, Mode=TwoWay}"
                                   SelectedItem="{Binding VelocityDirection}" IsEnabled="{Binding IsEditable}"
                                   Style="{StaticResource IndustrialComboBoxStyle}" Margin="0,0,12,12" />
                         <ContentControl Content="{Binding VelocityMotion}" ContentTemplate="{StaticResource MotionParametersTemplate}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                        <Border Grid.Row="1" Margin="0,10,0,0" Padding="0,10,0,0"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
                         <Button x:Name="MoveVelocityButton" Content="速度运动" Command="{Binding MoveVelocityCommand}" HorizontalAlignment="Left" />
-                    </StackPanel>
+                        </Border>
+                    </Grid>
                 </TabItem>
             </TabControl>
-            <Border x:Name="AxisConfirmationPanel" Margin="0,12,0,0" Padding="14"
+            <Border x:Name="AxisConfirmationPanel" Grid.Row="2" Margin="0,12,0,0" Padding="14"
                     BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="4"
                     Visibility="{Binding IsConfirmationPending, Converter={StaticResource VisibleWhenTrue}}"
                     IsVisibleChanged="OnConfirmationVisibilityChanged">
                 <StackPanel>
                     <TextBlock Text="确认下发轴指令？" FontWeight="SemiBold" Margin="0,0,0,8" />
-                    <TextBlock Text="{Binding PendingSummary}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,12" />
+                    <ScrollViewer MaxHeight="100" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,12">
+                        <TextBlock Text="{Binding PendingSummary}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    </ScrollViewer>
                     <WrapPanel>
                         <Button x:Name="AxisCancelButton" Content="取消" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
                         <Button x:Name="AxisConfirmButton" Content="确认执行" Command="{Binding ConfirmCommand}" />
                     </WrapPanel>
                 </StackPanel>
             </Border>
-            <Expander Header="轴状态（读取快照）" Margin="0,12,0,0" Foreground="{DynamicResource TextPrimaryBrush}">
-                <TextBox Text="{Binding StatusJson, Mode=OneWay}" IsReadOnly="True" Height="140"
+            <Expander Grid.Row="3" Header="轴状态（读取快照）" Margin="0,12,0,0" Foreground="{DynamicResource TextPrimaryBrush}">
+                <TextBox Text="{Binding StatusJson, Mode=OneWay}" IsReadOnly="True" Height="80"
                          Style="{StaticResource JsonEditor}" />
             </Expander>
-        </StackPanel>
-        </ScrollViewer>
+        </Grid>
     </DockPanel>
 </UserControl>

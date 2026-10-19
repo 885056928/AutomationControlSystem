@@ -528,6 +528,59 @@ public sealed class YkDiagnosticToolViewTests
         });
     }
 
+    [Theory]
+    [InlineData(980, 720)]
+    [InlineData(1280, 820)]
+    public async Task AxisMotionTabs_KeepActionsVisibleWhileParametersScroll(int width, int height)
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var vm = new MainWindowViewModel(new YkAxisMotionToolTests.AxisSession());
+            var window = new MainWindow(vm) { Width = width, Height = height };
+            Exception? failure = null;
+            window.ContentRendered += async (_, _) =>
+            {
+                try
+                {
+                    vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "AxisControl");
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    var page = Assert.Single(VisualChildren(window).OfType<AxisView>());
+                    var tabs = (TabControl)page.FindName("MotionTabs");
+                    var keys = new[] { "Home", "Relative", "Absolute", "Velocity" };
+                    var buttons = new[] { "HomeButton", "MoveRelativeButton", "MoveAbsoluteButton", "MoveVelocityButton" };
+                    for (var index = 0; index < keys.Length; index++)
+                    {
+                        tabs.SelectedIndex = index;
+                        await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                        var viewport = (ScrollViewer)page.FindName(keys[index] + "ParametersScrollViewer");
+                        var action = (Button)page.FindName(buttons[index]);
+                        var actionPosition = action.TranslatePoint(new Point(), page);
+                        Assert.True(viewport.ViewportHeight > 0);
+                        Assert.True(viewport.ActualWidth <= tabs.ActualWidth);
+                        Assert.True(actionPosition.Y >= 0);
+                        Assert.True(actionPosition.Y + action.ActualHeight <= page.ActualHeight + 1);
+                        viewport.ScrollToEnd();
+                        await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                        Assert.Equal(actionPosition.Y, action.TranslatePoint(new Point(), page).Y, 1);
+                        Assert.True(viewport.ScrollableHeight - viewport.VerticalOffset <= 1);
+                    }
+                    Assert.True(((TextBlock)page.FindName("MotionHint")).ActualWidth <= page.ActualWidth);
+                    Capture(window, $"yk-tool-axis-tabs-layout-{width}.png");
+                }
+                catch (Exception error)
+                {
+                    failure = error;
+                }
+                finally
+                {
+                    window.Close();
+                }
+            };
+            window.ShowDialog();
+            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        });
+    }
+
     /// <summary>等待模型的实际忙碌状态结束，不用固定延时猜测自动读取完成。</summary>
     private static async Task WaitUntilIdle(MainWindowViewModel model)
     {

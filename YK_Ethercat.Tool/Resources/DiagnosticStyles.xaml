@@ -67,6 +67,8 @@
         </Setter>
     </Style>
     <Style x:Key="DiagnosticMotionTabs" TargetType="TabControl">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
         <Setter Property="ItemContainerStyle" Value="{StaticResource DiagnosticMotionTab}" />
         <Setter Property="Template">
             <Setter.Value>
@@ -75,7 +77,9 @@
                         <TabPanel IsItemsHost="True" DockPanel.Dock="Top" Margin="0,0,0,10" />
                         <Border Padding="14" CornerRadius="8" Background="{DynamicResource SurfaceBrush}"
                                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                            <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
+                            <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"
+                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
                         </Border>
                     </DockPanel>
                 </ControlTemplate>
