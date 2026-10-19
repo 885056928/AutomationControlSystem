@@ -124,10 +124,12 @@ public sealed class MainWindowViewModel : ObservableObject
     /// <param name="operation">返回实际结果文本的同步设备调用。</param>
     /// <param name="interrupt">是否允许在其他操作忙碌时提交，例如停止轴。</param>
     /// <param name="completed">成功返回后在界面线程更新页面状态的回调。</param>
-    internal Task RunAsync(string title, Func<string> operation, bool interrupt = false, Action<string>? completed = null)
+    /// <param name="reportStatus">自动读取不覆盖底栏中的操作结果，异常仍统一报告。</param>
+    /// <param name="failed">失败时在恢复可编辑状态前清除失效的读取快照。</param>
+    internal Task RunAsync(string title, Func<string> operation, bool interrupt = false, Action<string>? completed = null, bool reportStatus = true, Action? failed = null)
     {
         if (_closing || !interrupt && IsBusy) return Task.CompletedTask;
-        var task = RunCoreAsync(title, operation, completed);
+        var task = RunCoreAsync(title, operation, completed, reportStatus, failed);
         _active.Add(task);
         return TrackAsync(task);
     }
@@ -146,20 +148,22 @@ public sealed class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>保持原有后台调用边界，将操作返回与错误直接显示在底栏。</summary>
-    private async Task RunCoreAsync(string title, Func<string> operation, Action<string>? completed)
+    private async Task RunCoreAsync(string title, Func<string> operation, Action<string>? completed, bool reportStatus, Action? failed)
     {
         _busy++;
-        StatusMessage = "正在执行：" + title;
+        if (reportStatus) StatusMessage = "正在执行：" + title;
         Notify();
         try
         {
             // SDK 同步调用可能阻塞，只在统一边界进入线程池；退出仍等待任务返回。
             var result = await Task.Run(operation);
             completed?.Invoke(result);
-            StatusMessage = result;
+            if (reportStatus) StatusMessage = result;
         }
         catch (Exception error)
         {
+            // 先使失败的读取快照失效，再恢复编辑，避免界面短暂沿用旧轴状态。
+            failed?.Invoke();
             ReportError(error);
         }
         finally
@@ -202,6 +206,7 @@ public sealed class MainWindowViewModel : ObservableObject
         {
             await Task.WhenAll(_active.ToArray());
             await Task.Run(_session.Dispose);
+            AxisPage.StopAutomaticReading();
             _clock.Stop();
             _clock.Tick -= OnClockTick;
         }

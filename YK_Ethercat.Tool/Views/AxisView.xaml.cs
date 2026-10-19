@@ -23,6 +23,19 @@ namespace YK_Ethercat.Tool.Views
         public AxisView()
         {
             InitializeComponent();
+            Loaded += OnPageLoaded;
+            Unloaded += OnPageUnloaded;
+        }
+
+        /// <summary>视图加载与卸载只通知模型控制自动读取，不在视图中访问控制器。</summary>
+        private void OnPageLoaded(object sender, RoutedEventArgs args)
+        {
+            if (DataContext is AxisViewModel viewModel) viewModel.SetPageActive(true);
+        }
+
+        private void OnPageUnloaded(object sender, RoutedEventArgs args)
+        {
+            if (DataContext is AxisViewModel viewModel) viewModel.SetPageActive(false);
         }
 
         /// <summary>选择事件只转发命令并等待其完成；异步异常由命令统一报告，页面不直接访问硬件。</summary>

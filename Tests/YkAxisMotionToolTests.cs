@@ -346,6 +346,9 @@ public sealed class YkAxisMotionToolTests
         public bool FailRead;
         public string AxisList = "[2,7,21]";
         public string SnapshotStatus = "{\"power_on\":\"YKE_TRUE\",\"home_switch\":\"YKE_FALSE\",\"is_homed\":\"YKE_TRUE\",\"limit_switch_pos\":\"YKE_TRUE\",\"limit_switch_neg\":\"YKE_FALSE\",\"warnning\":2,\"axis_warn_id\":0,\"drv_error_id\":77}";
+        public string CommandPositionResult = "125.5";
+        public string ActualPositionResult = "120.25";
+        public TaskCompletionSource? NextSnapshotRead;
         public string? FailOnKey;
         public bool BlockSnapshot;
         public TaskCompletionSource SnapshotEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -377,12 +380,13 @@ public sealed class YkAxisMotionToolTests
                 SnapshotEntered.TrySetResult();
                 if (!SnapshotRelease.Wait(TimeSpan.FromSeconds(5))) throw new TimeoutException("Test snapshot release missing");
             }
+            if (key == "Axis.ReadAxisStatusBase") NextSnapshotRead?.TrySetResult();
             return key switch
             {
                 "Axis.GetAxisList" => AxisList,
                 "Axis.GetHomeConfig" => HomeConfig,
-                "Axis.ReadAxisCommandPosition" => "125.5",
-                "Axis.ReadAxisActualPosition" => "120.25",
+                "Axis.ReadAxisCommandPosition" => CommandPositionResult,
+                "Axis.ReadAxisActualPosition" => ActualPositionResult,
                 "Axis.ReadAxisStatusBase" => SnapshotStatus,
                 _ => "accepted"
             };

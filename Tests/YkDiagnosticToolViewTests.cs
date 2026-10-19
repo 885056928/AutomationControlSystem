@@ -322,6 +322,149 @@ public sealed class YkDiagnosticToolViewTests
         });
     }
 
+    [Fact]
+    public async Task AxisAutomaticRead_UpdatesWithoutClicksAndStopsWhenHidden()
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var session = new YkAxisMotionToolTests.AxisSession();
+            var vm = new MainWindowViewModel(session);
+            var window = new MainWindow(vm);
+            Exception? failure = null;
+            window.ContentRendered += async (_, _) =>
+            {
+                try
+                {
+                    await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+                    vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "AxisControl");
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    var page = Assert.Single(VisualChildren(window).OfType<AxisView>());
+                    Assert.Null(page.FindName("ReadPositionButton"));
+                    Assert.Null(page.FindName("ReadStatusButton"));
+                    await vm.AxisPage.ReadAllAxesCommand.ExecuteAsync(null);
+                    var previousFeedback = vm.StatusMessage;
+                    session.CommandPositionResult = "51.5";
+                    session.ActualPositionResult = "50.25";
+                    session.NextSnapshotRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    // 等待真正由 500ms 计时器发起的读取，不手动执行刷新命令。
+                    await session.NextSnapshotRead.Task.WaitAsync(TimeSpan.FromSeconds(3));
+                    await WaitUntilIdle(vm);
+                    Assert.Equal("51.5", vm.AxisPage.CommandPosition);
+                    Assert.Equal("50.25", vm.AxisPage.CurrentPosition);
+                    Assert.Equal(previousFeedback, vm.StatusMessage);
+                    var failedRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    void OnReadFailure(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+                    {
+                        if (vm.StatusMessage.Contains("read failed")) failedRead.TrySetResult();
+                    }
+                    vm.PropertyChanged += OnReadFailure;
+                    try
+                    {
+                        session.FailOnKey = "Axis.ReadAxisActualPosition";
+                        await failedRead.Task.WaitAsync(TimeSpan.FromSeconds(3));
+                        await WaitUntilIdle(vm);
+                        Assert.Equal("--", vm.AxisPage.CommandPosition);
+                        Assert.Equal("--", vm.AxisPage.CurrentPosition);
+                        Assert.Equal("未知", vm.AxisPage.DriveAlarmText);
+                    }
+                    finally
+                    {
+                        vm.PropertyChanged -= OnReadFailure;
+                        session.FailOnKey = null;
+                    }
+                    session.NextSnapshotRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    await session.NextSnapshotRead.Task.WaitAsync(TimeSpan.FromSeconds(3));
+                    await WaitUntilIdle(vm);
+                    Assert.Equal("50.25", vm.AxisPage.CurrentPosition);
+                    vm.SelectedMenu = vm.Menus[0];
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    var hiddenCalls = session.Calls.Count;
+                    session.NextSnapshotRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    await Assert.ThrowsAsync<TimeoutException>(() => session.NextSnapshotRead.Task.WaitAsync(TimeSpan.FromMilliseconds(1100)));
+                    Assert.Equal(hiddenCalls, session.Calls.Count);
+                    vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "AxisControl");
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    await session.NextSnapshotRead.Task.WaitAsync(TimeSpan.FromSeconds(3));
+                    await WaitUntilIdle(vm);
+                    await vm.AxisPage.PowerOnCommand.ExecuteAsync(null);
+                    Assert.True(vm.IsConfirmationPending);
+                    var pendingCalls = session.Calls.Count;
+                    session.NextSnapshotRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    await Assert.ThrowsAsync<TimeoutException>(() => session.NextSnapshotRead.Task.WaitAsync(TimeSpan.FromMilliseconds(1100)));
+                    Assert.Equal(pendingCalls, session.Calls.Count);
+                    vm.CancelCommand.Execute(null);
+                    await session.NextSnapshotRead.Task.WaitAsync(TimeSpan.FromSeconds(3));
+                    await WaitUntilIdle(vm);
+                    await vm.SystemPage.DisconnectCommand.ExecuteAsync(null);
+                    var disconnectedCalls = session.Calls.Count;
+                    session.NextSnapshotRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    await Assert.ThrowsAsync<TimeoutException>(() => session.NextSnapshotRead.Task.WaitAsync(TimeSpan.FromMilliseconds(1100)));
+                    Assert.Equal(disconnectedCalls, session.Calls.Count);
+                    Assert.Equal("--", vm.AxisPage.CurrentPosition);
+                }
+                catch (Exception error)
+                {
+                    failure = error;
+                }
+                finally
+                {
+                    window.Close();
+                }
+            };
+            window.ShowDialog();
+            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        });
+    }
+
+    [Fact]
+    public async Task AxisAutomaticRead_DoesNotOverlapAndShutdownWaitsForActiveRead()
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var session = new YkAxisMotionToolTests.AxisSession();
+            var vm = new MainWindowViewModel(session);
+            var window = new MainWindow(vm);
+            Exception? failure = null;
+            window.ContentRendered += async (_, _) =>
+            {
+                try
+                {
+                    await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+                    vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "AxisControl");
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    await vm.AxisPage.ReadAllAxesCommand.ExecuteAsync(null);
+                    session.Calls.Clear();
+                    session.BlockSnapshot = true;
+                    await session.SnapshotEntered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+                    Assert.True(vm.IsBusy);
+                    Assert.Single(session.Calls);
+                    Assert.True(vm.AxisPage.StopCommand.CanExecute(null));
+                    await vm.AxisPage.StopCommand.ExecuteAsync(null);
+                    Assert.Equal(2u, session.StoppedAxis);
+                    // 从真实窗口关闭入口请求退出，正在读取时窗口仍需保留连接并等待。
+                    window.Close();
+                    Assert.True(vm.IsClosing);
+                    Assert.True(window.IsVisible);
+                    Assert.True(session.Connected);
+                    session.SnapshotRelease.Set();
+                }
+                catch (Exception error)
+                {
+                    failure = error;
+                    session.SnapshotRelease.Set();
+                }
+                finally
+                {
+                    window.Close();
+                }
+            };
+            window.ShowDialog();
+            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+            Assert.False(session.Connected);
+            Assert.Equal(3, session.Calls.Count);
+        });
+    }
+
     /// <summary>等待模型的实际忙碌状态结束，不用固定延时猜测自动读取完成。</summary>
     private static async Task WaitUntilIdle(MainWindowViewModel model)
     {

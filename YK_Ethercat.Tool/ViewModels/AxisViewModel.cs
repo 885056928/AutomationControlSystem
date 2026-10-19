@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Windows.Threading;
 using Common.Mvvm;
 using Hardware.Diagnostics;
 
@@ -64,11 +65,18 @@ public sealed class AxisViewModel : ObservableObject
             ExecuteStop,
             CanStop,
             _owner.ReportError);
+        _automaticReadTimer.Tick += OnAutomaticReadTick;
     }
 
     #region 属性
     private readonly MainWindowViewModel _owner;
     private readonly YkDiagnosticSession _session;
+    // 本机诊断页面采用 500ms，兼顾观察响应与 SDK 调用负载；一次读取完成后再计算下一轮。
+    private static readonly TimeSpan AutomaticReadInterval = TimeSpan.FromMilliseconds(500);
+    private readonly DispatcherTimer _automaticReadTimer = new(DispatcherPriority.Background) { Interval = AutomaticReadInterval };
+    private bool _pageActive;
+    private bool _automaticReadRunning;
+
     private string _axisIndex = string.Empty;
     private IReadOnlyList<string> _axisNumbers = Array.Empty<string>();
     private string _axisListMessage = "请连接控制器后读取所有轴。";
@@ -219,6 +227,71 @@ public sealed class AxisViewModel : ObservableObject
         AxisListMessage = axes.Length == 0 ? "控制器未配置可用轴。" : $"已读取 {axes.Length} 个轴。";
     }
 
+    /// <summary>页面加载/卸载只控制读取生命周期，切换菜单后不继续访问隐藏页面的轴。</summary>
+    internal void SetPageActive(bool active)
+    {
+        _pageActive = active;
+        UpdateAutomaticReadSchedule();
+    }
+
+    /// <summary>等待当前读取真正返回，期间不启动第二轮；异常在事件边界报告。</summary>
+    private async void OnAutomaticReadTick(object? sender, EventArgs args)
+    {
+        try
+        {
+            await ReadAutomaticallyAsync();
+        }
+        catch (Exception error)
+        {
+            ClearReadResults();
+            _owner.ReportError(error);
+        }
+    }
+
+    /// <summary>轮询复用共享任务跟踪，忙碌或待确认时跳过；失败后清空旧快照，下一轮仅重试只读查询。</summary>
+    internal async Task ReadAutomaticallyAsync()
+    {
+        if (!_pageActive || _automaticReadRunning || !CanRefreshAxis(null)) return;
+        _automaticReadRunning = true;
+        _automaticReadTimer.Stop();
+        try
+        {
+            var json = GetAxisParameters();
+            await _owner.RunAsync(
+                "自动读取轴位置及状态 " + json,
+                () => ReadAxisSnapshot(json),
+                completed: UpdateAxisSnapshot,
+                reportStatus: false,
+                failed: ClearReadResults);
+        }
+        finally
+        {
+            _automaticReadRunning = false;
+            UpdateAutomaticReadSchedule();
+        }
+    }
+
+    /// <summary>只有页面可见、已连接且目标有效时计时；命令忙碌和确认期间暂停。</summary>
+    private void UpdateAutomaticReadSchedule()
+    {
+        if (_pageActive && !_automaticReadRunning && CanRefreshAxis(null))
+        {
+            _automaticReadTimer.Start();
+        }
+        else
+        {
+            _automaticReadTimer.Stop();
+        }
+    }
+
+    /// <summary>成功关闭后解除计时事件，进行中的读取已由主窗口等待完成。</summary>
+    internal void StopAutomaticReading()
+    {
+        _pageActive = false;
+        _automaticReadTimer.Stop();
+        _automaticReadTimer.Tick -= OnAutomaticReadTick;
+    }
+
     private bool CanSelectAxis(object? parameter)
     {
         return IsEditable && IsConnected && parameter is string axis && AxisNumbers.Contains(axis);
@@ -246,7 +319,7 @@ public sealed class AxisViewModel : ObservableObject
         return _owner.RunAsync("读取轴位置及状态 " + json, () => ReadAxisSnapshot(json), completed: UpdateAxisSnapshot);
     }
 
-    /// <summary>同一轴的规划位置、实际位置、基本状态顺序读取，不启动轮询或改变设备状态。</summary>
+    /// <summary>同一轴的规划位置、实际位置、基本状态顺序读取，不并行读取或改变设备状态。</summary>
     private string ReadAxisSnapshot(string json)
     {
         var commandPosition = JsonSerializer.Deserialize<double>(_session.Execute("Axis.ReadAxisCommandPosition", json));
@@ -545,6 +618,7 @@ public sealed class AxisViewModel : ObservableObject
         PowerOffCommand.RaiseCanExecuteChanged();
         ClearAlarmCommand.RaiseCanExecuteChanged();
         StopCommand.RaiseCanExecuteChanged();
+        UpdateAutomaticReadSchedule();
     }
     #endregion
 }
