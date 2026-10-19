@@ -19,6 +19,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- 脚本与说明随引用项目传递，部署后可直接在程序目录补齐依赖。 -->
+    <None Remove="Copy-YouKongDependencies.ps1;YouKongDependencies-Usage.txt" />
+    <Content Include="Copy-YouKongDependencies.ps1;YouKongDependencies-Usage.txt">
+      <TargetPath>%(Filename)%(Extension)</TargetPath>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
     <!-- YKCat2 接口由项目内的官方源文件编译，避免与托管 DLL 重复定义。 -->
     <Reference Include="NoSys.Net">
       <HintPath>$(_YouKongManagedLibrary)</HintPath>

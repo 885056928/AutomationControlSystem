@@ -19,6 +19,12 @@
 .\YK_Ethercat\Copy-YouKongDependencies.ps1 -SdkDirectory 'D:\YouKong\ProCon' -Architecture x64 -DestinationDirectory 'H:\Application'
 ```
 
+构建和发布也会把 `Copy-YouKongDependencies.ps1` 与 `YouKongDependencies-Usage.txt` 复制到引用程序（Main、YK_Ethercat.Tool）的输出根目录。进入生成或发布目录后，在 PowerShell 执行以下命令，将依赖直接补齐到当前程序目录：
+
+```powershell
+.\Copy-YouKongDependencies.ps1 -DestinationDirectory .
+```
+
 默认目标为本项目下 `Dependencies/x64` 或 `Dependencies/x86`，收集 `lib/include/NoSys.Net.dll` 及对应位数目录内全部原生 DLL。当前 SDK 共八个依赖：NoSys.Net.dll、YKCat2.dll、NoSys.dll、YKCatN.dll、YKGroup.dll、YKMath2.dll、NoExt.dll、Runtime.dll。脚本只复制依赖，不复制 SDK 安装环境或修改官方源文件，不连接设备。
 
 复制前检查核心库是否存在、所有原生 DLL 的 PE 文件头和位数、目标目录是否混入其他位数；不允许目标位于 SDK 安装目录内。源包检查失败不创建目标目录。SHA256 相同的文件跳过复制，减少对已加载 DLL 的覆盖；文件占用、权限及 IO 错误明确报错，不静默忽略或自动重试。源包验证通过后发生的复制错误可能留下部分已复制文件，解决问题后可再次执行完成收集。
