@@ -66,7 +66,7 @@ public sealed class MainWindowViewModel : ObservableObject
     private (YkDiagnosticCommand Command, string Json)? _pending;
     private string _search = "", _parameters = "{}", _result = "", _resultTitle = "尚未执行指令";
     private string _status = "请在系统页面连接控制器。";
-    public IReadOnlyList<DiagnosticGroup> Groups { get; } = [new("Axis", "轴指令"), new("Io", "IO 指令"), new("System", "系统指令"), new("Pdo", "PDO 指令"), new("Sdo", "SDO 指令")];
+    public IReadOnlyList<DiagnosticGroup> Groups { get; } = [new("Axis", "轴指令"), new("Io", "IO 指令"), new("Pdo", "PDO 指令"), new("Sdo", "SDO 指令")];
     public IReadOnlyList<DiagnosticGroup> Menus { get; }
     public DiagnosticGroup SelectedMenu
     {
@@ -81,7 +81,8 @@ public sealed class MainWindowViewModel : ObservableObject
     }
     public DiagnosticGroup CurrentPage => SelectedMenu;
     public SystemViewModel SystemPage { get; }
-    public IReadOnlyList<YkDiagnosticCommand> Commands => _session.Commands;
+    // 系统指令仅由首页固定操作调用，不再出现在分类页面或全局搜索中。
+    public IReadOnlyList<YkDiagnosticCommand> Commands => _session.Commands.Where(command => command.Group != "System").ToArray();
     public ObservableCollection<YkDiagnosticCommand> VisibleCommands { get; } = [];
     public ReadOnlyObservableCollection<string> Logs { get; }
     public bool IsConnected => _session.IsConnected;
@@ -270,7 +271,7 @@ public sealed class MainWindowViewModel : ObservableObject
     internal Task RequestDiagnosticCommand(string key, string json)
     {
         if (!IsEditable || !IsConnected) return Task.CompletedTask;
-        var command = Commands.SingleOrDefault(item => item.Key == key)
+        var command = _session.Commands.SingleOrDefault(item => item.Key == key)
             ?? throw new ArgumentException("当前控制器不支持指令：" + key);
         command.ValidateParameters(json);
         if (command.RequiresConfirmation)

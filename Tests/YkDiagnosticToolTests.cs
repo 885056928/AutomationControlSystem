@@ -96,18 +96,23 @@ public sealed class YkDiagnosticToolTests
     }
 
     [Fact]
-    public async Task LibraryVersion_CommandPagePreservesReturnedStringAndSerializedResult()
+    public async Task SystemCommands_AreAbsentFromMenuAndSearchWhileHomeResetStillWorks()
     {
-        const string version = "V1.5.3.3";
-        var raw = System.Text.Json.JsonSerializer.Serialize(version);
-        var vm = new MainWindowViewModel(new FakeSession { LibraryVersion = version });
+        var session = new FakeSession();
+        var vm = new MainWindowViewModel(session);
         try
         {
+            Assert.Equal(new[] { "Connection", "Axis", "Io", "Pdo", "Sdo" }, vm.Menus.Select(menu => menu.Id));
+            Assert.DoesNotContain(vm.Commands, command => command.Group == "System");
+            vm.SearchText = "System";
+            Assert.Empty(vm.VisibleCommands);
+            vm.SearchText = "GetRuntimeVersion";
+            Assert.Empty(vm.VisibleCommands);
+            vm.ClearSearchCommand.Execute(null);
             await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
-            vm.SelectedCommand = vm.Commands.Single(command => command.Key == "System.GetSysVersion");
-            await vm.ExecuteCommand.ExecuteAsync(null);
-            Assert.Equal(raw, vm.ResultJson);
-            Assert.Contains("返回 " + raw, vm.LogText);
+            await vm.SystemPage.WarmResetCommand.ExecuteAsync(null);
+            await vm.SystemPage.ConfirmCommand.ExecuteAsync(null);
+            Assert.Equal("System.SysWarmReset", session.LastKey);
         }
         finally
         {
@@ -172,7 +177,7 @@ public sealed class YkDiagnosticToolTests
     {
         var session = new FakeSession { BlockExecution = true }; var vm = new MainWindowViewModel(session);
         await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
-        vm.SelectedCommand = vm.Commands.Single(command => command.Key == "System.GetRuntimeVersion");
+        vm.SelectedCommand = vm.Commands.Single(command => command.Key == "Axis.ReadAxisActualPosition");
         var execute = vm.ExecuteCommand.ExecuteAsync(null);
         await session.Entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
         var menu = vm.SelectedMenu;
@@ -195,7 +200,7 @@ public sealed class YkDiagnosticToolTests
             await vm.ExecuteCommand.ExecuteAsync(null); vm.CancelCommand.Execute(null);
             Assert.Equal(0, session.Executions); Assert.False(vm.IsConfirmationPending);
             vm.ClearLogsCommand.Execute(null); Assert.Empty(vm.Logs);
-            vm.SelectedCommand = vm.Commands.Single(command => command.Key == "System.GetRuntimeVersion");
+            vm.SelectedCommand = vm.Commands.Single(command => command.Key == "Axis.ReadAxisActualPosition");
             await vm.ExecuteCommand.ExecuteAsync(null);
             var expected = vm.LogText;
             await vm.ExportLogsCommand.ExecuteAsync(path);

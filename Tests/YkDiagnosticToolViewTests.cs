@@ -30,7 +30,8 @@ public sealed class YkDiagnosticToolViewTests
                 {
                     Assert.False(vm.IsConnected);
                     var menu = Assert.IsType<ListBox>(window.FindName("NavigationMenu"));
-                    Assert.Equal(6, menu.Items.Count);
+                    Assert.Equal(5, menu.Items.Count);
+                    Assert.DoesNotContain(vm.Menus, item => item.Id == "System");
                     var container = Assert.IsType<ContentControl>(window.FindName("PageContainer"));
                     Assert.Same(vm.SelectedMenu, container.Content);
                     var logPanel = Assert.IsAssignableFrom<FrameworkElement>(window.FindName("LogPanel"));
