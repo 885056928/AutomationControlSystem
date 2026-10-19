@@ -222,8 +222,8 @@ public sealed class YkAxisMotionToolTests
             await page.SelectAxisCommand.ExecuteAsync("7");
             Assert.Equal(new[] { "Axis.ReadAxisCommandPosition", "Axis.ReadAxisActualPosition", "Axis.ReadAxisStatusBase" }, session.Calls.Select(call => call.Key));
             Assert.All(session.Calls, call => Assert.Equal("{\"axisIndex\":7}", call.Json));
-            Assert.Equal("125.5", page.CommandPosition);
-            Assert.Equal("120.25", page.CurrentPosition);
+            Assert.Equal("125.500", page.CommandPosition);
+            Assert.Equal("120.250", page.CurrentPosition);
             Assert.True(page.Enabled);
             Assert.False(page.HomeSignal); // 回零完成为 true 不能代替原点信号。
             Assert.True(page.PositiveLimit);
@@ -329,7 +329,7 @@ public sealed class YkAxisMotionToolTests
             session.SnapshotRelease.Set();
             await reading;
             Assert.All(session.Calls, call => Assert.Equal("{\"axisIndex\":7}", call.Json));
-            Assert.Equal("120.25", page.CurrentPosition);
+            Assert.Equal("120.250", page.CurrentPosition);
         }
         finally
         {

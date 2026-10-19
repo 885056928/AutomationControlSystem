@@ -161,7 +161,7 @@ public sealed class YkDiagnosticToolViewTests
                     vm.AxisPage.AxisIndex = "7";
                     await vm.AxisPage.ReadPositionCommand.ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                    Assert.Equal("12", vm.AxisPage.CurrentPosition);
+                    Assert.Equal("12.000", vm.AxisPage.CurrentPosition);
                     Capture(window, $"yk-tool-axis-{width}.png");
                     vm.SelectedMenu = vm.Menus[0];
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
@@ -274,8 +274,8 @@ public sealed class YkDiagnosticToolViewTests
                     await WaitUntilIdle(vm);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     Assert.Equal("7", vm.AxisPage.AxisIndex);
-                    Assert.Equal("125.5", ((TextBox)page.FindName("CommandPositionDisplay")).Text);
-                    Assert.Equal("120.25", position.Text);
+                    Assert.Equal("125.500", ((TextBox)page.FindName("CommandPositionDisplay")).Text);
+                    Assert.Equal("120.250", position.Text);
                     Assert.Equal("已使能", ((TextBlock)page.FindName("EnabledStatusText")).Text);
                     Assert.Equal("无效", ((TextBlock)page.FindName("HomeSignalStatusText")).Text);
                     Assert.Equal("触发", ((TextBlock)page.FindName("PositiveLimitStatusText")).Text);
@@ -349,8 +349,8 @@ public sealed class YkDiagnosticToolViewTests
                     // 等待真正由 500ms 计时器发起的读取，不手动执行刷新命令。
                     await session.NextSnapshotRead.Task.WaitAsync(TimeSpan.FromSeconds(3));
                     await WaitUntilIdle(vm);
-                    Assert.Equal("51.5", vm.AxisPage.CommandPosition);
-                    Assert.Equal("50.25", vm.AxisPage.CurrentPosition);
+                    Assert.Equal("51.500", vm.AxisPage.CommandPosition);
+                    Assert.Equal("50.250", vm.AxisPage.CurrentPosition);
                     Assert.Equal(previousFeedback, vm.StatusMessage);
                     var failedRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                     void OnReadFailure(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
@@ -375,7 +375,7 @@ public sealed class YkDiagnosticToolViewTests
                     session.NextSnapshotRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                     await session.NextSnapshotRead.Task.WaitAsync(TimeSpan.FromSeconds(3));
                     await WaitUntilIdle(vm);
-                    Assert.Equal("50.25", vm.AxisPage.CurrentPosition);
+                    Assert.Equal("50.250", vm.AxisPage.CurrentPosition);
                     vm.SelectedMenu = vm.Menus[0];
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     var hiddenCalls = session.Calls.Count;

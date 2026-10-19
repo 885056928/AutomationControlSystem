@@ -24,7 +24,7 @@ public sealed class YkAxisToolTests
             await page.ReadPositionCommand.ExecuteAsync(null);
             Assert.Equal("Axis.ReadAxisActualPosition", session.LastKey);
             Assert.Equal("{\"axisIndex\":7}", session.LastJson);
-            Assert.Equal("12", page.CurrentPosition);
+            Assert.Equal("12.000", page.CurrentPosition);
             await page.ReadStatusCommand.ExecuteAsync(null);
             Assert.Equal("Axis.ReadAxisStatusBase", session.LastKey);
             Assert.Contains("power_on", page.StatusJson);
@@ -94,7 +94,7 @@ public sealed class YkAxisToolTests
             Assert.Equal(3u, session.LastStoppedAxis);
             session.Release.Set();
             await reading;
-            Assert.Equal("12", vm.AxisPage.CurrentPosition);
+            Assert.Equal("12.000", vm.AxisPage.CurrentPosition);
         }
         finally
         {

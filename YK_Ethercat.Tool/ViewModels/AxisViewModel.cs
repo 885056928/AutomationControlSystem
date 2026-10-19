@@ -336,8 +336,8 @@ public sealed class AxisViewModel : ObservableObject
     {
         using var document = JsonDocument.Parse(result);
         var snapshot = document.RootElement;
-        CommandPosition = snapshot.GetProperty("commandPosition").GetDouble().ToString("G", CultureInfo.InvariantCulture);
-        CurrentPosition = snapshot.GetProperty("actualPosition").GetDouble().ToString("G", CultureInfo.InvariantCulture);
+        CommandPosition = snapshot.GetProperty("commandPosition").GetDouble().ToString("F3", CultureInfo.InvariantCulture);
+        CurrentPosition = snapshot.GetProperty("actualPosition").GetDouble().ToString("F3", CultureInfo.InvariantCulture);
         UpdateStatus(snapshot.GetProperty("status").GetRawText());
     }
 
@@ -514,7 +514,7 @@ public sealed class AxisViewModel : ObservableObject
     /// <summary>底层实际位置返回数字；不将读取失败转换成零位置。</summary>
     private void UpdatePosition(string result)
     {
-        CurrentPosition = JsonSerializer.Deserialize<double>(result).ToString("G", CultureInfo.InvariantCulture);
+        CurrentPosition = JsonSerializer.Deserialize<double>(result).ToString("F3", CultureInfo.InvariantCulture);
     }
 
     /// <summary>原点和限位读取基本状态中的信号，报警按厂商 warnning 位 0/位 1 分开显示。</summary>
