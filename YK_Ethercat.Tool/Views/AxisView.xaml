@@ -9,7 +9,124 @@
              d:DataContext="{d:DesignInstance Type=viewModels:AxisViewModel, IsDesignTimeCreatable=False}"
              mc:Ignorable="d"
              d:DesignHeight="450" d:DesignWidth="800">
-    <Grid>
-
-    </Grid>
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="../Resources/DiagnosticStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style TargetType="Label">
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <UserControl.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding CancelCommand}" />
+    </UserControl.InputBindings>
+    <DockPanel LastChildFill="True">
+            <Border DockPanel.Dock="Top" Padding="14" Style="{DynamicResource PanelBorderStyle}">
+                <StackPanel>
+                    <WrapPanel VerticalAlignment="Center">
+                        <Button x:Name="ReadAllAxesButton" Margin="0,0,16,8"
+                                Content="读取所有轴" Command="{Binding ReadAllAxesCommand}" />
+                        <StackPanel Width="140" Margin="0,0,16,8">
+                            <Label Content="轴号" Target="{Binding ElementName=AxisNumberSelector}" Padding="0,0,0,4" />
+                            <ComboBox x:Name="AxisNumberSelector" ItemsSource="{Binding AxisNumbers}"
+                                      SelectedItem="{Binding AxisIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      IsEnabled="{Binding IsEditable}" Style="{StaticResource IndustrialComboBoxStyle}"
+                                      AutomationProperties.Name="轴号选择" />
+                        </StackPanel>
+                        <StackPanel MinWidth="150" Margin="0,0,16,8">
+                            <TextBlock Text="当前位置（读取快照）" Margin="0,0,0,4" Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <TextBlock Text="{Binding CurrentPosition}" FontFamily="{DynamicResource MonoFont}" FontSize="24" />
+                        </StackPanel>
+                        <Button x:Name="StopButton" Content="停止轴" Command="{Binding StopCommand}" Margin="0,0,0,8"
+                                Foreground="{DynamicResource DangerBrush}" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding AxisListMessage}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding AxisValidationMessage}" Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
+                    <WrapPanel Margin="0,10,0,0">
+                        <Button x:Name="ReadPositionButton" Content="读取位置" Command="{Binding ReadPositionCommand}" Margin="0,0,8,6" />
+                        <Button x:Name="ReadStatusButton" Content="读取状态" Command="{Binding ReadStatusCommand}" Margin="0,0,8,6" />
+                        <Button x:Name="PowerOnButton" Content="使能" Command="{Binding PowerOnCommand}" Margin="0,0,8,6" />
+                        <Button x:Name="PowerOffButton" Content="去使能" Command="{Binding PowerOffCommand}" Margin="0,0,8,6" />
+                        <Button x:Name="ClearAlarmButton" Content="清除报警" Command="{Binding ClearAlarmCommand}" Margin="0,0,0,6" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
+            <TextBlock Margin="0,12,0,8" Text="运动使用控制器当前单位与运动参数；指令返回后请读取状态确认。"
+                       TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Margin="0,0,6,12" Padding="14" Style="{DynamicResource PanelBorderStyle}">
+                    <StackPanel>
+                        <TextBlock Text="回零运动" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,12" />
+                        <TextBlock Text="读取所选轴已有的回零配置，核对后启动回零。" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,14" />
+                        <Button x:Name="HomeButton" Content="回零运动" Command="{Binding HomeCommand}" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Margin="6,0,0,12" Padding="14" Style="{DynamicResource PanelBorderStyle}">
+                    <StackPanel>
+                        <TextBlock Text="相对运动" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <Label Content="相对距离（可正负）" Target="{Binding ElementName=RelativeDistanceInput}" Padding="0,0,0,4" />
+                        <TextBox x:Name="RelativeDistanceInput" Text="{Binding RelativeDistance, UpdateSourceTrigger=PropertyChanged}"
+                                 IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" />
+                        <TextBlock Text="{Binding DistanceValidationMessage}" MinHeight="18" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}" />
+                        <Button x:Name="MoveRelativeButton" Content="相对运动" Command="{Binding MoveRelativeCommand}" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Row="1" Margin="0,0,6,0" Padding="14" Style="{DynamicResource PanelBorderStyle}">
+                    <StackPanel>
+                        <TextBlock Text="绝对运动" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <Label Content="目标位置" Target="{Binding ElementName=AbsolutePositionInput}" Padding="0,0,0,4" />
+                        <TextBox x:Name="AbsolutePositionInput" Text="{Binding AbsolutePosition, UpdateSourceTrigger=PropertyChanged}"
+                                 IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" />
+                        <TextBlock Text="{Binding PositionValidationMessage}" MinHeight="18" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}" />
+                        <Button x:Name="MoveAbsoluteButton" Content="绝对运动" Command="{Binding MoveAbsoluteCommand}" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Row="1" Grid.Column="1" Margin="6,0,0,0" Padding="14" Style="{DynamicResource PanelBorderStyle}">
+                    <StackPanel>
+                        <TextBlock Text="速度运动" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <Label Content="运行速度（大于零）" Target="{Binding ElementName=VelocityInput}" Padding="0,0,0,4" />
+                        <TextBox x:Name="VelocityInput" Text="{Binding Velocity, UpdateSourceTrigger=PropertyChanged}"
+                                 IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}" />
+                        <TextBlock Text="{Binding VelocityValidationMessage}" MinHeight="18" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}" />
+                        <Label Content="运动方向" Target="{Binding ElementName=VelocityDirectionSelector}" Padding="0,0,0,4" />
+                        <ComboBox x:Name="VelocityDirectionSelector" ItemsSource="{Binding VelocityDirections}"
+                                  SelectedItem="{Binding VelocityDirection}" IsEnabled="{Binding IsEditable}"
+                                  Style="{StaticResource IndustrialComboBoxStyle}" Margin="0,0,0,10" />
+                        <Button x:Name="MoveVelocityButton" Content="速度运动" Command="{Binding MoveVelocityCommand}" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <Border x:Name="AxisConfirmationPanel" Margin="0,12,0,0" Padding="14"
+                    BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="4"
+                    Visibility="{Binding IsConfirmationPending, Converter={StaticResource VisibleWhenTrue}}"
+                    IsVisibleChanged="OnConfirmationVisibilityChanged">
+                <StackPanel>
+                    <TextBlock Text="确认下发轴指令？" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <TextBlock Text="{Binding PendingSummary}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,12" />
+                    <WrapPanel>
+                        <Button x:Name="AxisCancelButton" Content="取消" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
+                        <Button x:Name="AxisConfirmButton" Content="确认执行" Command="{Binding ConfirmCommand}" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+            <Expander Header="轴状态（读取快照）" Margin="0,12,0,0" Foreground="{DynamicResource TextPrimaryBrush}">
+                <TextBox Text="{Binding StatusJson, Mode=OneWay}" IsReadOnly="True" Height="140"
+                         Style="{StaticResource JsonEditor}" />
+            </Expander>
+        </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
 </UserControl>

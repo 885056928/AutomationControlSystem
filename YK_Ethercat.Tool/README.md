@@ -39,3 +39,9 @@ AxisView.xaml（后台 AxisView.xaml.cs）在根节点通过 MainWindow.DataCont
 ## 控制器路由
 
 Tool → YkDiagnosticSession → HardwareManager（ControllerId）→ IHardwareController → YkEthercatHardware → YK_Ethercat → 厂商 SDK。Tool 不创建 SDK 对象，底层 YK_Ethercat 不反向引用 Hardware。未知 ControllerId 明确拒绝，不回退到其他控制器；会话只释放指定控制器，释放失败保留注册供重试。底层指令元数据仍用于专用页面固定操作的参数校验与确认，通用指令测试界面已移除。
+
+## 优易控工具轴运动
+
+`YK_Ethercat.Tool` 的轴控制页可读取 Runtime 实际使用的全部轴号并通过下拉框选择，提供位置/状态回读、使能、去使能、清报警、停止、回零、相对运动、绝对运动和正/负向速度运动。回零先读取所选轴现有回零配置，相对/绝对运动沿用控制器已有运动曲线；速度输入必须为大于零的有限数值。运动请求固定轴号和参数后进入页内确认，可取消，未确认不下发运动。停止入口固定显示；断开连接后清空已读取列表及选择，需重新读取。所有指令经过 Hardware 会话路由，页面不直接调用厂商 SDK，不自动连接或启动运动。
+
+验证：模拟会话覆盖稀疏/空/异常轴列表、参数校验、确认/取消、回零读取失败和停止路由，WPF 测试覆盖 980×720、1280×820 的绑定与确认焦点；未连接真实设备验证。

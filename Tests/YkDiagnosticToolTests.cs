@@ -153,6 +153,7 @@ public sealed class YkDiagnosticToolTests
         var session = new FakeSession { BlockExecution = true };
         var vm = new MainWindowViewModel(session);
         await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+        vm.AxisPage.AxisIndex = "0";
         var execute = vm.AxisPage.ReadPositionCommand.ExecuteAsync(null);
         try
         {

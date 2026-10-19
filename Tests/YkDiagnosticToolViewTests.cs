@@ -157,7 +157,7 @@ public sealed class YkDiagnosticToolViewTests
                     var page = Assert.Single(VisualChildren(window).OfType<AxisView>());
                     Assert.Same(vm.AxisPage, page.DataContext);
                     Assert.Equal(0, session.Executions);
-                    // 当前页面已由用户重建为空布局，验证绑定与模型状态，不依赖旧控件名称。
+                    // 页面切换保留原模型；位置和状态不会因创建视图而自动读取。
                     vm.AxisPage.AxisIndex = "7";
                     await vm.AxisPage.ReadPositionCommand.ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
@@ -221,6 +221,67 @@ public sealed class YkDiagnosticToolViewTests
             };
             window.ShowDialog();
             Assert.Equal(1, session.Disposals);
+            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        });
+    }
+
+    [Theory]
+    [InlineData(980, 720)]
+    [InlineData(1280, 820)]
+    public async Task AxisMotionPage_BindsDiscoverySelectionAndMotionConfirmation(int width, int height)
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var session = new YkAxisMotionToolTests.AxisSession();
+            var vm = new MainWindowViewModel(session);
+            var window = new MainWindow(vm) { Width = width, Height = height };
+            Exception? failure = null;
+            window.ContentRendered += async (_, _) =>
+            {
+                try
+                {
+                    await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+                    vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "AxisControl");
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    var page = Assert.Single(VisualChildren(window).OfType<AxisView>());
+                    Assert.Empty(session.Calls);
+                    Assert.Same(vm.AxisPage.ReadAllAxesCommand, ((Button)page.FindName("ReadAllAxesButton")).Command);
+                    Assert.Same(vm.AxisPage.HomeCommand, ((Button)page.FindName("HomeButton")).Command);
+                    Assert.Same(vm.AxisPage.MoveRelativeCommand, ((Button)page.FindName("MoveRelativeButton")).Command);
+                    Assert.Same(vm.AxisPage.MoveAbsoluteCommand, ((Button)page.FindName("MoveAbsoluteButton")).Command);
+                    Assert.Same(vm.AxisPage.MoveVelocityCommand, ((Button)page.FindName("MoveVelocityButton")).Command);
+                    await vm.AxisPage.ReadAllAxesCommand.ExecuteAsync(null);
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    var selector = Assert.IsType<ComboBox>(page.FindName("AxisNumberSelector"));
+                    Assert.Equal(new[] { "2", "7", "21" }, selector.Items.Cast<string>());
+                    Assert.Equal("2", selector.SelectedItem);
+                    selector.SelectedItem = "7";
+                    Assert.Equal("7", vm.AxisPage.AxisIndex);
+                    var distance = Assert.IsType<TextBox>(page.FindName("RelativeDistanceInput"));
+                    distance.Text = "-5.25";
+                    Assert.Equal("-5.25", vm.AxisPage.RelativeDistance);
+                    Capture(window, $"yk-tool-axis-motion-{width}.png");
+                    await vm.AxisPage.MoveRelativeCommand.ExecuteAsync(null);
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    Assert.True(((Button)page.FindName("AxisCancelButton")).IsKeyboardFocused);
+                    Assert.False(selector.IsEnabled);
+                    Assert.True(((Button)page.FindName("StopButton")).IsVisible);
+                    Assert.True(((Button)page.FindName("StopButton")).IsEnabled);
+                    Assert.Single(session.Calls);
+                    Capture(window, $"yk-tool-axis-motion-confirm-{width}.png");
+                    vm.AxisPage.CancelCommand.Execute(null);
+                    Assert.Single(session.Calls);
+                }
+                catch (Exception error)
+                {
+                    failure = error;
+                }
+                finally
+                {
+                    window.Close();
+                }
+            };
+            window.ShowDialog();
             if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
         });
     }

@@ -9,6 +9,21 @@ public sealed class YkAxis
     private readonly YkClient _client;
     internal YkAxis(YkClient client) => _client = client;
 
+    /// <summary>读取 Runtime 实际使用的轴号列表，不用最大轴容量伪造已配置轴。</summary>
+    public uint[] GetAxisList()
+    {
+        return _client.Execute(handle =>
+        {
+            var axes = new uint[(int)YKE_SYSTEM_DEFINE.YKE_AXIS_NUM];
+            YkException.Check("YKM_GetAxisList", ProCon.YKM_GetAxisList(handle, out var count, axes, (uint)axes.Length));
+            if (count > axes.Length)
+            {
+                throw new InvalidOperationException("控制器返回的轴数量超出缓冲区容量。");
+            }
+            return axes.Take((int)count).ToArray();
+        });
+    }
+
     /// <summary>轴使能。失败抛出 YkException。</summary>
     public void PowerOn(uint axisIndex)
     {
