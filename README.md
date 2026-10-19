@@ -81,7 +81,7 @@ Tool 的 IO配置与轴配置通过“选择文件”打开已有 JSON，选中�
 
 ## 优易控分类封装
 
-`YK_Ethercat` 增加 `YkClient` 及 `Axis`、`Io`、`System`、`Pdo`、`Sdo` 五类底层入口，统一管理本地/远程连接和 SDK 返回码。支持轴参数与单轴运动、数字/模拟 IO、Runtime 系统及总线参数、PDO 16 位字数组读写和 SDO 命令队列；具体范围和调用示例见 [YK_Ethercat/README.md](YK_Ethercat/README.md)。失败抛出包含原始返回码的 `YkException`；不自动轮询、重试、复位或连接设备。Main 登录后按配置连接优易控本机 Runtime；真实设备验证尚未执行。
+`YK_Ethercat` 增加 `YkClient` 及 `Axis`、`Io`、`System`、`Pdo`、`Sdo` 五类底层入口，统一管理本机连接和 SDK 返回码。支持轴参数与单轴运动、数字/模拟 IO、Runtime 系统及总线参数、PDO 16 位字数组读写和 SDO 命令队列；具体范围和调用示例见 [YK_Ethercat/README.md](YK_Ethercat/README.md)。失败抛出包含原始返回码的 `YkException`；不自动轮询、重试、复位或连接设备。Main 登录后按配置连接优易控本机 Runtime；真实设备验证尚未执行。
 
 ## 优易控项目文件分类
 
@@ -207,7 +207,7 @@ SDK 接受全局字节地址，Hardware 扫描 SDK 支持的完整字节范围�
 
 ## 优易控 WPF 指令测试工具
 
-解决方案“6. Tool”新增独立 `YK_Ethercat.Tool` WPF 项目，直接引用 Hardware，复用现有五类封装测试轴、IO、系统、PDO、SDO 共 77 个方法。提供本机/远程连接、分类与全局搜索、JSON 参数模板/枚举说明、实际返回及错误、写入页内确认、停止轴及当前窗口日志导出；默认离线，不修改 Main 配置。关闭等待任务并停止本工具启动的运动，停止不能确认时保留连接供重试。使用与验证边界见 [YK_Ethercat.Tool/README.md](YK_Ethercat.Tool/README.md)。
+解决方案“6. Tool”新增独立 `YK_Ethercat.Tool` WPF 项目，直接引用 Hardware，复用现有五类封装测试轴、IO、系统、PDO、SDO 共 77 个方法。提供本机连接、分类与全局搜索、JSON 参数模板/枚举说明、实际返回及错误、写入页内确认、停止轴及当前窗口日志导出；默认离线，不修改 Main 配置。关闭等待任务并停止本工具启动的运动，停止不能确认时保留连接供重试。使用与验证边界见 [YK_Ethercat.Tool/README.md](YK_Ethercat.Tool/README.md)。
 
 主页面为 `Views/MainWindow.xaml`，后台文件为 `Views/MainWindow.cs`，由 `MainWindowViewModel` 管理菜单、共享会话、日志和退出生命周期。系统页为 `Views/SystemView.xaml`、`Views/SystemView.cs`，使用专属 `SystemViewModel` 管理连接操作、查询及输入参数，切页保留其状态，执行任务仍由主窗口统一跟踪。
 
@@ -215,4 +215,4 @@ SDK 接受全局字节地址，Hardware 扫描 SDK 支持的完整字节范围�
 
 YK_Ethercat.Tool 主窗口使用左侧功能菜单、右侧页面容器：系统、轴指令、IO 指令、系统指令、PDO 指令、SDO 指令六个菜单按标识切换，指令选择与全局搜索移入右侧测试页。中间容器绑定 MainWindowViewModel.CurrentPage，按菜单的 PageTemplateKey 选择模板，支持接入其他页面；默认进入系统页，无页面数据时不显示固定指令页。页面共享连接、结果和日志，忙碌或待确认时冻结菜单；切换页面不触发硬件指令。页面上方的标题、连接状态和停止轴操作整行已移除，连接状态改在底栏版本号后显示，页面容器与日志区向上扩展。右侧常驻统一日志栏，各页面操作集中显示，提供清除与导出当前日志，分隔条可调整日志栏宽度；窄窗口中的请求参数与返回值改为上下排列并独立滚动。
 
-YK_Ethercat.Tool 首个“系统”页提供本机/远程连接控制器、独立打开 Runtime(ProR) 通讯通道、获取库版本/Runtime 版本/SDK 线程 ID、释放系统资源与断开控制器；分别展示控制器及通道状态和实际结果。 底层 YkSystem.GetSysVersion() 与 GetRuntimeVersion() 直接返回四段版本字符串（返回类型由 uint 改为 string），例如 1533 返回 V1.5.3.3，1530 返回 V1.5.3.0；ViewModel 仅读取字符串，不再解析版本编码，指令结果和日志也使用版本字符串。释放 Runtime 资源前停止并确认本工具启动的轴，保留控制器连接供重新打开。Main 原有的登录后自动连接流程不变。
+YK_Ethercat.Tool 首个“系统”页提供本机控制器连接、独立打开 Runtime(ProR) 通讯通道、获取库版本/Runtime 版本/SDK 线程 ID、释放系统资源与断开控制器；分别展示控制器及通道状态和实际结果。 底层 YkSystem.GetSysVersion() 与 GetRuntimeVersion() 直接返回四段版本字符串（返回类型由 uint 改为 string），例如 1533 返回 V1.5.3.3，1530 返回 V1.5.3.0；ViewModel 仅读取字符串，不再解析版本编码，指令结果和日志也使用版本字符串。释放 Runtime 资源前停止并确认本工具启动的轴，保留控制器连接供重新打开。本工具与底层仅支持本机共享内存句柄 0，已移除远程地址、端口及连接入口。分阶段连接使用 AttachLocalController → OpenRuntimeChannel，ConnectLocal 保留一体连接；本机资源释放失败保留待释放资源以便重试。Main 原有的登录后自动连接流程不变。

@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
@@ -139,6 +140,17 @@ public sealed class YkDiagnosticToolViewTests
                 {
                     var page = Assert.Single(VisualChildren(window).OfType<SystemView>());
                     Assert.Same(vm.SystemPage, Assert.IsType<SystemViewModel>(page.DataContext));
+                    // 连接入口仅保留本机，防止远程输入或按钮在界面重构时重新出现。
+                    var connectLocal = Assert.IsType<Button>(page.FindName("ConnectLocalButton"));
+                    Assert.Same(vm.SystemPage.ConnectLocalCommand, connectLocal.Command);
+                    Assert.True(connectLocal.IsEnabled);
+                    Assert.DoesNotContain(VisualChildren(page).OfType<TextBox>(), text =>
+                        text.GetBindingExpression(TextBox.TextProperty)?.ParentBinding.Path?.Path is "Address" or "Port"
+                        || AutomationProperties.GetName(text).Contains("远程"));
+                    Assert.DoesNotContain(VisualChildren(page).OfType<TextBlock>(), text =>
+                        text.Text is "远程 IPv4 地址" or "端口");
+                    Assert.DoesNotContain(VisualChildren(page).OfType<Button>(), button =>
+                        Equals(button.Content, "连接远程控制器"));
                     await ((Common.Mvvm.AsyncRelayCommand)((Button)page.FindName("LibraryVersionButton")).Command).ExecuteAsync(null);
                     await ((Common.Mvvm.AsyncRelayCommand)((Button)page.FindName("ConnectLocalButton")).Command).ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);

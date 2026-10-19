@@ -19,7 +19,6 @@ public sealed class YkDiagnosticToolTests
         Assert.True(vm.IsControllerConnected); Assert.False(vm.IsConnected);
         Assert.False(vm.ExecuteCommand.CanExecute(null));
         Assert.True(vm.SystemPage.OpenRuntimeChannelCommand.CanExecute(null));
-        Assert.False(vm.SystemPage.ConnectRemoteCommand.CanExecute(null));
         await vm.SystemPage.OpenRuntimeChannelCommand.ExecuteAsync(null);
         await vm.SystemPage.GetRuntimeVersionCommand.ExecuteAsync(null);
         await vm.SystemPage.GetThreadIdCommand.ExecuteAsync(null);
@@ -163,7 +162,6 @@ public sealed class YkDiagnosticToolTests
         public override void ConnectLocal() { if (FailConnect) throw new InvalidOperationException("Runtime unavailable"); _connected = true; }
         public override bool IsControllerConnected => _controllerConnected;
         public override void AttachLocalController() { if (FailConnect) throw new InvalidOperationException("Runtime unavailable"); _controllerConnected = true; }
-        public override void ConnectController(string address, uint port) => AttachLocalController();
         public override void OpenRuntimeChannel() { if (!_controllerConnected) throw new InvalidOperationException("Controller unavailable"); _connected = true; }
         public override void CloseRuntimeChannel() => _connected = false;
         public override void Disconnect() { _connected = false; _controllerConnected = false; }

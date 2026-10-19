@@ -22,7 +22,7 @@
                             FontWeight="SemiBold"
                             Text="控制器连接" />
                     </DockPanel>
-                    <WrapPanel Margin="0,0,0,10">
+                    <WrapPanel>
                         <Button
                             x:Name="ConnectLocalButton"
                             Margin="0,0,8,0"
@@ -37,38 +37,6 @@
                             VerticalAlignment="Center"
                             Foreground="{DynamicResource TextSecondaryBrush}"
                             Text="本机使用共享内存句柄 0" />
-                    </WrapPanel>
-                    <WrapPanel>
-                        <StackPanel Margin="0,0,12,0">
-                            <TextBlock
-                                Margin="0,0,0,6"
-                                Style="{DynamicResource FieldLabelStyle}"
-                                Text="远程 IPv4 地址" />
-                            <TextBox
-                                Width="200"
-                                Height="34"
-                                AutomationProperties.Name="远程控制器 IPv4 地址"
-                                IsEnabled="{Binding IsEditable}"
-                                Style="{DynamicResource ParameterEditorStyle}"
-                                Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" />
-                        </StackPanel>
-                        <StackPanel Margin="0,0,12,0">
-                            <TextBlock
-                                Margin="0,0,0,6"
-                                Style="{DynamicResource FieldLabelStyle}"
-                                Text="端口" />
-                            <TextBox
-                                Width="85"
-                                Height="34"
-                                AutomationProperties.Name="远程控制器端口"
-                                IsEnabled="{Binding IsEditable}"
-                                Style="{DynamicResource ParameterEditorStyle}"
-                                Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" />
-                        </StackPanel>
-                        <Button
-                            VerticalAlignment="Bottom"
-                            Command="{Binding ConnectRemoteCommand}"
-                            Content="连接远程控制器" />
                     </WrapPanel>
                 </StackPanel>
             </Border>

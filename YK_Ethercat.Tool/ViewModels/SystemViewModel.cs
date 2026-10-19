@@ -1,4 +1,3 @@
-using System.Globalization;
 using Common.Mvvm;
 using Hardware.Diagnostics;
 
@@ -12,11 +11,7 @@ public sealed class SystemViewModel : ObservableObject
         _owner = owner; _session = session;
         ConnectLocalCommand = new AsyncRelayCommand(
             ExecuteConnectLocalController,
-            CanConnectController,
-            _owner.ReportError);
-        ConnectRemoteCommand = new AsyncRelayCommand(
-            ExecuteConnectRemoteController,
-            CanConnectController,
+            CanConnectLocalController,
             _owner.ReportError);
         DisconnectCommand = new AsyncRelayCommand(
             ExecuteDisconnectController,
@@ -47,15 +42,12 @@ public sealed class SystemViewModel : ObservableObject
     #region 属性
     private readonly MainWindowViewModel _owner;
     private readonly YkDiagnosticSession _session;
-    private string _address = "192.168.0.10", _port = "50001";
     private string _libraryVersion = "--", _runtimeVersion = "--", _threadId = "--";
     public bool IsEditable => _owner.IsEditable;
     public bool IsConnected => _session.IsConnected;
     public bool IsControllerConnected => _session.IsControllerConnected;
     public string ControllerState => IsControllerConnected ? "已连接" : "未连接";
     public string RuntimeChannelState => IsConnected ? "已打开" : "未打开";
-    public string Address { get => _address; set => SetProperty(ref _address, value); }
-    public string Port { get => _port; set => SetProperty(ref _port, value); }
     public string LibraryVersion { get => _libraryVersion; private set => SetProperty(ref _libraryVersion, value); }
     public string RuntimeVersion { get => _runtimeVersion; private set => SetProperty(ref _runtimeVersion, value); }
     public string ThreadId { get => _threadId; private set => SetProperty(ref _threadId, value); }
@@ -65,7 +57,6 @@ public sealed class SystemViewModel : ObservableObject
 
     #region 命令
     public AsyncRelayCommand ConnectLocalCommand { get; }
-    public AsyncRelayCommand ConnectRemoteCommand { get; }
     public AsyncRelayCommand DisconnectCommand { get; }
     public AsyncRelayCommand OpenRuntimeChannelCommand { get; }
     public AsyncRelayCommand ReleaseSystemResourcesCommand { get; }
@@ -85,7 +76,7 @@ public sealed class SystemViewModel : ObservableObject
     }
 
     /// <summary>仅在页面可编辑且尚未选择控制器时允许发起连接。</summary>
-    private bool CanConnectController(object? parameter)
+    private bool CanConnectLocalController(object? parameter)
     {
         return IsEditable && !IsControllerConnected;
     }
@@ -95,27 +86,6 @@ public sealed class SystemViewModel : ObservableObject
     {
         _session.AttachLocalController();
         return "已选择本机控制器，请打开 Runtime 通讯通道。";
-    }
-
-    /// <summary>校验远程端口并固定地址与端口，连接成功后清除旧查询结果。</summary>
-    private Task ExecuteConnectRemoteController(object? parameter)
-    {
-        var address = Address;
-        if (!uint.TryParse(Port, NumberStyles.None, CultureInfo.InvariantCulture, out var port) || port is 0 or > 65535)
-            throw new ArgumentException("端口须为 1～65535 的整数。");
-
-        // 保留本次请求的地址与端口快照，后台操作不读取可能随后变更的输入框。
-        return _owner.RunAsync(
-            $"远程连接 {address}:{port}",
-            () => ConnectRemoteController(address, port),
-            completed: ClearRuntimeResultsAfterConnectionChange);
-    }
-
-    /// <summary>使用本次请求的地址和端口连接远程控制器，保留单独打开通道的操作步骤。</summary>
-    private string ConnectRemoteController(string address, uint port)
-    {
-        _session.ConnectController(address, port);
-        return "远程控制器已连接，请打开 Runtime 通讯通道。";
     }
 
     /// <summary>通过共享任务入口断开控制器，成功后清除失效的 Runtime 查询结果。</summary>
@@ -270,7 +240,7 @@ public sealed class SystemViewModel : ObservableObject
     {
         if (!IsConnected) ClearRuntimeResults();
         foreach (var name in new[] { nameof(IsEditable), nameof(IsConnected), nameof(IsControllerConnected), nameof(ControllerState), nameof(RuntimeChannelState), nameof(ResultTitle), nameof(ResultJson) }) OnPropertyChanged(name);
-        foreach (var command in new[] { ConnectLocalCommand, ConnectRemoteCommand, DisconnectCommand, OpenRuntimeChannelCommand, ReleaseSystemResourcesCommand, GetLibraryVersionCommand, GetRuntimeVersionCommand, GetThreadIdCommand }) command.RaiseCanExecuteChanged();
+        foreach (var command in new[] { ConnectLocalCommand, DisconnectCommand, OpenRuntimeChannelCommand, ReleaseSystemResourcesCommand, GetLibraryVersionCommand, GetRuntimeVersionCommand, GetThreadIdCommand }) command.RaiseCanExecuteChanged();
     }
     /// <summary>将依赖 Runtime 通道的查询值恢复为占位符，库版本显示继续保留。</summary>
     private void ClearRuntimeResults()

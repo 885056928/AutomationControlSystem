@@ -38,16 +38,14 @@ public class YkDiagnosticSession : IDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            try { _client.AttachLocalController(); } finally { UpdateConnectionState(); }
-        }
-    }
-    /// <summary>仅连接远程控制器，保留通讯句柄供后续打开 Runtime 通道。</summary>
-    public virtual void ConnectController(string address, uint port)
-    {
-        lock (_gate)
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            try { _client.ConnectController(address, port); } finally { UpdateConnectionState(); }
+            try
+            {
+                _client.AttachLocalController();
+            }
+            finally
+            {
+                UpdateConnectionState();
+            }
         }
     }
     /// <summary>打开当前控制器的 Runtime 通讯通道。</summary>
@@ -56,7 +54,14 @@ public class YkDiagnosticSession : IDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            try { _client.OpenRuntimeChannel(); } finally { UpdateConnectionState(); }
+            try
+            {
+                _client.OpenRuntimeChannel();
+            }
+            finally
+            {
+                UpdateConnectionState();
+            }
         }
     }
     /// <summary>确认本会话启动的轴已停止，再释放 Runtime 资源；保留控制器供重新打开。</summary>
@@ -71,7 +76,10 @@ public class YkDiagnosticSession : IDisposable
                 _client.CloseRuntimeChannel();
                 _movingAxes.Clear();
             }
-            finally { UpdateConnectionState(); }
+            finally
+            {
+                UpdateConnectionState();
+            }
         }
     }
     public virtual void ConnectLocal()
@@ -79,18 +87,16 @@ public class YkDiagnosticSession : IDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            try { _client.ConnectLocal(); } finally { UpdateConnectionState(); }
+            try
+            {
+                _client.ConnectLocal();
+            }
+            finally
+            {
+                UpdateConnectionState();
+            }
         }
     }
-    public virtual void Connect(string address, uint port)
-    {
-        lock (_gate)
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            try { _client.Connect(address, port); } finally { UpdateConnectionState(); }
-        }
-    }
-
     public virtual string Execute(string key, string json)
     {
         lock (_gate)
@@ -132,7 +138,10 @@ public class YkDiagnosticSession : IDisposable
                 _client.Disconnect();
                 _movingAxes.Clear();
             }
-            finally { UpdateConnectionState(); }
+            finally
+            {
+                UpdateConnectionState();
+            }
         }
     }
     private void UpdateConnectionState()

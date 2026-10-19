@@ -1,6 +1,3 @@
-using System.Net;
-using System.Net.Sockets;
-using System.Text;
 using System.Runtime.CompilerServices;
 using YK_Ethercat.Library;
 using YK_Ethercat.Controls.Axis;
@@ -41,19 +38,6 @@ public sealed class YkClient : IDisposable
             _handle = 0; _disconnecting = false;
         }
     }
-    /// <summary>连接 NT 控制器并保有通讯句柄；Runtime 通道须另行打开。</summary>
-    public void ConnectController(string address, uint port = 50001)
-    {
-        if (!IPAddress.TryParse(address, out var ip) || ip.AddressFamily != AddressFamily.InterNetwork)
-            throw new ArgumentException("请输入有效的 IPv4 地址。", nameof(address));
-        if (port is 0 or > 65535) throw new ArgumentOutOfRangeException(nameof(port));
-        lock (_gate)
-        {
-            EnsureCanConnect();
-            YkException.Check("YKM_SysConnect", _api.Connect(Encoding.ASCII.GetBytes(ip + "\0"), port, out var handle));
-            _handle = handle; _disconnecting = false;
-        }
-    }
     /// <summary>打开已选控制器的 Runtime 通道；失败保留通讯句柄，可重试。</summary>
     public void OpenRuntimeChannel()
     {
@@ -86,21 +70,6 @@ public sealed class YkClient : IDisposable
             EnsureCanConnect();
             YkException.Check("YKM_SysLoadLib", _api.Load(0));
             _handle = 0; _loaded = true; _disconnecting = false;
-        }
-    }
-    /// <summary>连接 NT 控制器并加载 Runtime 通道；失败时回收已获得的通讯句柄。</summary>
-    public void Connect(string address, uint port = 50001)
-    {
-        lock (_gate)
-        {
-            ConnectController(address, port);
-            try { OpenRuntimeChannel(); }
-            catch (Exception connectError)
-            {
-                try { DisconnectCore(); }
-                catch (Exception cleanupError) { throw new AggregateException("连接失败且句柄回收失败，可再次调用 Disconnect。", connectError, cleanupError); }
-                throw;
-            }
         }
     }
     private void EnsureCanConnect()
@@ -137,16 +106,17 @@ public sealed class YkClient : IDisposable
         var errors = new List<Exception>();
         if (_loaded)
         {
-            try { YkException.Check("YKM_SysUnloadLib", _api.Unload(_handle.Value)); _loaded = false; }
-            catch (Exception error) { errors.Add(error); }
+            try
+            {
+                YkException.Check("YKM_SysUnloadLib", _api.Unload(_handle.Value));
+                _loaded = false;
+            }
+            catch (Exception error)
+            {
+                errors.Add(error);
+            }
         }
-        // 卸载失败仍尝试关闭远程句柄；关闭失败保留所有权，以便重试释放。
-        if (_handle.Value != 0)
-        {
-            try { YkException.Check("YKM_SysClose", _api.Close(_handle.Value)); _handle = null; _loaded = false; }
-            catch (Exception error) { errors.Add(error); }
-        }
-        else if (!_loaded) _handle = null;
+        if (!_loaded) _handle = null;
         if (!_handle.HasValue) _disconnecting = false;
         if (errors.Count > 0) throw new AggregateException("优易控连接释放失败。", errors);
     }
@@ -163,8 +133,6 @@ public sealed class YkClient : IDisposable
 // 仅隔离连接生命周期，便于无硬件验证失败回收；业务接口直接复用官方签名。
 internal class YkConnectionApi
 {
-    public virtual YKE_RESULT_CODE Connect(byte[] address, uint port, out int handle) => ProCon.YKM_SysConnect(address, port, out handle);
     public virtual YKE_RESULT_CODE Load(int handle) => ProCon.YKM_SysLoadLib(handle);
     public virtual YKE_RESULT_CODE Unload(int handle) => ProCon.YKM_SysUnloadLib(handle);
-    public virtual YKE_RESULT_CODE Close(int handle) => ProCon.YKM_SysClose(handle);
 }

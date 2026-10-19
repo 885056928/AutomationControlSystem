@@ -7,23 +7,23 @@ namespace Tests;
 public sealed class YkDiagnosticsTests
 {
     [Fact]
-    public void StagedLifecycle_SeparatesTransportAndRuntimeAndStopsOwnedAxesBeforeRelease()
+    public void StagedLifecycle_SeparatesLocalControllerAndRuntimeAndStopsOwnedAxesBeforeRelease()
     {
         var api = new LocalApi();
-        using var session = new MotionSession(new YK_Ethercat.YkClient(api));
-        session.ConnectController("127.0.0.1", 50001);
+        using var session = new MotionSession(new YkClient(api));
+        session.AttachLocalController();
         Assert.True(session.IsControllerConnected); Assert.False(session.IsConnected);
-        Assert.Equal(new[] { "connect" }, api.Calls);
+        Assert.Empty(api.Calls);
         session.OpenRuntimeChannel(); session.SeedMotion(7);
         Assert.True(session.IsConnected);
         session.CloseRuntimeChannel();
         Assert.True(session.IsControllerConnected); Assert.False(session.IsConnected);
         Assert.Equal(new[] { 7u }, session.Stops);
-        Assert.Equal(new[] { "connect", "load:7", "unload:7" }, api.Calls);
+        Assert.Equal(new[] { "load:0", "unload:0" }, api.Calls);
         session.OpenRuntimeChannel(); session.Disconnect();
         Assert.False(session.IsControllerConnected); Assert.False(session.IsConnected);
         Assert.Equal(new[] { 7u }, session.Stops);
-        Assert.Equal(new[] { "connect", "load:7", "unload:7", "load:7", "unload:7", "close:7" }, api.Calls);
+        Assert.Equal(new[] { "load:0", "unload:0", "load:0", "unload:0" }, api.Calls);
     }
 
     [Theory]
@@ -32,7 +32,7 @@ public sealed class YkDiagnosticsTests
     public void FailedStopOrRead_DuringRuntimeReleasePreservesChannelAndOwnedAxes(bool failRead)
     {
         var api = new LocalApi();
-        using var session = new MotionSession(new YK_Ethercat.YkClient(api));
+        using var session = new MotionSession(new YkClient(api));
         session.AttachLocalController(); session.OpenRuntimeChannel(); session.SeedMotion(7); session.SeedMotion(8);
         session.FailRead = failRead; session.FailStop = !failRead;
         Assert.Throws<AggregateException>(() => session.CloseRuntimeChannel());
@@ -49,7 +49,7 @@ public sealed class YkDiagnosticsTests
     public void FailedRuntimeOperations_RefreshSnapshotsAndCanBeRetried()
     {
         var api = new LocalApi { FailLoad = true };
-        using var session = new MotionSession(new YK_Ethercat.YkClient(api));
+        using var session = new MotionSession(new YkClient(api));
         session.AttachLocalController();
         Assert.Throws<YkException>(() => session.OpenRuntimeChannel());
         Assert.True(session.IsControllerConnected); Assert.False(session.IsConnected);
@@ -67,7 +67,7 @@ public sealed class YkDiagnosticsTests
     [Fact]
     public void OnlyLibraryVersion_CanBeValidatedBeforeRuntimeChannelOpens()
     {
-        using var session = new MotionSession(new YK_Ethercat.YkClient(new LocalApi()));
+        using var session = new MotionSession(new YkClient(new LocalApi()));
         // 用参数校验确认已进入库版本指令分支，避免测试调用真实 DLL。
         Assert.Throws<ArgumentException>(() => session.Execute("System.GetSysVersion", "{\"unexpected\":1}"));
         Assert.Throws<InvalidOperationException>(() => session.Execute("System.GetRuntimeVersion", "{}"));
@@ -77,7 +77,7 @@ public sealed class YkDiagnosticsTests
     [Fact]
     public void Execution_RejectsUnknownMethodsAndPropagatesValidationWithoutReflectionWrapper()
     {
-        using var session = new MotionSession(new YK_Ethercat.YkClient(new LocalApi()));
+        using var session = new MotionSession(new YkClient(new LocalApi()));
         session.ConnectLocal();
         Assert.Throws<ArgumentException>(() => session.Execute("System.GetType", "{}"));
         Assert.Throws<ArgumentOutOfRangeException>(() => session.Execute("Io.ReadInputBit", "{\"byteIndex\":512,\"bitOffset\":0}"));
@@ -89,7 +89,7 @@ public sealed class YkDiagnosticsTests
     public void FailedStopOrRead_PreservesConnectionAndOwnedAxesUntilSuccessfulRetry(bool failRead)
     {
         var api = new LocalApi();
-        var session = new MotionSession(new YK_Ethercat.YkClient(api)) { FailRead = failRead, FailStop = !failRead };
+        var session = new MotionSession(new YkClient(api)) { FailRead = failRead, FailStop = !failRead };
         session.ConnectLocal(); session.SeedMotion(7); session.SeedMotion(8);
         Assert.Throws<AggregateException>(() => session.Dispose());
         Assert.True(session.IsConnected); Assert.Equal(0, api.Unloads);
@@ -104,14 +104,10 @@ public sealed class YkDiagnosticsTests
         public int Unloads;
         public bool FailLoad, FailUnload;
         public List<string> Calls { get; } = [];
-        public override YKE_RESULT_CODE Connect(byte[] address, uint port, out int handle)
-        { Calls.Add("connect"); handle = 7; return 0; }
         public override YKE_RESULT_CODE Load(int handle)
         { Calls.Add($"load:{handle}"); return FailLoad ? (YKE_RESULT_CODE)(-1) : 0; }
         public override YKE_RESULT_CODE Unload(int handle)
         { Calls.Add($"unload:{handle}"); Unloads++; return FailUnload ? (YKE_RESULT_CODE)(-1) : 0; }
-        public override YKE_RESULT_CODE Close(int handle)
-        { Calls.Add($"close:{handle}"); return 0; }
     }
     private sealed class MotionSession(YkClient client) : YkDiagnosticSession(client)
     {

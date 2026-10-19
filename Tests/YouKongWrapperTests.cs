@@ -16,7 +16,7 @@ public sealed class YouKongWrapperTests
         Assert.Empty(api.Calls);
         client.AttachLocalController();
         Assert.Throws<InvalidOperationException>(() => client.AttachLocalController());
-        Assert.Throws<InvalidOperationException>(() => client.ConnectController("127.0.0.1"));
+        Assert.Throws<InvalidOperationException>(() => client.ConnectLocal());
         Assert.Throws<InvalidOperationException>(() => client.CloseRuntimeChannel());
         client.OpenRuntimeChannel(); client.CloseRuntimeChannel();
         Assert.Throws<InvalidOperationException>(() => client.CloseRuntimeChannel());
@@ -24,46 +24,50 @@ public sealed class YouKongWrapperTests
     }
 
     [Fact]
-    public void LibraryExecution_UsesSelectedTransportWithoutOpeningRuntime()
+    public void LibraryExecution_UsesLocalHandleWithoutOpeningRuntime()
     {
         var api = new FakeConnection(); using var client = new YkClient(api);
         Assert.Equal(0, client.ExecuteLibrary(handle => handle));
-        client.ConnectController("127.0.0.1");
-        Assert.Equal(7, client.ExecuteLibrary(handle => handle));
+        client.AttachLocalController();
+        Assert.Equal(0, client.ExecuteLibrary(handle => handle));
         Assert.Throws<InvalidOperationException>(() => client.Execute(handle => handle));
         client.Disconnect();
         Assert.Equal(0, client.ExecuteLibrary(handle => handle));
-        Assert.Equal(new[] { "connect", "close:7" }, api.Calls);
+        Assert.Empty(api.Calls);
         client.Dispose();
         Assert.Throws<ObjectDisposedException>(() => client.ExecuteLibrary(handle => handle));
     }
 
     [Fact]
-    public void PendingDisconnect_BlocksStagedOperationsUntilOwnedHandleIsReleased()
+    public void PendingDisconnect_BlocksStagedOperationsUntilRuntimeIsReleased()
     {
-        var api = new FakeConnection { FailClose = true }; var client = new YkClient(api);
-        client.ConnectController("127.0.0.1");
+        var api = new FakeConnection { FailUnload = true }; var client = new YkClient(api);
+        client.ConnectLocal();
         Assert.Throws<AggregateException>(() => client.Disconnect());
         Assert.False(client.IsControllerConnected);
+        Assert.False(client.IsConnected);
+        Assert.Throws<InvalidOperationException>(() => client.AttachLocalController());
+        Assert.Throws<InvalidOperationException>(() => client.ConnectLocal());
         Assert.Throws<InvalidOperationException>(() => client.OpenRuntimeChannel());
         Assert.Throws<InvalidOperationException>(() => client.ExecuteLibrary(handle => handle));
-        api.FailClose = false; client.Disconnect(); client.AttachLocalController(); client.Dispose();
-        Assert.Equal(new[] { "connect", "close:7", "close:7" }, api.Calls);
+        Assert.Throws<InvalidOperationException>(() => client.Execute(handle => handle));
+        api.FailUnload = false; client.Disconnect(); client.AttachLocalController(); client.Dispose();
+        Assert.Equal(new[] { "load:0", "unload:0", "unload:0" }, api.Calls);
     }
 
     [Fact]
-    public void StagedConnection_SeparatesControllerTransportFromRuntimeResources()
+    public void StagedConnection_SeparatesLocalControllerFromRuntimeResources()
     {
         var api = new FakeConnection(); using var client = new YkClient(api);
-        client.ConnectController("127.0.0.1");
+        client.AttachLocalController();
         Assert.True(client.IsControllerConnected); Assert.False(client.IsConnected);
-        Assert.Equal(new[] { "connect" }, api.Calls);
+        Assert.Empty(api.Calls);
         client.OpenRuntimeChannel(); Assert.True(client.IsConnected);
         Assert.Throws<InvalidOperationException>(() => client.OpenRuntimeChannel());
         client.CloseRuntimeChannel(); Assert.False(client.IsConnected); Assert.True(client.IsControllerConnected);
-        Assert.Equal(new[] { "connect", "load:7", "unload:7" }, api.Calls);
+        Assert.Equal(new[] { "load:0", "unload:0" }, api.Calls);
         client.OpenRuntimeChannel(); client.Disconnect();
-        Assert.Equal(new[] { "connect", "load:7", "unload:7", "load:7", "unload:7", "close:7" }, api.Calls);
+        Assert.Equal(new[] { "load:0", "unload:0", "load:0", "unload:0" }, api.Calls);
     }
 
     [Fact]
@@ -81,53 +85,55 @@ public sealed class YouKongWrapperTests
     public void StagedLoadAndUnloadFailures_RetainOwnershipForRetry()
     {
         var api = new FakeConnection { FailLoad = true }; using var client = new YkClient(api);
-        client.ConnectController("127.0.0.1");
+        client.AttachLocalController();
         Assert.Throws<YkException>(() => client.OpenRuntimeChannel());
         Assert.True(client.IsControllerConnected); Assert.False(client.IsConnected);
         api.FailLoad = false; client.OpenRuntimeChannel(); api.FailUnload = true;
         Assert.Throws<YkException>(() => client.CloseRuntimeChannel()); Assert.True(client.IsConnected);
         api.FailUnload = false; client.CloseRuntimeChannel(); client.Disconnect();
-        Assert.Equal(new[] { "connect", "load:7", "load:7", "unload:7", "unload:7", "close:7" }, api.Calls);
+        Assert.Equal(new[] { "load:0", "load:0", "unload:0", "unload:0" }, api.Calls);
     }
 
     [Fact]
-    public void Connection_OwnsOneHandleAndReleasesInOrder()
+    public void LocalConnection_OwnsRuntimeAndReleasesOnce()
     {
         var api = new FakeConnection();
         var client = new YkClient(api);
         Assert.False(client.IsConnected);
         Assert.Throws<InvalidOperationException>(() => client.Axis.ReadAxisActualPosition(0));
-        client.Connect("127.0.0.1");
+        client.ConnectLocal();
         Assert.True(client.IsConnected);
         Assert.Throws<InvalidOperationException>(() => client.ConnectLocal());
         client.Dispose(); client.Dispose();
-        Assert.Equal(new[] { "connect", "load:7", "unload:7", "close:7" }, api.Calls);
+        Assert.Equal(new[] { "load:0", "unload:0" }, api.Calls);
         Assert.Throws<ObjectDisposedException>(() => client.Axis.ReadAxisActualPosition(0));
     }
 
     [Fact]
-    public void LoadFailure_RollsBackRemoteHandle()
+    public void LocalLoadFailure_LeavesClientAvailableForRetry()
     {
         var api = new FakeConnection { FailLoad = true };
         using var client = new YkClient(api);
-        var error = Assert.Throws<YkException>(() => client.Connect("127.0.0.1"));
+        var error = Assert.Throws<YkException>(() => client.ConnectLocal());
         Assert.Equal("YKM_SysLoadLib", error.Operation);
+        Assert.False(client.IsControllerConnected);
         Assert.False(client.IsConnected);
-        Assert.Equal(new[] { "connect", "load:7", "close:7" }, api.Calls);
+        Assert.Throws<InvalidOperationException>(() => client.Execute(handle => handle));
+        api.FailLoad = false; client.ConnectLocal();
+        Assert.True(client.IsConnected);
+        Assert.Equal(0, client.Execute(handle => handle));
+        client.Disconnect();
+        Assert.Equal(new[] { "load:0", "load:0", "unload:0" }, api.Calls);
     }
 
     [Fact]
-    public void CloseFailure_RetainsHandleForRetryAndDoesNotUnloadTwice()
+    public void PublicConnectionApi_OnlyExposesLocalConnectionEntryPoints()
     {
-        var api = new FakeConnection { FailClose = true };
-        var client = new YkClient(api);
-        client.Connect("127.0.0.1");
-        Assert.Throws<AggregateException>(() => client.Dispose());
-        Assert.False(client.IsConnected);
-        Assert.Throws<InvalidOperationException>(() => client.ConnectLocal());
-        api.FailClose = false;
-        client.Dispose();
-        Assert.Equal(new[] { "connect", "load:7", "unload:7", "close:7", "close:7" }, api.Calls);
+        // 删除远程入口后，调用方不应再通过地址或端口建立 SDK 连接。
+        var methods = typeof(YkClient).GetMethods();
+        Assert.DoesNotContain(methods, method => method.Name is "Connect" or "ConnectController");
+        Assert.DoesNotContain(typeof(Hardware.Diagnostics.YkDiagnosticSession).GetMethods(), method => method.Name is "Connect" or "ConnectController");
+        Assert.DoesNotContain(typeof(YkConnectionApi).GetMethods(), method => method.Name is "Connect" or "Close");
     }
 
     [Fact]
@@ -139,11 +145,9 @@ public sealed class YouKongWrapperTests
     }
 
     [Fact]
-    public void Validation_RejectsInvalidBuffersAndAddressesBeforeNativeCalls()
+    public void Validation_RejectsInvalidBuffersAndIndicesBeforeNativeCalls()
     {
         using var client = new YkClient(new FakeConnection());
-        Assert.Throws<ArgumentException>(() => client.Connect("bad-address"));
-        Assert.Throws<ArgumentOutOfRangeException>(() => client.Connect("127.0.0.1", 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => client.Axis.ReadAxisActualPosition(1024));
         Assert.Throws<ArgumentOutOfRangeException>(() => client.Axis.MoveAbsolute(0, double.NaN));
         Assert.Throws<ArgumentOutOfRangeException>(() => client.Io.ReadInputBit(512, 0));
@@ -155,18 +159,18 @@ public sealed class YouKongWrapperTests
     }
 
     [Fact]
-    public void UnloadFailure_StillClosesRemoteConnectionAndReportsOriginalCode()
+    public void LocalUnloadFailure_ReportsOriginalCodeAndRetainsResourcesForRetry()
     {
         var api = new FakeConnection { FailUnload = true };
         var client = new YkClient(api);
-        client.Connect("127.0.0.1");
+        client.ConnectLocal();
         var error = Assert.Throws<AggregateException>(() => client.Disconnect());
         var nativeError = Assert.IsType<YkException>(Assert.Single(error.InnerExceptions));
         Assert.Equal("YKM_SysUnloadLib", nativeError.Operation);
         Assert.Equal((YKE_RESULT_CODE)(-1), nativeError.ResultCode);
         Assert.False(client.IsConnected);
-        client.Dispose();
-        Assert.Equal(new[] { "connect", "load:7", "unload:7", "close:7" }, api.Calls);
+        api.FailUnload = false; client.Dispose();
+        Assert.Equal(new[] { "load:0", "unload:0", "unload:0" }, api.Calls);
     }
 
     [Fact]
@@ -191,10 +195,8 @@ public sealed class YouKongWrapperTests
     private sealed class FakeConnection : YkConnectionApi
     {
         public List<string> Calls { get; } = [];
-        public bool FailLoad, FailClose, FailUnload;
-        public override YKE_RESULT_CODE Connect(byte[] address, uint port, out int handle) { Calls.Add("connect"); handle = 7; return YKE_RESULT_CODE.YKE_RET_OK; }
+        public bool FailLoad, FailUnload;
         public override YKE_RESULT_CODE Load(int handle) { Calls.Add("load:" + handle); return FailLoad ? (YKE_RESULT_CODE)(-1) : YKE_RESULT_CODE.YKE_RET_OK; }
         public override YKE_RESULT_CODE Unload(int handle) { Calls.Add("unload:" + handle); return FailUnload ? (YKE_RESULT_CODE)(-1) : YKE_RESULT_CODE.YKE_RET_OK; }
-        public override YKE_RESULT_CODE Close(int handle) { Calls.Add("close:" + handle); return FailClose ? (YKE_RESULT_CODE)(-1) : YKE_RESULT_CODE.YKE_RET_OK; }
     }
 }
