@@ -38,20 +38,16 @@ public sealed class YkDiagnosticToolTests
         await vm.ShutdownAsync();
     }
 
-    [Theory]
-    [InlineData(1533u, "V1.5.3.3")]
-    [InlineData(1530u, "V1.5.3.0")]
-    [InlineData(1000u, "V1.0.0.0")]
-    [InlineData(1602u, "V1.6.0.2")]
-    [InlineData(0u, "V0.0.0.0")]
-    public async Task LibraryVersion_FormatsDecimalComponentsAndPreservesRawResult(uint value, string expected)
+    [Fact]
+    public async Task LibraryVersion_DisplaysReturnedStringAndPreservesSerializedResult()
     {
-        var raw = value.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        var vm = new MainWindowViewModel(new FakeSession { LibraryVersion = raw });
+        const string version = "V1.5.3.3";
+        var raw = System.Text.Json.JsonSerializer.Serialize(version);
+        var vm = new MainWindowViewModel(new FakeSession { LibraryVersion = version });
         try
         {
             await vm.SystemPage.GetLibraryVersionCommand.ExecuteAsync(null);
-            Assert.Equal(expected, vm.SystemPage.LibraryVersion);
+            Assert.Equal(version, vm.SystemPage.LibraryVersion);
             Assert.Equal(raw, vm.ResultJson);
             Assert.Contains("返回 " + raw, vm.LogText);
         }
@@ -160,7 +156,7 @@ public sealed class YkDiagnosticToolTests
         public bool FailConnect, BlockExecution, FailDispose;
         public int Executions, Disposals;
         public string LastKey = "", LastJson = "";
-        public string LibraryVersion = "1533", RuntimeVersion = "1530";
+        public string LibraryVersion = "V1.5.3.3", RuntimeVersion = "V1.5.3.0";
         public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public ManualResetEventSlim Release { get; } = new(false);
         public override bool IsConnected => _connected;
@@ -175,7 +171,7 @@ public sealed class YkDiagnosticToolTests
         {
             Executions++; LastKey = key; LastJson = json; Entered.TrySetResult();
             if (BlockExecution && !Release.Wait(TimeSpan.FromSeconds(5))) throw new TimeoutException("Test release missing");
-            return key switch { "System.GetSysVersion" => LibraryVersion, "System.GetRuntimeVersion" => RuntimeVersion, "System.GetThreadID" => "42", _ => "{\"position\":12}" };
+            return key switch { "System.GetSysVersion" => System.Text.Json.JsonSerializer.Serialize(LibraryVersion), "System.GetRuntimeVersion" => System.Text.Json.JsonSerializer.Serialize(RuntimeVersion), "System.GetThreadID" => "42", _ => "{\"position\":12}" };
         }
         public override void Dispose() { Disposals++; if (FailDispose) throw new InvalidOperationException("Stop not confirmed"); _connected = false; _controllerConnected = false; Release.Dispose(); }
     }

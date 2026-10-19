@@ -9,23 +9,38 @@ public sealed class YkSystem
     internal YkSystem(YkClient client) => _client = client;
 
     /// <summary>获取库文件(YKCAT2.dll)版本；未选控制器时查询本机库，不要求打开 Runtime 通道。失败抛出 YkException。</summary>
-    public uint GetSysVersion()
+    /// <returns>例如 V1.5.3.3 的四段版本字符串。</returns>
+    public string GetSysVersion()
     {
         return _client.ExecuteLibrary(handle =>
         {
             YkException.Check("YKM_GetSysVersion", ProCon.YKM_GetSysVersion(handle, out var version));
-            return version;
+            return FormatVersion(version);
         });
     }
 
     /// <summary>获取Runtime版本。失败抛出 YkException。</summary>
-    public uint GetRuntimeVersion()
+    /// <returns>例如 V1.5.3.3 的四段版本字符串。</returns>
+    public string GetRuntimeVersion()
     {
         return _client.Execute(handle =>
         {
             YkException.Check("YKM_GetRuntimeVersion", ProCon.YKM_GetRuntimeVersion(handle, out var version));
-            return version;
+            return FormatVersion(version);
         });
+    }
+
+    /// <summary>按 SDK 的十进制编码生成四段版本号，保留每一段中的零。</summary>
+    internal static string FormatVersion(uint value)
+    {
+        // 版本 1533 表示 V1.5.3.3；由底层统一转换，所有调用方使用相同版本字符串。
+        return string.Format(
+            System.Globalization.CultureInfo.InvariantCulture,
+            "V{0}.{1}.{2}.{3}",
+            value / 1000,
+            value / 100 % 10,
+            value / 10 % 10,
+            value % 10);
     }
 
     /// <summary>获取 SDK 返回的线程 ID；封装要求先打开 Runtime 通道。失败抛出 YkException。</summary>

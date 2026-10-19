@@ -211,10 +211,10 @@ public sealed class SystemViewModel : ObservableObject
         return _session.Execute("System.GetSysVersion", "{}");
     }
 
-    /// <summary>将库版本原始结果转换为四段十进制版本号。</summary>
+    /// <summary>读取底层返回的版本字符串，页面不再转换版本编码。</summary>
     private void UpdateLibraryVersion(string result)
     {
-        LibraryVersion = FormatVersion(result);
+        LibraryVersion = System.Text.Json.JsonSerializer.Deserialize<string>(result)!;
     }
 
     /// <summary>通过共享任务入口查询 Runtime 版本，并更新当前页面结果。</summary>
@@ -238,10 +238,10 @@ public sealed class SystemViewModel : ObservableObject
         return _session.Execute("System.GetRuntimeVersion", "{}");
     }
 
-    /// <summary>将 Runtime 版本结果转换为与库版本一致的显示格式。</summary>
+    /// <summary>读取底层返回的 Runtime 版本字符串。</summary>
     private void UpdateRuntimeVersion(string result)
     {
-        RuntimeVersion = FormatVersion(result);
+        RuntimeVersion = System.Text.Json.JsonSerializer.Deserialize<string>(result)!;
     }
 
     /// <summary>查询 Runtime 线程标识，并在任务完成后更新显示。</summary>
@@ -271,19 +271,6 @@ public sealed class SystemViewModel : ObservableObject
         if (!IsConnected) ClearRuntimeResults();
         foreach (var name in new[] { nameof(IsEditable), nameof(IsConnected), nameof(IsControllerConnected), nameof(ControllerState), nameof(RuntimeChannelState), nameof(ResultTitle), nameof(ResultJson) }) OnPropertyChanged(name);
         foreach (var command in new[] { ConnectLocalCommand, ConnectRemoteCommand, DisconnectCommand, OpenRuntimeChannelCommand, ReleaseSystemResourcesCommand, GetLibraryVersionCommand, GetRuntimeVersionCommand, GetThreadIdCommand }) command.RaiseCanExecuteChanged();
-    }
-    /// <summary>按十进制版本编码生成四段显示值，保留各段中的零。</summary>
-    private static string FormatVersion(string json)
-    {
-        var value = System.Text.Json.JsonSerializer.Deserialize<uint>(json);
-        // SDK 的版本按十进制位编码，例如 1533 对应 V1.5.3.3，不按字节或十六进制拆分。
-        return string.Format(
-            CultureInfo.InvariantCulture,
-            "V{0}.{1}.{2}.{3}",
-            value / 1000,
-            value / 100 % 10,
-            value / 10 % 10,
-            value % 10);
     }
     /// <summary>将依赖 Runtime 通道的查询值恢复为占位符，库版本显示继续保留。</summary>
     private void ClearRuntimeResults()
