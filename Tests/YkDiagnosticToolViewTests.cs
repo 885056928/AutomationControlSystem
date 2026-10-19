@@ -263,6 +263,13 @@ public sealed class YkDiagnosticToolViewTests
                     Assert.True(stop.TranslatePoint(new Point(), page).Y >= selector.TranslatePoint(new Point(), page).Y + selector.ActualHeight);
                     Assert.Equal(new[] { "2", "7", "21" }, selector.Items.Cast<string>());
                     Assert.Equal("2", selector.SelectedItem);
+                    selector.IsDropDownOpen = true;
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    var popup = Assert.IsType<System.Windows.Controls.Primitives.Popup>(selector.Template.FindName("PART_Popup", selector));
+                    var popupBorder = Assert.IsType<Border>(popup.Child);
+                    Assert.Equal(selector.ActualWidth, popupBorder.ActualWidth, 1);
+                    selector.IsDropDownOpen = false;
+
                     selector.SelectedItem = "7";
                     Assert.Equal("7", vm.AxisPage.AxisIndex);
                     var distance = Assert.IsType<TextBox>(page.FindName("RelativeDistanceInput"));

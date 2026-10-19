@@ -125,3 +125,5 @@
 - `YK_Ethercat.Tool/Views/MainWindow.xaml` 复用 IndustrialTheme、ParameterWindow、AppMenu 和 DiagnosticStyles，保留石墨灰、琥珀强调、圆角与键盘焦点。左侧 180px 菜单仅提供系统和轴控制，右侧 ContentControl 占满剩余空间，Selectors/DiagnosticPageTemplateSelector 按显式模板切页。已删除通用指令页及其搜索、JSON 编辑和参数模板，也删除日志视图、清除/导出与日志栏分隔条。默认系统页提供连接、断开、冷复位和热复位；冷复位间隔 1000ms，热复位主站 A（含其他节点），确认默认焦点为取消，支持 Escape。主窗口共享控制器、确认状态及任务跟踪，切页不下发设备指令；底栏依次显示版本、连接状态、实际返回/错误和时间，长消息省略并提供完整悬停提示，最小窗口 980×720。
 
 - 优易控工具 AxisView：固定顶部轴工具栏第一行用三列 Grid 对齐“读取所有轴”、实际轴号下拉框和只读位置快照，控件高度统一 44；停止轴放在下一行，与读取位置/状态、使能、去使能、清报警并列；其下四个运动区按两列排列，内容可滚动。标签使用主题前景色，数值输入复用 ParameterEditorStyle，下拉框复用 IndustrialComboBoxStyle。待确认参数固定后显示琥珀边框，滚入可视区并聚焦取消，Escape 取消；确认期间停止始终可见可用。断开后废弃已读列表与选择，切页不自动读取或运动。
+
+- IndustrialComboBoxStyle 弹出列表宽度绑定所属 ComboBox 的 ActualWidth，保持与输入区域等宽；短选项不收缩弹层，长列表沿用内部纵向滚动。
