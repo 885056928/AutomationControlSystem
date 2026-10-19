@@ -115,7 +115,15 @@ public class YkDiagnosticSession : IDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            return _hardwareManager.ExecuteControllerCommand(ControllerId, key, json);
+            try
+            {
+                return _hardwareManager.ExecuteControllerCommand(ControllerId, key, json);
+            }
+            finally
+            {
+                // 指令可能改变控制器生命周期，例如冷复位后必须立即禁止继续下发。
+                UpdateConnectionState();
+            }
         }
     }
 

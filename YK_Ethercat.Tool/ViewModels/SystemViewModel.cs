@@ -3,7 +3,7 @@ using Hardware.Diagnostics;
 
 namespace YK_Ethercat.Tool.ViewModels;
 
-/// <summary>系统页仅管理控制器连接与断开；日志、任务跟踪和会话生命周期由主窗口统一负责。</summary>
+/// <summary>系统页管理控制器连接、断开与冷/热复位；日志、任务跟踪和会话生命周期由主窗口统一负责。</summary>
 public sealed class SystemViewModel : ObservableObject
 {
     internal SystemViewModel(MainWindowViewModel owner, YkDiagnosticSession session)
@@ -18,6 +18,14 @@ public sealed class SystemViewModel : ObservableObject
             ExecuteDisconnectController,
             CanDisconnectController,
             _owner.ReportError);
+        ColdResetCommand = new AsyncRelayCommand(
+            ExecuteColdReset,
+            CanColdReset,
+            _owner.ReportError);
+        WarmResetCommand = new AsyncRelayCommand(
+            ExecuteWarmReset,
+            CanWarmReset,
+            _owner.ReportError);
     }
 
     #region 属性
@@ -26,11 +34,17 @@ public sealed class SystemViewModel : ObservableObject
     public bool IsEditable => _owner.IsEditable;
     public bool IsConnected => _session.IsConnected;
     public bool IsControllerConnected => _session.IsControllerConnected;
+    public bool IsConfirmationPending => _owner.IsConfirmationPending;
+    public string PendingSummary => _owner.PendingSummary;
     #endregion
 
     #region 命令
+    public AsyncRelayCommand ConfirmCommand => _owner.ConfirmCommand;
+    public RelayCommand CancelCommand => _owner.CancelCommand;
     public AsyncRelayCommand ConnectLocalCommand { get; }
     public AsyncRelayCommand DisconnectCommand { get; }
+    public AsyncRelayCommand ColdResetCommand { get; }
+    public AsyncRelayCommand WarmResetCommand { get; }
     #endregion
 
     #region 方法
@@ -76,6 +90,30 @@ public sealed class SystemViewModel : ObservableObject
         return "控制器已断开，系统资源已释放。";
     }
 
+    /// <summary>采用厂商示例的 1000ms 重启间隔，交给共享确认入口，点击时不直接复位。</summary>
+    private Task ExecuteColdReset(object? parameter)
+    {
+        return _owner.RequestDiagnosticCommand("System.SysColdReset", "{\"delay\":1000}");
+    }
+
+    /// <summary>连接可用且控制器目录支持冷复位时允许创建请求。</summary>
+    private bool CanColdReset(object? parameter)
+    {
+        return IsEditable && IsConnected && _session.Commands.Any(command => command.Key == "System.SysColdReset");
+    }
+
+    /// <summary>默认复位主站 A，厂商定义同时复位其他节点；确认参数展示实际目标。</summary>
+    private Task ExecuteWarmReset(object? parameter)
+    {
+        return _owner.RequestDiagnosticCommand("System.SysWarmReset", "{\"master\":\"YKE_ECAT_A\"}");
+    }
+
+    /// <summary>连接可用且控制器目录支持热复位时允许创建请求。</summary>
+    private bool CanWarmReset(object? parameter)
+    {
+        return IsEditable && IsConnected && _session.Commands.Any(command => command.Key == "System.SysWarmReset");
+    }
+
     /// <summary>由主窗口同步状态与命令可用性，切换页面不创建或重连控制器。</summary>
     internal void RefreshState()
     {
@@ -84,6 +122,10 @@ public sealed class SystemViewModel : ObservableObject
         OnPropertyChanged(nameof(IsControllerConnected));
         ConnectLocalCommand.RaiseCanExecuteChanged();
         DisconnectCommand.RaiseCanExecuteChanged();
+        ColdResetCommand.RaiseCanExecuteChanged();
+        WarmResetCommand.RaiseCanExecuteChanged();
+        OnPropertyChanged(nameof(IsConfirmationPending));
+        OnPropertyChanged(nameof(PendingSummary));
     }
     #endregion
 }

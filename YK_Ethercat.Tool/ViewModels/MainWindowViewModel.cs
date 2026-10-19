@@ -263,7 +263,15 @@ public sealed class MainWindowViewModel : ObservableObject
     /// <summary>校验并固定指令与参数；需要确认的请求暂存，其他请求交给统一执行入口。</summary>
     private Task ExecuteSelectedCommand(object? parameter)
     {
-        var command = SelectedCommand!; var json = ParameterJson;
+        return RequestDiagnosticCommand(SelectedCommand!.Key, ParameterJson);
+    }
+
+    /// <summary>首页快捷操作和指令页共用参数校验及确认快照，不改变指令页当前编辑内容。</summary>
+    internal Task RequestDiagnosticCommand(string key, string json)
+    {
+        if (!IsEditable || !IsConnected) return Task.CompletedTask;
+        var command = Commands.SingleOrDefault(item => item.Key == key)
+            ?? throw new ArgumentException("当前控制器不支持指令：" + key);
         command.ValidateParameters(json);
         if (command.RequiresConfirmation)
         {

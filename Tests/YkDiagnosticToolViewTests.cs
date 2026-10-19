@@ -41,7 +41,7 @@ public sealed class YkDiagnosticToolViewTests
                     Assert.Same(vm.SystemPage, Assert.IsType<SystemViewModel>(systemPage.DataContext));
                     Assert.Equal("系统", vm.SelectedMenu.Title);
                     Assert.True(((Button)systemPage.FindName("ConnectLocalButton")).IsEnabled);
-                    Assert.Equal(2, VisualChildren(systemPage).OfType<Button>().Count());
+                    Assert.Equal(4, VisualChildren(systemPage).OfType<Button>().Count(button => button.IsVisible));
                     Assert.Empty(VisualChildren(systemPage).OfType<TextBox>());
                     Capture(window, $"yk-tool-system-{width}.png");
                     foreach (var group in vm.Groups)
@@ -132,7 +132,7 @@ public sealed class YkDiagnosticToolViewTests
         });
     }
     [Fact]
-    public async Task SystemPage_OnlyShowsConnectionActionsAndPreservesStateAcrossNavigation()
+    public async Task SystemPage_BindsConnectionAndResetActionsAndPreservesStateAcrossNavigation()
     {
         await StaTestRunner.RunAsync(() =>
         {
@@ -151,8 +151,8 @@ public sealed class YkDiagnosticToolViewTests
                     Assert.Same(vm.SystemPage.DisconnectCommand, disconnect.Command);
                     Assert.Equal("连接控制器", connectLocal.Content);
                     Assert.Equal("断开控制器", disconnect.Content);
-                    // 系统页只保留连接操作，避免旧查询或独立资源按钮残留。
-                    Assert.Equal(2, VisualChildren(page).OfType<Button>().Count());
+                    // 连接和复位入口常驻；确认按钮仅在待确认时显示。
+                    Assert.Equal(4, VisualChildren(page).OfType<Button>().Count(button => button.IsVisible));
                     Assert.Empty(VisualChildren(page).OfType<TextBox>());
                     Assert.True(connectLocal.IsEnabled);
                     await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
@@ -160,6 +160,22 @@ public sealed class YkDiagnosticToolViewTests
                     Assert.True(vm.IsConnected);
                     Assert.False(connectLocal.IsEnabled);
                     Assert.True(disconnect.IsEnabled);
+                    var coldReset = Assert.IsType<Button>(page.FindName("ColdResetButton"));
+                    var warmReset = Assert.IsType<Button>(page.FindName("WarmResetButton"));
+                    Assert.Same(vm.SystemPage.ColdResetCommand, coldReset.Command);
+                    Assert.Same(vm.SystemPage.WarmResetCommand, warmReset.Command);
+                    Assert.True(coldReset.IsEnabled);
+                    await vm.SystemPage.ColdResetCommand.ExecuteAsync(null);
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    Assert.True(((Button)page.FindName("ResetCancelButton")).IsKeyboardFocused);
+                    Assert.False(disconnect.IsEnabled);
+                    Assert.False(warmReset.IsEnabled);
+                    Assert.Equal(0, session.Executions);
+                    Capture(window, "yk-tool-system-reset-confirmation.png");
+                    vm.SystemPage.CancelCommand.Execute(null);
+                    await vm.SystemPage.WarmResetCommand.ExecuteAsync(null);
+                    await vm.SystemPage.ConfirmCommand.ExecuteAsync(null);
+                    Assert.Equal("System.SysWarmReset", session.LastKey);
                     Capture(window, "yk-tool-system-connected.png");
                     var systemModel = vm.SystemPage;
                     vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "Axis");

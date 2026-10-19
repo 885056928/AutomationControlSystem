@@ -91,3 +91,7 @@ DLL 分类为项目虚拟链接，实际文件仍位于 `YouKongSdkDirectory` �
 ## 数字 IO 物理映射
 
 YkIo.ReadInputLocation / ReadOutputLocation 包装官方 YKM_ReadInputLocation / YKM_ReadOutputLocation，返回全局字节所属主站、物理类型、从站和模块。卡序号与卡内地址转换在 Hardware 中完成，底层 IO 读写仍接收 SDK 全局 byteIndex 和 bitOffset，不改变厂商协议或供应商源码。
+
+## 系统复位
+
+YkSystem.SysColdReset(delay) 包装 YKM_SysColdReset，delay 为有限非负毫秒数，重启实时系统和 Runtime；成功后客户端立即禁止普通设备指令，但保留 SDK 资源直至显式断开，重新连接成功后恢复可用状态。YkSystem.SysWarmReset(master) 包装 YKM_SysWarmReset，校验主站枚举；复位主站 A 时按厂商定义同时复位其他节点，轴停止并关闭输出。两者沿用当前客户端的调用锁与 SDK 返回码检查，不自动重试、轮询或重连；成功返回不代表服务或总线已恢复。

@@ -1,3 +1,7 @@
+using Hardware.Controllers;
+using Hardware.Diagnostics;
+using Hardware.Services;
+using YK_Ethercat.Tool.ViewModels;
 using YK_Ethercat.Controls.Core;
 using YK_Ethercat.Library;
 
@@ -198,5 +202,122 @@ public sealed class YouKongWrapperTests
         public bool FailLoad, FailUnload;
         public override YKE_RESULT_CODE Load(int handle) { Calls.Add("load:" + handle); return FailLoad ? (YKE_RESULT_CODE)(-1) : YKE_RESULT_CODE.YKE_RET_OK; }
         public override YKE_RESULT_CODE Unload(int handle) { Calls.Add("unload:" + handle); return FailUnload ? (YKE_RESULT_CODE)(-1) : YKE_RESULT_CODE.YKE_RET_OK; }
+    }
+
+    [Fact]
+    public void ColdReset_InvalidatesRuntimeAndRetainsResourcesUntilDisconnect()
+    {
+        var api = new ResetApi();
+        using var client = new YkClient(api);
+        client.ConnectLocal();
+        client.System.SysColdReset(1000);
+        Assert.Equal(new[] { "load:0", "cold:0:1000" }, api.Calls);
+        Assert.False(client.IsConnected);
+        Assert.True(client.IsControllerConnected);
+        Assert.Throws<InvalidOperationException>(() => client.Execute(_ => true));
+        client.Disconnect();
+        Assert.Equal("unload:0", api.Calls.Last());
+        client.ConnectLocal();
+        Assert.True(client.IsConnected);
+    }
+
+    [Fact]
+    public void ColdReset_CanReleaseRetainedChannelBeforeOpeningAgain()
+    {
+        var api = new ResetApi();
+        using var client = new YkClient(api);
+        client.ConnectLocal();
+        client.System.SysColdReset(1000);
+        client.CloseRuntimeChannel();
+        Assert.Equal("unload:0", api.Calls.Last());
+        Assert.True(client.IsControllerConnected);
+        Assert.False(client.IsConnected);
+        client.OpenRuntimeChannel();
+        Assert.True(client.IsConnected);
+    }
+
+    [Fact]
+    public void WarmReset_PreservesChannelAndPropagatesSdkFailure()
+    {
+        var api = new ResetApi();
+        using var client = new YkClient(api);
+        client.ConnectLocal();
+        client.System.SysWarmReset(YKE_NODE.YKE_ECAT_A);
+        Assert.Equal("warm:0:YKE_ECAT_A", api.Calls.Last());
+        Assert.True(client.IsConnected);
+        api.FailReset = true;
+        Assert.Throws<YkException>(() => client.System.SysWarmReset(YKE_NODE.YKE_ECAT_B));
+        Assert.Throws<YkException>(() => client.System.SysColdReset(1000));
+        Assert.True(client.IsConnected);
+    }
+
+    [Fact]
+    public void Reset_RejectsInvalidParametersAndDisconnectedCallsBeforeSdk()
+    {
+        var api = new ResetApi();
+        using var client = new YkClient(api);
+        Assert.Throws<InvalidOperationException>(() => client.System.SysColdReset(1000));
+        Assert.Throws<InvalidOperationException>(() => client.System.SysWarmReset(YKE_NODE.YKE_ECAT_A));
+        Assert.Throws<ArgumentOutOfRangeException>(() => client.System.SysColdReset(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => client.System.SysColdReset(double.NaN));
+        Assert.Throws<ArgumentOutOfRangeException>(() => client.System.SysWarmReset((YKE_NODE)999));
+        Assert.Empty(api.Calls);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ToolReset_RoutesToSdkAndRefreshesColdResetState(bool cold)
+    {
+        var api = new ResetApi();
+        var hardware = new ResetHardware(new YkClient(api));
+        var manager = new HardwareManager();
+        manager.RegisterController(hardware);
+        var vm = new MainWindowViewModel(new YkDiagnosticSession(manager, hardware.ControllerId));
+        try
+        {
+            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+            var command = cold ? vm.SystemPage.ColdResetCommand : vm.SystemPage.WarmResetCommand;
+            await command.ExecuteAsync(null);
+            Assert.Equal(new[] { "load:0" }, api.Calls);
+            await vm.SystemPage.ConfirmCommand.ExecuteAsync(null);
+            Assert.Equal(cold ? "cold:0:1000" : "warm:0:YKE_ECAT_A", api.Calls.Last());
+            Assert.Equal(!cold, vm.IsConnected);
+            Assert.Equal(!cold, hardware.IsConnected);
+            if (cold)
+            {
+                Assert.False(vm.ExecuteCommand.CanExecute(null));
+                Assert.False(vm.SystemPage.ColdResetCommand.CanExecute(null));
+                Assert.Contains("重新连接", vm.ResultJson);
+                Assert.True(vm.SystemPage.DisconnectCommand.CanExecute(null));
+                await vm.SystemPage.DisconnectCommand.ExecuteAsync(null);
+                await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+                Assert.True(vm.IsConnected);
+            }
+        }
+        finally
+        {
+            await vm.ShutdownAsync();
+        }
+    }
+
+    private sealed class ResetHardware(YkClient client) : YkEthercatHardware(client);
+
+    private sealed class ResetApi : YkConnectionApi
+    {
+        public List<string> Calls { get; } = [];
+        public bool FailReset { get; set; }
+        public override YKE_RESULT_CODE Load(int handle) { Calls.Add($"load:{handle}"); return 0; }
+        public override YKE_RESULT_CODE Unload(int handle) { Calls.Add($"unload:{handle}"); return 0; }
+        public override YKE_RESULT_CODE ColdReset(int handle, double delay)
+        {
+            Calls.Add($"cold:{handle}:{delay}");
+            return FailReset ? (YKE_RESULT_CODE)(-1) : 0;
+        }
+        public override YKE_RESULT_CODE WarmReset(int handle, YKE_NODE master)
+        {
+            Calls.Add($"warm:{handle}:{master}");
+            return FailReset ? (YKE_RESULT_CODE)(-1) : 0;
+        }
     }
 }

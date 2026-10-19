@@ -62,6 +62,39 @@ public sealed class YkDiagnosticToolTests
         }
     }
 
+    [Theory]
+    [InlineData("System.SysColdReset", "{\"delay\":1000}")]
+    [InlineData("System.SysWarmReset", "{\"master\":\"YKE_ECAT_A\"}")]
+    public async Task SystemReset_RequiresConnectionAndConfirmationAndCanBeCancelled(string key, string json)
+    {
+        var session = new FakeSession();
+        var vm = new MainWindowViewModel(session);
+        var command = key == "System.SysColdReset" ? vm.SystemPage.ColdResetCommand : vm.SystemPage.WarmResetCommand;
+        try
+        {
+            Assert.False(command.CanExecute(null));
+            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+            Assert.True(command.CanExecute(null));
+            await command.ExecuteAsync(null);
+            Assert.True(vm.IsConfirmationPending);
+            Assert.Equal(0, session.Executions);
+            Assert.Contains(key, vm.PendingSummary);
+            Assert.False(command.CanExecute(null));
+            vm.CancelCommand.Execute(null);
+            Assert.Equal(0, session.Executions);
+            await command.ExecuteAsync(null);
+            await vm.ConfirmCommand.ExecuteAsync(null);
+            Assert.Equal(key, session.LastKey);
+            Assert.Equal(json, session.LastJson);
+            Assert.Equal(1, session.Executions);
+            Assert.Contains(key, vm.LogText);
+        }
+        finally
+        {
+            await vm.ShutdownAsync();
+        }
+    }
+
     [Fact]
     public async Task LibraryVersion_CommandPagePreservesReturnedStringAndSerializedResult()
     {

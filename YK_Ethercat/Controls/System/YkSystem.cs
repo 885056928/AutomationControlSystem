@@ -53,6 +53,23 @@ public sealed class YkSystem
         });
     }
 
+    /// <summary>冷复位，重启实时系统与 Runtime；成功后须等待服务恢复并重新建立连接。</summary>
+    /// <param name="delay">服务停止至重新启动的延时，单位毫秒，必须为有限非负数。</param>
+    public void SysColdReset(double delay)
+    {
+        YkValidation.Finite(delay, nameof(delay));
+        if (delay < 0) throw new ArgumentOutOfRangeException(nameof(delay));
+        _client.ColdReset(delay);
+    }
+
+    /// <summary>热复位指定主站，停止轴并关闭输出；复位主站 A 时默认同时复位其他节点。</summary>
+    /// <param name="master">SDK 定义的主站节点。</param>
+    public void SysWarmReset(YKE_NODE master)
+    {
+        YkValidation.EnumValue(master, nameof(master));
+        _client.WarmReset(master);
+    }
+
     /// <summary>获取系统配置信息。失败抛出 YkException。</summary>
     public YKS_SysProfile GetSysProfile()
     {

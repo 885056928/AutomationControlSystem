@@ -152,8 +152,15 @@ public class YkEthercatHardware : IHardwareController
                 ExceptionDispatchInfo.Capture(error.InnerException).Throw();
                 throw;
             }
+            finally
+            {
+                // 冷复位改变通道可用性，成功与失败都以底层实际资源状态刷新快照。
+                if (command.Key == "System.SysColdReset") UpdateConnectionState();
+            }
             if (command.Group == "Axis" && command.Name is "StartHome" or "MoveAbsolute" or "MoveRelative" or "MoveAbsoluteEx" or "MoveRelativeEx" or "MoveVelocity")
                 _movingAxes.Add((uint)arguments[0]!);
+            if (command.Key == "System.SysColdReset")
+                return "冷复位指令已接受，实时系统和 Runtime 将重启；请等待服务恢复后断开并重新连接控制器。";
             return command.Method.ReturnType == typeof(void)
                 ? "SDK 已接受指令，请使用相应读取指令确认实际状态。"
                 : JsonSerializer.Serialize(result, command.Method.ReturnType, YkDiagnosticCommand.JsonOptions);
