@@ -108,6 +108,13 @@ public sealed class HardwareManager : IAsyncDisposable
     /// <summary>返回指定控制器的轴编号容量，由启动程序据此校验输入。</summary>
     public uint GetControllerAxisCapacity(string controllerId) => GetRequiredController(controllerId).AxisCapacity;
 
+    /// <summary>返回该控制器的数字输入/输出位地址容量，不探测设备或回退到其他控制器。</summary>
+    public (uint InputBits, uint OutputBits) GetControllerDigitalIoCapacity(string controllerId)
+    {
+        var controller = GetRequiredController(controllerId);
+        return (controller.DigitalInputBitCapacity, controller.DigitalOutputBitCapacity);
+    }
+
     /// <summary>读取指定控制器的连接状态。</summary>
     public bool IsControllerConnected(string controllerId) => GetRequiredController(controllerId).IsControllerConnected;
 

@@ -9,6 +9,10 @@ public interface IHardwareController : IDisposable
     bool IsConnected { get; }
     bool IsControllerConnected { get; }
     uint AxisCapacity { get; }
+    /// <summary>数字输入地址空间的位容量，非实际通道数；0 表示未提供扫描边界。</summary>
+    uint DigitalInputBitCapacity => 0;
+    /// <summary>数字输出地址空间的位容量，非实际通道数；0 表示未提供扫描边界。</summary>
+    uint DigitalOutputBitCapacity => 0;
     IReadOnlyList<YkDiagnosticCommand> Commands { get; }
 
     void AttachLocalController();

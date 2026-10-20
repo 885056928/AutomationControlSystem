@@ -218,7 +218,10 @@ public sealed class YkDiagnosticToolTests
         var other = new RoutedController("other", catalog.Commands);
         manager.RegisterController(selected);
         manager.RegisterController(other);
-        var vm = new MainWindowViewModel(new YkDiagnosticSession(manager, "SELECTED"));
+        var session = new YkDiagnosticSession(manager, "SELECTED");
+        Assert.Equal(8u, session.DigitalInputBitCapacity);
+        Assert.Equal(16u, session.DigitalOutputBitCapacity);
+        var vm = new MainWindowViewModel(session);
         try
         {
             await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
@@ -287,6 +290,8 @@ public sealed class YkDiagnosticToolTests
         public bool IsConnected { get; private set; }
         public bool IsControllerConnected { get; private set; }
         public uint AxisCapacity => 4;
+        public uint DigitalInputBitCapacity => 8;
+        public uint DigitalOutputBitCapacity => 16;
         public IReadOnlyList<YkDiagnosticCommand> Commands => commands;
         public int Calls { get; private set; }
         public uint? StoppedAxis { get; private set; }

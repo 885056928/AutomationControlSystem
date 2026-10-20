@@ -216,6 +216,7 @@ public sealed class MainWindowViewModel : ObservableObject
     {
         _closing = true;
         AxisPage.CancelReciprocation();
+        IoPage.CancelScan();
         _pending = null;
         Notify();
         try

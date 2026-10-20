@@ -40,6 +40,9 @@ public class YkEthercatHardware : IHardwareController
     public IReadOnlyList<YkDiagnosticCommand> Commands => Catalog;
     public static uint AxisCapacity => (uint)YKE_SYSTEM_DEFINE.YKE_AXIS_NUM;
     uint IHardwareController.AxisCapacity => AxisCapacity;
+    // 扫描边界取 SDK 地址容量，不能作为实际接线或在线点数显示。
+    public uint DigitalInputBitCapacity => (uint)YKE_SYSTEM_DEFINE.YKE_DIGITAL_INPUT_NUM;
+    public uint DigitalOutputBitCapacity => (uint)YKE_SYSTEM_DEFINE.YKE_DIGITAL_OUTPUT_NUM;
     public static uint DigitalByteCapacity => (uint)YKE_SYSTEM_DEFINE.YKE_DIGITAL_INPUT_NUM / 8;
     /// <summary>选择本机控制器句柄，Runtime 通道由调用方单独打开。</summary>
     public virtual void AttachLocalController()

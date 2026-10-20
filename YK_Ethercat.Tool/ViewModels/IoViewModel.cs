@@ -23,6 +23,8 @@ public sealed class IoViewModel : ObservableObject
         AddOutputCommand = new RelayCommand(ExecuteAddOutput, CanAddOutput);
         RemovePointCommand = new RelayCommand(ExecuteRemovePoint, CanRemovePoint);
         TogglePointOutputCommand = new AsyncRelayCommand(ExecuteTogglePointOutput, CanTogglePointOutput, _owner.ReportError);
+        ScanHardwareCommand = new AsyncRelayCommand(ExecuteScanHardware, CanScanHardware, _owner.ReportError);
+        CancelScanCommand = new RelayCommand(ExecuteCancelScan, CanCancelScan);
         _readTimer.Tick += OnReadTimerTick;
     }
 
@@ -31,6 +33,12 @@ public sealed class IoViewModel : ObservableObject
     private readonly YkDiagnosticSession _session;
     private readonly ObservableCollection<IoPointViewModel> _inputPoints = [];
     private readonly ObservableCollection<IoPointViewModel> _outputPoints = [];
+    private const uint BitsPerByte = 8;
+    private CancellationTokenSource? _scanCancellation;
+    private bool _scanning;
+    private string _scanStatus = "扫描有效字节并展开为位地址；映射容量不等同于实际物理通道数。";
+    public string ScanStatus { get => _scanStatus; private set => SetProperty(ref _scanStatus, value); }
+    private sealed record MappingScanResult(IReadOnlyList<uint> Inputs, IReadOnlyList<uint> Outputs, bool Cancelled);
     public ReadOnlyObservableCollection<IoPointViewModel> InputPoints { get; }
     public ReadOnlyObservableCollection<IoPointViewModel> OutputPoints { get; }
     public int InputPointCount => InputPoints.Count;
@@ -93,9 +101,128 @@ public sealed class IoViewModel : ObservableObject
     public RelayCommand AddOutputCommand { get; }
     public RelayCommand RemovePointCommand { get; }
     public AsyncRelayCommand TogglePointOutputCommand { get; }
+    public AsyncRelayCommand ScanHardwareCommand { get; }
+    public RelayCommand CancelScanCommand { get; }
     #endregion
 
     #region 方法
+    private bool CanScanHardware(object? parameter) => IsEditable && IsConnected
+        && Supports("Io.ReadInputLocation") && Supports("Io.ReadOutputLocation")
+        && _session.DigitalInputBitCapacity > 0 && _session.DigitalOutputBitCapacity > 0;
+
+    private bool CanCancelScan(object? parameter) => _scanning && _scanCancellation is { IsCancellationRequested: false };
+    private void ExecuteCancelScan(object? parameter) => CancelScan();
+
+    /// <summary>取消只阻止后续查询；在途 SDK 调用仍由主窗口等待其真实返回。</summary>
+    internal void CancelScan()
+    {
+        if (!CanCancelScan(null)) return;
+        _scanCancellation!.Cancel();
+        ScanStatus = "正在取消扫描，等待当前读取返回；监控列表未更改。";
+        CancelScanCommand.RaiseCanExecuteChanged();
+    }
+
+    /// <summary>扫描优先于后续轮询，完整成功才合并结果；失败或取消不留下半套点位。</summary>
+    private async Task ExecuteScanHardware(object? parameter)
+    {
+        using var cancellation = new CancellationTokenSource();
+        _scanCancellation = cancellation;
+        _scanning = true;
+        _manualPending = true;
+        ScanStatus = "正在扫描输入/输出硬件映射，请稍候；可取消后续查询。";
+        RefreshState();
+        try
+        {
+            await _automaticReadTask;
+            if (cancellation.IsCancellationRequested || _owner.IsClosing || !IsConnected)
+            {
+                ScanStatus = "扫描已取消，监控列表未更改。";
+                return;
+            }
+            if (!_owner.IsEditable) throw new InvalidOperationException("当前有其他操作正在执行，未扫描 IO 映射。");
+            MappingScanResult? result = null;
+            await _owner.RunAsync("扫描 IO 硬件映射", () => ReadHardwareMappings(cancellation.Token, out result),
+                completed: _ => MergeHardwareMappings(result!, cancellation.IsCancellationRequested),
+                reportStatus: false, failed: ReportScanFailure);
+        }
+        catch
+        {
+            ReportScanFailure();
+            throw;
+        }
+        finally
+        {
+            _scanning = false;
+            _manualPending = false;
+            _scanCancellation = null;
+            RefreshState();
+        }
+    }
+
+    private string ReadHardwareMappings(CancellationToken cancellation, out MappingScanResult result)
+    {
+        var inputs = new List<uint>();
+        var outputs = new List<uint>();
+        ReadMappedBytes(false, _session.DigitalInputBitCapacity / BitsPerByte, inputs, cancellation);
+        ReadMappedBytes(true, _session.DigitalOutputBitCapacity / BitsPerByte, outputs, cancellation);
+        result = new MappingScanResult(inputs, outputs, cancellation.IsCancellationRequested);
+        return "IO 硬件映射扫描已结束。";
+    }
+
+    /// <summary>无效字节是地址空洞，必须继续扫描；SDK 错误或异常 valid 不可伪装成空洞。</summary>
+    private void ReadMappedBytes(bool output, uint capacity, List<uint> mapped, CancellationToken cancellation)
+    {
+        var key = output ? "Io.ReadOutputLocation" : "Io.ReadInputLocation";
+        for (uint index = 0; index < capacity; index++)
+        {
+            if (cancellation.IsCancellationRequested) return;
+            var json = JsonSerializer.Serialize(new { byteIndex = index });
+            using var document = JsonDocument.Parse(_session.Execute(key, json));
+            if (!document.RootElement.TryGetProperty("valid", out var flag))
+                throw new InvalidOperationException($"{(output ? "输出" : "输入")}字节 {index} 的映射缺少有效标志。");
+            var valid = flag.ValueKind switch
+            {
+                JsonValueKind.String when flag.GetString() == "YKE_TRUE" => true,
+                JsonValueKind.String when flag.GetString() == "YKE_FALSE" => false,
+                JsonValueKind.Number when flag.TryGetInt32(out var number) && number == 1 => true,
+                JsonValueKind.Number when flag.TryGetInt32(out var number) && number == 0 => false,
+                _ => throw new InvalidOperationException($"{(output ? "输出" : "输入")}字节 {index} 的映射有效标志无效。")
+            };
+            if (valid) mapped.Add(index);
+        }
+    }
+
+    private void MergeHardwareMappings(MappingScanResult result, bool cancelled)
+    {
+        if (result.Cancelled || cancelled || _owner.IsClosing)
+        {
+            ScanStatus = "扫描已取消，监控列表未更改。";
+            return;
+        }
+        var inputs = MergeMappedBytes(result.Inputs, _inputPoints, false);
+        var outputs = MergeMappedBytes(result.Outputs, _outputPoints, true);
+        ScanStatus = $"扫描完成：输入 {result.Inputs.Count} 个有效字节，输出 {result.Outputs.Count} 个有效字节；新增输入 {inputs} 个位地址，新增输出 {outputs} 个位地址。";
+    }
+
+    /// <summary>保留已有对象及状态，仅补齐未监控的位地址；不据此声明模块在线或物理通道数。</summary>
+    private static int MergeMappedBytes(IReadOnlyList<uint> bytes, ObservableCollection<IoPointViewModel> points, bool output)
+    {
+        var existing = points.Select(point => (point.ByteIndex, point.BitOffset)).ToHashSet();
+        var added = 0;
+        foreach (var index in bytes)
+        {
+            for (uint bit = 0; bit < BitsPerByte; bit++)
+            {
+                if (!existing.Add((index, bit))) continue;
+                points.Add(new IoPointViewModel(index, bit, output));
+                added++;
+            }
+        }
+        return added;
+    }
+
+    private void ReportScanFailure() => ScanStatus = "扫描失败，监控列表未更改，请查看底栏错误信息。";
+
     private bool HasAddress(bool output)
     {
         if (!TryReadIndex(output ? OutputByteIndex : InputByteIndex, out var index)
@@ -407,6 +534,8 @@ public sealed class IoViewModel : ObservableObject
         AddOutputCommand.RaiseCanExecuteChanged();
         RemovePointCommand.RaiseCanExecuteChanged();
         TogglePointOutputCommand.RaiseCanExecuteChanged();
+        ScanHardwareCommand.RaiseCanExecuteChanged();
+        CancelScanCommand.RaiseCanExecuteChanged();
         UpdateReadSchedule();
     }
     #endregion

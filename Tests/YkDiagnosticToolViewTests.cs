@@ -14,6 +14,55 @@ public sealed class YkDiagnosticToolViewTests
     [Theory]
     [InlineData(980, 720)]
     [InlineData(1280, 820)]
+    public async Task IoHardwareScan_BindsActionsMergesMappingsAndVirtualizesLongLists(int width, int height)
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var session = new YkIoMappingScanTests.MappingSession();
+            var vm = new MainWindowViewModel(session);
+            var window = new MainWindow(vm) { Width = width, Height = height };
+            Exception? failure = null;
+            window.ContentRendered += async (_, _) =>
+            {
+                try
+                {
+                    vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "IoControl");
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    var view = Assert.Single(VisualChildren(window).OfType<IoView>());
+                    var scan = (Button)view.FindName("ScanHardwareButton");
+                    Assert.Same(vm.IoPage.ScanHardwareCommand, scan.Command);
+                    Assert.False(scan.IsEnabled);
+                    await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+                    await vm.IoPage.ScanHardwareCommand.ExecuteAsync(null);
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    var list = (ListBox)view.FindName("InputPointsList");
+                    Assert.Equal(16, list.Items.Count);
+                    Assert.True(VirtualizingPanel.GetIsVirtualizing(list));
+                    Assert.True(VisualChildren(list).OfType<ListBoxItem>().Count() < list.Items.Count);
+                    Assert.Equal(((SolidColorBrush)view.FindResource("TextPrimaryBrush")).Color,
+                        ((SolidColorBrush)list.Foreground).Color);
+                    Assert.Contains("扫描完成", ((TextBlock)view.FindName("ScanStatusDisplay")).Text);
+                    Assert.False(((Button)view.FindName("CancelScanButton")).IsEnabled);
+                    Assert.InRange(scan.TranslatePoint(new Point(0, scan.ActualHeight), view).Y, 0, view.ActualHeight);
+                    Capture(window, $"yk-tool-io-hardware-scan-{width}.png");
+                }
+                catch (Exception error)
+                {
+                    failure = error;
+                }
+                finally
+                {
+                    window.Close();
+                }
+            };
+            window.ShowDialog();
+            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        });
+    }
+
+    [Theory]
+    [InlineData(980, 720)]
+    [InlineData(1280, 820)]
     public async Task IoPage_ListsManuallyAddedPointsAndBindsIndividualOutputActions(int width, int height)
     {
         await StaTestRunner.RunAsync(() =>

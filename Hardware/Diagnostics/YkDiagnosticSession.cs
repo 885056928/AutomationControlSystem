@@ -29,6 +29,8 @@ public class YkDiagnosticSession : IDisposable
     public string ControllerId { get; }
     public IReadOnlyList<YkDiagnosticCommand> Commands => _hardwareManager.GetControllerCommands(ControllerId);
     public virtual uint AxisCapacity => _hardwareManager.GetControllerAxisCapacity(ControllerId);
+    public virtual uint DigitalInputBitCapacity => _hardwareManager.GetControllerDigitalIoCapacity(ControllerId).InputBits;
+    public virtual uint DigitalOutputBitCapacity => _hardwareManager.GetControllerDigitalIoCapacity(ControllerId).OutputBits;
     // 界面读取生命周期快照，不等待设备指令持有的原生调用锁。
     public virtual bool IsConnected => _connected;
     public virtual bool IsControllerConnected => _controllerConnected;

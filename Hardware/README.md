@@ -33,3 +33,6 @@ Controllers/YkEthercatHardware 封装本机连接、轴状态和指令、数字 
 IHardwareController 接口定义在 Hardware，由现有 YkEthercatHardware 实现优易控适配；指令反射目录、SDK 调用、运动归属和退出停止均由适配器负责。调用顺序为 Tool → YkDiagnosticSession → HardwareManager（ControllerId）→ IHardwareController → YkEthercatHardware → YK_Ethercat → 厂商 SDK。YK_Ethercat 保持底层封装职责，不反向引用 Hardware。
 
 会话只保存管理器和控制器标识，将连接、通道操作、执行、停止与释放交给管理器；Commands 与 AxisCapacity 均从指定控制器取得。默认构造在 Hardware 内创建管理器并注册本机优易控适配器，注入 HardwareManager 与 ControllerId 时复用已注册控制器。管理器对未知 ControllerId 明确报错，不选择其他控制器兜底；单个会话的释放只针对其指定控制器。既有通用硬件连接注册接口保持兼容。
+
+
+数字 IO 映射扫描的地址边界通过 `IHardwareController.DigitalInputBitCapacity` / `DigitalOutputBitCapacity` 提供，由 HardwareManager 按 ControllerId 路由到 YkDiagnosticSession。容量来自控制器 SDK，非实际物理点数；接口默认 0 表示未提供扫描边界，不回退到优易控常量。读取映射仍走原 ExecuteCommand 路由，连接和资源归属不变。
