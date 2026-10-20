@@ -25,7 +25,7 @@ public partial class App : Application
         if (_singleInstanceGuard is null)
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            new StartupErrorWindow().ShowDialog();
+            MessageDialogService.ShowError("程序已打开,请勿重复启动", "启动失败");
             Shutdown(1);
             return;
         }

@@ -158,10 +158,10 @@ public sealed class YkDiagnosticToolViewTests
                     Assert.True(coldReset.Focus());
                     await vm.SystemPage.ColdResetCommand.ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                    Assert.True(((Button)page.FindName("ResetCancelButton")).IsKeyboardFocused);
-                    var dialog = Assert.IsType<Grid>(page.FindName("ResetConfirmationPanel"));
+                    var dialog = Assert.IsType<WpfControlLibrary.Controls.MessageDialog>(page.FindName("ResetConfirmationPanel"));
+                    Assert.True(((Button)dialog.FindName("CancelButton")).IsKeyboardFocused);
                     Assert.Equal(System.Windows.Input.KeyboardNavigationMode.Cycle, System.Windows.Input.KeyboardNavigation.GetTabNavigation(dialog));
-                    var prompt = Assert.IsType<TextBlock>(page.FindName("ResetConfirmationMessage"));
+                    var prompt = Assert.IsType<TextBlock>(dialog.FindName("MessageText"));
                     Assert.Equal("是否执行冷复位？", prompt.Text);
                     Assert.DoesNotContain(VisualChildren(dialog).OfType<TextBlock>(), text => text.Text.Contains("System.") || text.Text.Contains("delay") || text.Text.Contains("master") || text.Text.Contains("{"));
                     Assert.False(disconnect.IsEnabled);

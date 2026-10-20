@@ -1,6 +1,7 @@
 <UserControl x:Class="Pages.Views.PermissionManagementView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:UI="clr-namespace:WpfControlLibrary.Controls;assembly=WpfControlLibrary"
              Foreground="{DynamicResource TextPrimaryBrush}">
     <UserControl.Resources>
         <ResourceDictionary>
@@ -71,19 +72,6 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
-                <Border Grid.Row="2" Margin="0,12,0,0" Padding="12" BorderThickness="1"
-                        BorderBrush="{DynamicResource AccentBrush}"
-                        Visibility="{Binding IsConfirming, Converter={StaticResource PermissionVisibility}}">
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Permission_ConfirmHint}" TextWrapping="Wrap" />
-                        <WrapPanel Margin="0,8,0,0">
-                            <Button MinHeight="32" MinWidth="90" Margin="0,0,8,0" Padding="10,4"
-                                    Command="{Binding CancelSaveCommand}" Content="{DynamicResource Permission_Cancel}" />
-                            <Button MinHeight="32" MinWidth="90" Padding="10,4"
-                                    Command="{Binding ConfirmSaveCommand}" Content="{DynamicResource Permission_ConfirmSave}" />
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
                 <StackPanel Grid.Row="3" Margin="0,12,0,0">
                     <WrapPanel>
                         <Button MinHeight="34" MinWidth="90" Padding="12,4" Margin="0,0,8,0"
@@ -97,5 +85,10 @@
                 </StackPanel>
             </Grid>
         </Border>
+        <UI:MessageDialog x:Name="PermissionDialog" Grid.ColumnSpan="3" IsOpen="{Binding IsConfirming, Mode=OneWay}"
+                          Kind="Confirmation" ShowCancelButton="True" Title="{DynamicResource Dialog_ConfirmationTitle}"
+                          Message="{DynamicResource Permission_ConfirmHint}" ConfirmText="{DynamicResource Permission_ConfirmSave}"
+                          CancelText="{DynamicResource Permission_Cancel}"
+                          ConfirmCommand="{Binding ConfirmSaveCommand}" CancelCommand="{Binding CancelSaveCommand}" />
     </Grid>
 </UserControl>

@@ -22,7 +22,7 @@ Views 目录仅存放页面及后台代码；Selectors/DiagnosticPageTemplateSel
 
 SystemView 绑定 SystemViewModel，提供连接控制器、断开控制器、冷复位和热复位。连接一次建立本机控制器及 Runtime 通道；断开前由硬件层确认本工具启动的运动已停止，再释放资源。仅支持本机共享内存句柄 0。
 
-冷复位默认服务重启间隔 1000ms，重启实时系统和 Runtime；成功后立即禁止普通设备指令，保留待释放资源，等待服务恢复后手动断开并重新连接。热复位默认主站 A（含其他节点），停止轴并关闭输出。复位先显示实际指令及参数，取消或 Escape 不下发，确认后才经 Hardware 路由执行；返回成功仅表示 SDK 接受，完成情况需回读确认，不自动重试或重连。
+冷复位默认服务重启间隔 1000ms，重启实时系统和 Runtime；成功后立即禁止普通设备指令，保留待释放资源，等待服务恢复后手动断开并重新连接。热复位默认主站 A（含其他节点），停止轴并关闭输出。复位使用 WpfControlLibrary 的 MessageDialog，仅显示是否执行及取消/执行按钮，取消或 Escape 不下发，确认后才经 Hardware 路由执行；返回成功仅表示 SDK 接受，完成情况需回读确认，不自动重试或重连。
 
 ### 轴控制
 
@@ -77,3 +77,5 @@ Tool → YkDiagnosticSession → HardwareManager（ControllerId）→ IHardwareC
 - 切换目标、断开连接或确认控制器复位会废弃本页队列记录；新提交替换记录，不取消先前传输。忙碌时固定参数，退出等待真实调用结束；不自动重试写入。
 
 参数范围、队列有效性、错误和离线界面已采用模拟会话验证，真实从站映射和对象访问需在设备环境确认。
+
+控制器复位确认统一使用 `WpfControlLibrary.Controls.MessageDialog`，复用现有 ConfirmCommand / CancelCommand，不展示 SDK 指令及参数，默认聚焦取消并支持 Escape；确认后的设备调用及底栏反馈保持不变。

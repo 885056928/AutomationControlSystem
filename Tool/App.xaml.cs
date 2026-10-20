@@ -2,6 +2,7 @@
 using System.Windows;
 using Tool.ViewModels;
 using Tool.Views;
+using WpfControlLibrary.Services;
 
 namespace Tool;
 
@@ -32,7 +33,9 @@ public partial class App : Application
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             // 配置损坏或不可读时明确报告并停止启动，保留文件供用户修正。
-            MessageBox.Show(exception.Message, "配置加载失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            // 启动失败时提示窗可能是首个 WPF 窗口，关闭提示后由此处统一返回失败退出码。
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            MessageDialogService.ShowError(exception.Message, "配置加载失败");
             Shutdown(1);
         }
     }
