@@ -66,23 +66,44 @@
                 </Border>
             </StackPanel>
         </ScrollViewer>
-        <Grid x:Name="ResetConfirmationPanel"
-              Visibility="{Binding IsConfirmationPending, Converter={StaticResource VisibleWhenTrue}}"
-              IsVisibleChanged="OnConfirmationVisibilityChanged"
-              KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle"
-              AutomationProperties.Name="复位确认">
+        <Grid
+            x:Name="ResetConfirmationPanel"
+            AutomationProperties.Name="复位确认"
+            IsVisibleChanged="OnConfirmationVisibilityChanged"
+            KeyboardNavigation.DirectionalNavigation="Cycle"
+            KeyboardNavigation.TabNavigation="Cycle"
+            Visibility="{Binding IsConfirmationPending, Converter={StaticResource VisibleWhenTrue}}">
             <Border Background="{DynamicResource CanvasBrush}" Opacity="0.82" />
-            <Border x:Name="ResetConfirmationDialog" Width="360" Padding="24"
-                    HorizontalAlignment="Center" VerticalAlignment="Center"
-                    Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource AccentBrush}"
-                    BorderThickness="1" CornerRadius="8">
+            <Border
+                x:Name="ResetConfirmationDialog"
+                Width="360"
+                Padding="24"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource AccentBrush}"
+                BorderThickness="1"
+                CornerRadius="8">
                 <StackPanel>
-                    <TextBlock x:Name="ResetConfirmationMessage" Text="{Binding ResetConfirmationMessage}"
-                               FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,24"
-                               Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite" />
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button x:Name="ResetCancelButton" Content="取消" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
-                        <Button x:Name="ResetConfirmButton" Content="执行" Command="{Binding ConfirmCommand}" />
+                    <TextBlock
+                        x:Name="ResetConfirmationMessage"
+                        Margin="0,0,0,24"
+                        AutomationProperties.LiveSetting="Polite"
+                        FontSize="16"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource TextPrimaryBrush}"
+                        Text="{Binding ResetConfirmationMessage}"
+                        TextWrapping="Wrap" />
+                    <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                        <Button
+                            x:Name="ResetCancelButton"
+                            Margin="0,0,8,0"
+                            Command="{Binding CancelCommand}"
+                            Content="取消" />
+                        <Button
+                            x:Name="ResetConfirmButton"
+                            Command="{Binding ConfirmCommand}"
+                            Content="执行" />
                     </StackPanel>
                 </StackPanel>
             </Border>
