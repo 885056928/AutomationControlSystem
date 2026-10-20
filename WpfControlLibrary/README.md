@@ -19,3 +19,7 @@ bool accepted = MessageDialogService.Confirm("是否继续？", "操作确认", 
 仅确认返回 true；取消、Escape 或关闭返回 false。未指定 owner 时选择当前应用活动窗口，没有窗口时居中显示。独立窗口与页内提示复用同一控件，不调用系统 MessageBox。主题沿用当前动态资源，缺失时回退到库内工业暗色主题；默认按钮及标题支持 Language 中英文资源。参数编辑窗、文件选择器和内联校验不由此组件代替。
 
 `MessageDialogService.Choose` 提供是/否/取消三项选择，分别返回 `MessageDialogResult.Yes`、`No`、`Cancel`，关闭或 Escape 返回取消。三项文字均可设置；页内控件通过 `ShowNoButton`、`NoText`、`NoCommand` 和 `Declined` 事件扩展否选项，原有确认/取消弹窗不变。
+
+## 运控表格样式
+
+`Themes/MotionTable.xaml` 提供 `MotionConfigTable` / `MotionConfigCellText` 及表头、单元格样式，沿用 Main 原运控表格的主题颜色、只读行为和虚拟化。Main 的 MotionControlStyles 与优易控工具 IO 页共同引用，避免工具依赖 Pages 或重复实现表格外观。

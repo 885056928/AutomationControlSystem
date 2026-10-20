@@ -35,10 +35,15 @@ public sealed class YkDiagnosticToolViewTests
                     await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
                     await vm.IoPage.ScanHardwareCommand.ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                    var list = (ListBox)view.FindName("InputPointsList");
+                    var list = Assert.IsType<DataGrid>(view.FindName("InputPointsList"));
                     Assert.Equal(16, list.Items.Count);
                     Assert.True(VirtualizingPanel.GetIsVirtualizing(list));
-                    Assert.True(VisualChildren(list).OfType<ListBoxItem>().Count() < list.Items.Count);
+                    Assert.True(list.EnableRowVirtualization);
+                    Assert.True(list.EnableColumnVirtualization);
+                    Assert.True(list.IsReadOnly);
+                    Assert.False(list.AutoGenerateColumns);
+                    Assert.Equal(new[] { "字节", "位", "状态", "移除" }, list.Columns.Select(column => column.Header));
+                    Assert.True(VisualChildren(list).OfType<DataGridRow>().Count() < list.Items.Count);
                     Assert.Equal(((SolidColorBrush)view.FindResource("TextPrimaryBrush")).Color,
                         ((SolidColorBrush)list.Foreground).Color);
                     Assert.Contains("扫描完成", ((TextBlock)view.FindName("ScanStatusDisplay")).Text);
@@ -109,7 +114,8 @@ public sealed class YkDiagnosticToolViewTests
                     }
                     await WaitUntilIdle(vm);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                    var list = (ItemsControl)page.FindName("OutputPointsList");
+                    var list = Assert.IsType<DataGrid>(page.FindName("OutputPointsList"));
+                    Assert.Equal(new[] { "字节", "位", "状态", "切换", "移除" }, list.Columns.Select(column => column.Header));
                     Assert.Equal(2, list.Items.Count);
                     var toggle = Assert.Single(VisualChildren(list).OfType<Button>().Where(button => Equals(button.Content, "切换") && ReferenceEquals(button.DataContext, point)));
                     Assert.Same(point, toggle.CommandParameter);
@@ -835,7 +841,8 @@ public sealed class YkDiagnosticToolViewTests
                     Assert.Null(page.FindName("IoConfirmationPanel"));
                     Assert.Null(page.FindName("IoConfirmButton"));
                     Assert.Null(page.FindName("IoCancelButton"));
-                    Assert.True(((ScrollViewer)page.FindName("IoStatesScrollViewer")).ViewportHeight > 100);
+                    Assert.True(((DataGrid)page.FindName("InputPointsList")).ActualHeight > 80);
+                    Assert.True(((DataGrid)page.FindName("OutputPointsList")).ActualHeight > 80);
                     Assert.True(toggle.ActualWidth >= 90);
                     var togglePosition = toggle.TranslatePoint(new Point(), page);
                     Assert.True(togglePosition.X + toggle.ActualWidth <= page.ActualWidth + 1);

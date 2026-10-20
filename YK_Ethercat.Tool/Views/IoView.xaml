@@ -12,7 +12,10 @@
     PreviewMouseLeftButtonDown="OnPageMouseDown" mc:Ignorable="d">
     <UserControl.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="../Resources/DiagnosticStyles.xaml" /></ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="../Resources/DiagnosticStyles.xaml" />
+                <ResourceDictionary Source="/WpfControlLibrary;component/Themes/MotionTable.xaml" />
+            </ResourceDictionary.MergedDictionaries>
             <Style x:Key="IoStateDisplayStyle" TargetType="TextBlock">
                 <Setter Property="FontSize" Value="22" />
                 <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
@@ -25,27 +28,43 @@
                 <Setter Property="Padding" Value="0,0,0,4" />
                 <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             </Style>
-            <Style x:Key="IoPointContainer" TargetType="ListBoxItem">
-                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                <Setter Property="Padding" Value="0" />
-                <Setter Property="Focusable" Value="False" />
-                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><ContentPresenter /></ControlTemplate></Setter.Value></Setter>
+            <Style x:Key="IoTableButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                <Setter Property="MinWidth" Value="46" />
+                <Setter Property="Height" Value="28" />
+                <Setter Property="Margin" Value="2,0" />
+                <Setter Property="Padding" Value="4,0" />
             </Style>
-            <DataTemplate x:Key="IoPointTemplate" DataType="{x:Type viewModels:IoPointViewModel}">
-                <Border Padding="10" Margin="0,0,0,8" Background="{DynamicResource SurfaceRaisedBrush}" CornerRadius="4">
-                    <StackPanel>
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding StateText}" Tag="{Binding State}" Style="{StaticResource IoStateDisplayStyle}" Margin="10,0,0,0" />
-                            <TextBlock Text="{Binding AddressText}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                        </DockPanel>
-                        <WrapPanel HorizontalAlignment="Right" Margin="0,8,0,0">
-                            <Button Content="切换" Margin="0,0,8,0"
-                                    Visibility="{Binding IsOutput, Converter={StaticResource VisibleWhenTrue}}"
-                                    Command="{Binding DataContext.TogglePointOutputCommand, RelativeSource={RelativeSource AncestorType={x:Type local:IoView}}}" CommandParameter="{Binding}" />
-                            <Button Content="移除" Command="{Binding DataContext.RemovePointCommand, RelativeSource={RelativeSource AncestorType={x:Type local:IoView}}}" CommandParameter="{Binding}" />
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
+            <DataTemplate x:Key="IoTableStateTemplate">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0">
+                    <Ellipse Width="12" Height="12" Margin="0,0,6,0" Stroke="{DynamicResource BorderBrush}" StrokeThickness="1">
+                        <Ellipse.Style><Style TargetType="Ellipse">
+                            <Setter Property="Fill" Value="Transparent" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding State}" Value="False"><Setter Property="Fill" Value="{DynamicResource SurfaceBrush}" /></DataTrigger>
+                                <DataTrigger Binding="{Binding State}" Value="True"><Setter Property="Fill" Value="{DynamicResource SuccessBrush}" /></DataTrigger>
+                            </Style.Triggers>
+                        </Style></Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock Text="{Binding StateText}" AutomationProperties.LiveSetting="Polite" VerticalAlignment="Center">
+                        <TextBlock.Style><Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding State}" Value="False"><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" /></DataTrigger>
+                                <DataTrigger Binding="{Binding State}" Value="True"><Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" /></DataTrigger>
+                            </Style.Triggers>
+                        </Style></TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </DataTemplate>
+            <DataTemplate x:Key="IoTableToggleTemplate">
+                <Button Content="切换" Style="{StaticResource IoTableButton}"
+                        Command="{Binding DataContext.TogglePointOutputCommand, RelativeSource={RelativeSource AncestorType={x:Type local:IoView}}}"
+                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding AddressText}" />
+            </DataTemplate>
+            <DataTemplate x:Key="IoTableRemoveTemplate">
+                <Button Content="移除" Style="{StaticResource IoTableButton}"
+                        Command="{Binding DataContext.RemovePointCommand, RelativeSource={RelativeSource AncestorType={x:Type local:IoView}}}"
+                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding AddressText}" />
             </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
@@ -53,9 +72,7 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,12">
             <TextBlock Text="IO控制" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,8" />
-            <TextBlock Text="字节序号为 Runtime 全局地址，位偏移 0～7。填写后可添加多个输入/输出监控点。" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
-            <TextBlock Text="状态自动读取 · 每轮完成后间隔 500 ms；输出切换后回读确认。" Margin="0,4,0,0" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
-            <TextBlock Text="监控点仅在本次工具会话保留，可移除；切换页面不丢失，退出后清空。" Margin="0,4,0,0" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+            <TextBlock Text="按字节/位添加监控点；每轮完成后间隔 500 ms 读取，监控点仅在本次工具会话保留。" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
             <WrapPanel Margin="0,10,0,4">
                 <Button x:Name="ScanHardwareButton" Content="扫描硬件映射" Command="{Binding ScanHardwareCommand}" Margin="0,0,8,0" />
                 <Button x:Name="CancelScanButton" Content="取消扫描" Command="{Binding CancelScanCommand}" />
@@ -66,11 +83,12 @@
                 <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding IsConnected}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
             </TextBlock>
         </StackPanel>
-        <ScrollViewer x:Name="IoStatesScrollViewer" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <Grid>
+        <Grid x:Name="IoStatesPanel" Grid.Row="1">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Padding="14" VerticalAlignment="Top" Style="{DynamicResource PanelBorderStyle}">
-                    <StackPanel>
+                <Border Grid.Column="0" Padding="14" Style="{DynamicResource PanelBorderStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0">
                         <TextBlock Text="输入设置" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" />
                         <UniformGrid Columns="2">
                             <StackPanel Margin="0,0,10,0">
@@ -87,25 +105,31 @@
                             </StackPanel>
                         </UniformGrid>
                         <TextBlock Text="{Binding InputValidationMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" MinHeight="18" Margin="0,6,0,4" />
-                        <Border Background="{DynamicResource SurfaceRaisedBrush}" Padding="10" CornerRadius="4" Margin="0,0,0,10">
-                            <DockPanel>
-                                <TextBlock x:Name="InputStateDisplay" DockPanel.Dock="Right" Text="{Binding InputStateText}" Tag="{Binding InputState}" Style="{StaticResource IoStateDisplayStyle}" AutomationProperties.LiveSetting="Polite" />
-                                <TextBlock Text="当前地址状态" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
-                            </DockPanel>
-                        </Border>
-                        <Button x:Name="AddInputButton" Content="添加输入 IO" Command="{Binding AddInputCommand}" HorizontalAlignment="Left" />
+                        <WrapPanel Margin="0,0,0,4">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock Text="当前：" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock x:Name="InputStateDisplay" Text="{Binding InputStateText}" Tag="{Binding InputState}" Style="{StaticResource IoStateDisplayStyle}" FontSize="16" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                            </StackPanel>
+                            <Button x:Name="AddInputButton" Content="添加输入 IO" Command="{Binding AddInputCommand}" Margin="0,0,8,0" />
+                        </WrapPanel>
                         <TextBlock Text="{Binding InputAddHint}" Foreground="{DynamicResource TextSecondaryBrush}" MinHeight="18" Margin="0,4,0,6" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding InputPointCount, StringFormat=已添加输入 IO：{0}}" FontWeight="SemiBold" Margin="0,0,0,10" />
-                        <ListBox x:Name="InputPointsList" ItemsSource="{Binding InputPoints}" ItemTemplate="{StaticResource IoPointTemplate}"
-                                 MaxHeight="280" Background="Transparent" Foreground="{DynamicResource TextPrimaryBrush}" BorderThickness="0" Padding="0" Focusable="False"
-                                 ItemContainerStyle="{StaticResource IoPointContainer}" VirtualizingPanel.IsVirtualizing="True"
-                                 VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                 AutomationProperties.Name="输入 IO 监控列表" />
                     </StackPanel>
+                        <DataGrid x:Name="InputPointsList" Grid.Row="1" ItemsSource="{Binding InputPoints}"
+                                  Style="{StaticResource MotionConfigTable}" AutomationProperties.Name="输入 IO 监控表格">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="字节" Width="60" Binding="{Binding ByteIndex}" ElementStyle="{StaticResource MotionConfigCellText}" />
+                                <DataGridTextColumn Header="位" Width="40" Binding="{Binding BitOffset}" ElementStyle="{StaticResource MotionConfigCellText}" />
+                                <DataGridTemplateColumn Header="状态" Width="*" MinWidth="76" CellTemplate="{StaticResource IoTableStateTemplate}" />
+                                <DataGridTemplateColumn Header="移除" Width="56" CellTemplate="{StaticResource IoTableRemoveTemplate}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
                 </Border>
-                <Border Grid.Column="2" Padding="14" VerticalAlignment="Top" Style="{DynamicResource PanelBorderStyle}">
-                    <StackPanel>
+                <Border Grid.Column="2" Padding="14" Style="{DynamicResource PanelBorderStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0">
                         <TextBlock Text="输出设置" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" />
                         <UniformGrid Columns="2">
                             <StackPanel Margin="0,0,10,0">
@@ -122,27 +146,29 @@
                             </StackPanel>
                         </UniformGrid>
                         <TextBlock Text="{Binding OutputValidationMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" MinHeight="18" Margin="0,6,0,4" />
-                        <Border Background="{DynamicResource SurfaceRaisedBrush}" Padding="10" CornerRadius="4" Margin="0,0,0,10">
-                            <DockPanel>
-                                <TextBlock x:Name="OutputStateDisplay" DockPanel.Dock="Right" Text="{Binding OutputStateText}" Tag="{Binding OutputState}" Style="{StaticResource IoStateDisplayStyle}" AutomationProperties.LiveSetting="Polite" />
-                                <TextBlock Text="当前地址状态" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
-                            </DockPanel>
-                        </Border>
-                        <WrapPanel>
+                        <WrapPanel Margin="0,0,0,4">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock Text="当前：" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock x:Name="OutputStateDisplay" Text="{Binding OutputStateText}" Tag="{Binding OutputState}" Style="{StaticResource IoStateDisplayStyle}" FontSize="16" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                            </StackPanel>
                             <Button x:Name="AddOutputButton" Content="添加输出 IO" Command="{Binding AddOutputCommand}" Margin="0,0,8,0" />
                             <Button x:Name="ToggleOutputButton" Content="状态切换" Command="{Binding ToggleOutputCommand}" />
                         </WrapPanel>
                         <TextBlock Text="{Binding OutputAddHint}" Foreground="{DynamicResource TextSecondaryBrush}" MinHeight="18" Margin="0,4,0,6" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding OutputPointCount, StringFormat=已添加输出 IO：{0}}" FontWeight="SemiBold" Margin="0,0,0,10" />
-                        <ListBox x:Name="OutputPointsList" ItemsSource="{Binding OutputPoints}" ItemTemplate="{StaticResource IoPointTemplate}"
-                                 MaxHeight="280" Background="Transparent" Foreground="{DynamicResource TextPrimaryBrush}" BorderThickness="0" Padding="0" Focusable="False"
-                                 ItemContainerStyle="{StaticResource IoPointContainer}" VirtualizingPanel.IsVirtualizing="True"
-                                 VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                 AutomationProperties.Name="输出 IO 监控列表" />
                     </StackPanel>
+                        <DataGrid x:Name="OutputPointsList" Grid.Row="1" ItemsSource="{Binding OutputPoints}"
+                                  Style="{StaticResource MotionConfigTable}" AutomationProperties.Name="输出 IO 监控表格">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="字节" Width="60" Binding="{Binding ByteIndex}" ElementStyle="{StaticResource MotionConfigCellText}" />
+                                <DataGridTextColumn Header="位" Width="40" Binding="{Binding BitOffset}" ElementStyle="{StaticResource MotionConfigCellText}" />
+                                <DataGridTemplateColumn Header="状态" Width="*" MinWidth="76" CellTemplate="{StaticResource IoTableStateTemplate}" />
+                            <DataGridTemplateColumn Header="切换" Width="56" CellTemplate="{StaticResource IoTableToggleTemplate}" />
+                                <DataGridTemplateColumn Header="移除" Width="56" CellTemplate="{StaticResource IoTableRemoveTemplate}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
                 </Border>
-            </Grid>
-        </ScrollViewer>
+        </Grid>
     </Grid>
 </UserControl>

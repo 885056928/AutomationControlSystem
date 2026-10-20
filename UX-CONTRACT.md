@@ -216,3 +216,7 @@ Login and application entry only.
 - 验证：`MessageDialogTests` 覆盖两种主题、长文案、焦点与取消、自定义文本及独立窗口返回；原业务测试覆盖确认前不写入、取消不修改及明确确认后写入。
 
 `MessageDialogService.Choose` 提供是/否/取消三项选择，分别返回 `MessageDialogResult.Yes`、`No`、`Cancel`，关闭或 Escape 返回取消。三项文字均可设置；页内控件通过 `ShowNoButton`、`NoText`、`NoCommand` 和 `Declined` 事件扩展否选项，原有确认/取消弹窗不变。
+
+## 运控表格复用
+
+Main 运控页面与优易控工具 IO 页面共用 `WpfControlLibrary/Themes/MotionTable.xaml`。工具输入/输出表格只读，地址列不允许编辑，输出按行绑定原点位对象执行切换/回读，移除仅作用于本次会话列表。状态以指示灯和 ON/OFF/未知文字表达；选择及失焦保持主题对比，表格独立滚动且启用行/列虚拟化。业务权限、SDK 调用、500 ms 完成后间隔及扫描合并逻辑不变。
