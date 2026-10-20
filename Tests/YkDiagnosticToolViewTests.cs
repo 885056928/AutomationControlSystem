@@ -46,7 +46,14 @@ public sealed class YkDiagnosticToolViewTests
                     Assert.True(list.IsReadOnly);
                     Assert.True(list.ActualHeight > 300);
                     Assert.False(list.AutoGenerateColumns);
-                    Assert.Equal(new[] { "字节", "位", "状态", "移除" }, list.Columns.Select(column => column.Header));
+                    Assert.Equal(new[] { "序号", "字节", "位", "状态", "移除" }, list.Columns.Select(column => column.Header));
+                    foreach (var table in VisualChildren(view).OfType<DataGrid>())
+                    {
+                        Assert.All(table.Columns, column => Assert.True(column.Width.IsStar));
+                        var widths = table.Columns.Select(column => column.ActualWidth).ToArray();
+                        Assert.True(widths.Max() / widths.Min() < 1.6, "状态列不能挤占其他列的空间。");
+                        Assert.True(widths.Sum() <= table.ActualWidth, "最小窗口下全部列应在表格范围内显示。");
+                    }
                     Assert.True(VisualChildren(list).OfType<DataGridRow>().Count() < list.Items.Count);
                     Assert.Equal(((SolidColorBrush)view.FindResource("TextPrimaryBrush")).Color,
                         ((SolidColorBrush)list.Foreground).Color);
@@ -107,7 +114,7 @@ public sealed class YkDiagnosticToolViewTests
                     await WaitUntilIdle(vm);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     var list = Assert.IsType<DataGrid>(page.FindName("OutputPointsList"));
-                    Assert.Equal(new[] { "字节", "位", "状态", "切换", "移除" }, list.Columns.Select(column => column.Header));
+                    Assert.Equal(new[] { "序号", "字节", "位", "状态", "切换", "移除" }, list.Columns.Select(column => column.Header));
                     Assert.Equal(8, list.Items.Count);
                     var toggle = Assert.Single(VisualChildren(list).OfType<Button>().Where(button => Equals(button.Content, "切换") && ReferenceEquals(button.DataContext, point)));
                     Assert.Same(point, toggle.CommandParameter);

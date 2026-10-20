@@ -7,6 +7,37 @@ namespace Tests;
 public sealed class YkIoPointToolTests
 {
     [Fact]
+    public async Task SequenceNumbers_RemainContinuousAfterRemoveAndRescanWithoutChangingAddresses()
+    {
+        var session = new YkIoToolTests.IoSession();
+        var vm = new MainWindowViewModel(session);
+        try
+        {
+            await YkIoToolTests.ConnectAndScan(vm, session);
+            var page = vm.IoPage;
+            Assert.Equal(Enumerable.Range(1, 8), page.InputPoints.Select(point => point.SequenceNumber));
+            Assert.Equal(Enumerable.Range(1, 8), page.OutputPoints.Select(point => point.SequenceNumber));
+            var retained = page.OutputPoints[3];
+            var removed = page.OutputPoints[2];
+            page.RemovePointCommand.Execute(removed);
+            Assert.Equal(Enumerable.Range(1, 7), page.OutputPoints.Select(point => point.SequenceNumber));
+            Assert.Same(retained, page.OutputPoints[2]);
+            Assert.Equal(3u, retained.BitOffset);
+            Assert.Equal(9u, retained.ByteIndex);
+            Assert.Equal(Enumerable.Range(1, 8), page.InputPoints.Select(point => point.SequenceNumber));
+            await page.ScanHardwareCommand.ExecuteAsync(null);
+            Assert.Equal(Enumerable.Range(1, 8), page.OutputPoints.Select(point => point.SequenceNumber));
+            Assert.Same(retained, page.OutputPoints[2]);
+            Assert.Equal(removed.BitOffset, page.OutputPoints[^1].BitOffset);
+            Assert.All(session.Calls, call => Assert.DoesNotContain("Write", call.Key));
+        }
+        finally
+        {
+            await vm.ShutdownAsync();
+        }
+    }
+
+    [Fact]
     public async Task FailedPointWrite_ClearsOnlyItsOwnSnapshotAndDoesNotRetry()
     {
         var session = new YkIoToolTests.IoSession { IgnoreWrite = true };

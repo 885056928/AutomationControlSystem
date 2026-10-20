@@ -14,6 +14,9 @@ public sealed class IoPointViewModel : ObservableObject
 
     #region 属性
     private bool? _state;
+    private int _sequenceNumber;
+    /// <summary>当前方向列表内从 1 开始的显示序号，不参与硬件寻址。</summary>
+    public int SequenceNumber { get => _sequenceNumber; internal set => SetProperty(ref _sequenceNumber, value); }
     public uint ByteIndex { get; }
     public uint BitOffset { get; }
     public bool IsOutput { get; }

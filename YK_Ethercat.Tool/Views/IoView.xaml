@@ -15,6 +15,13 @@
                 <ResourceDictionary Source="../Resources/DiagnosticStyles.xaml" />
                 <ResourceDictionary Source="/WpfControlLibrary;component/Themes/MotionTable.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <!-- 使用同一份表格主题，仅在本页居中表头及单元格，避免状态列占满剩余宽度。 -->
+            <Style x:Key="IoTableHeader" TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="IoTableCellText" TargetType="TextBlock" BasedOn="{StaticResource MotionConfigCellText}">
+                <Setter Property="TextAlignment" Value="Center" />
+            </Style>
             <Style x:Key="IoTableButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                 <Setter Property="MinWidth" Value="46" />
                 <Setter Property="Height" Value="28" />
@@ -22,7 +29,7 @@
                 <Setter Property="Padding" Value="4,0" />
             </Style>
             <DataTemplate x:Key="IoTableStateTemplate">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="6,0">
                     <Ellipse Width="12" Height="12" Margin="0,0,6,0" Stroke="{DynamicResource BorderBrush}" StrokeThickness="1">
                         <Ellipse.Style><Style TargetType="Ellipse">
                             <Setter Property="Fill" Value="Transparent" />
@@ -80,12 +87,13 @@
                             <TextBlock Text="{Binding InputPointCount, StringFormat=监控位地址：{0}}" Foreground="{DynamicResource TextSecondaryBrush}" />
                         </StackPanel>
                         <DataGrid x:Name="InputPointsList" Grid.Row="1" ItemsSource="{Binding InputPoints}"
-                                  Style="{StaticResource MotionConfigTable}" AutomationProperties.Name="输入 IO 监控表格">
+                                  Style="{StaticResource MotionConfigTable}" ColumnHeaderStyle="{StaticResource IoTableHeader}" AutomationProperties.Name="输入 IO 监控表格">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="字节" Width="60" Binding="{Binding ByteIndex}" ElementStyle="{StaticResource MotionConfigCellText}" />
-                                <DataGridTextColumn Header="位" Width="40" Binding="{Binding BitOffset}" ElementStyle="{StaticResource MotionConfigCellText}" />
-                                <DataGridTemplateColumn Header="状态" Width="*" MinWidth="76" CellTemplate="{StaticResource IoTableStateTemplate}" />
-                                <DataGridTemplateColumn Header="移除" Width="56" CellTemplate="{StaticResource IoTableRemoveTemplate}" />
+                                <DataGridTextColumn Header="序号" Width="*" MinWidth="42" Binding="{Binding SequenceNumber}" ElementStyle="{StaticResource IoTableCellText}" />
+                                <DataGridTextColumn Header="字节" Width="*" MinWidth="42" Binding="{Binding ByteIndex}" ElementStyle="{StaticResource IoTableCellText}" />
+                                <DataGridTextColumn Header="位" Width="*" MinWidth="42" Binding="{Binding BitOffset}" ElementStyle="{StaticResource IoTableCellText}" />
+                                <DataGridTemplateColumn Header="状态" Width="*" MinWidth="64" CellTemplate="{StaticResource IoTableStateTemplate}" />
+                                <DataGridTemplateColumn Header="移除" Width="*" MinWidth="50" CellTemplate="{StaticResource IoTableRemoveTemplate}" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </Grid>
@@ -98,13 +106,14 @@
                             <TextBlock Text="{Binding OutputPointCount, StringFormat=监控位地址：{0}}" Foreground="{DynamicResource TextSecondaryBrush}" />
                         </StackPanel>
                         <DataGrid x:Name="OutputPointsList" Grid.Row="1" ItemsSource="{Binding OutputPoints}"
-                                  Style="{StaticResource MotionConfigTable}" AutomationProperties.Name="输出 IO 监控表格">
+                                  Style="{StaticResource MotionConfigTable}" ColumnHeaderStyle="{StaticResource IoTableHeader}" AutomationProperties.Name="输出 IO 监控表格">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="字节" Width="60" Binding="{Binding ByteIndex}" ElementStyle="{StaticResource MotionConfigCellText}" />
-                                <DataGridTextColumn Header="位" Width="40" Binding="{Binding BitOffset}" ElementStyle="{StaticResource MotionConfigCellText}" />
-                                <DataGridTemplateColumn Header="状态" Width="*" MinWidth="76" CellTemplate="{StaticResource IoTableStateTemplate}" />
-                            <DataGridTemplateColumn Header="切换" Width="56" CellTemplate="{StaticResource IoTableToggleTemplate}" />
-                                <DataGridTemplateColumn Header="移除" Width="56" CellTemplate="{StaticResource IoTableRemoveTemplate}" />
+                                <DataGridTextColumn Header="序号" Width="*" MinWidth="42" Binding="{Binding SequenceNumber}" ElementStyle="{StaticResource IoTableCellText}" />
+                                <DataGridTextColumn Header="字节" Width="*" MinWidth="42" Binding="{Binding ByteIndex}" ElementStyle="{StaticResource IoTableCellText}" />
+                                <DataGridTextColumn Header="位" Width="*" MinWidth="42" Binding="{Binding BitOffset}" ElementStyle="{StaticResource IoTableCellText}" />
+                                <DataGridTemplateColumn Header="状态" Width="*" MinWidth="64" CellTemplate="{StaticResource IoTableStateTemplate}" />
+                                <DataGridTemplateColumn Header="切换" Width="*" MinWidth="50" CellTemplate="{StaticResource IoTableToggleTemplate}" />
+                                <DataGridTemplateColumn Header="移除" Width="*" MinWidth="50" CellTemplate="{StaticResource IoTableRemoveTemplate}" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </Grid>

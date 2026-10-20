@@ -166,7 +166,7 @@ public sealed class IoViewModel : ObservableObject
             for (uint bit = 0; bit < BitsPerByte; bit++)
             {
                 if (!existing.Add((index, bit))) continue;
-                points.Add(new IoPointViewModel(index, bit, output));
+                points.Add(new IoPointViewModel(index, bit, output) { SequenceNumber = points.Count + 1 });
                 added++;
             }
         }
@@ -181,7 +181,10 @@ public sealed class IoViewModel : ObservableObject
     {
         if (!CanRemovePoint(parameter)) return;
         var point = (IoPointViewModel)parameter!;
-        (point.IsOutput ? _outputPoints : _inputPoints).Remove(point);
+        var points = point.IsOutput ? _outputPoints : _inputPoints;
+        points.Remove(point);
+        // 序号表示当前显示顺序；移除只重排编号，硬件地址及已有点位对象保持不变。
+        for (var index = 0; index < points.Count; index++) points[index].SequenceNumber = index + 1;
         point.SetState(null);
         RefreshState();
     }
