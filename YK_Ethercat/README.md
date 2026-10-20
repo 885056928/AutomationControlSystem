@@ -4,7 +4,7 @@
 
 ## SDK 与构建
 
-默认 SDK 目录为 `D:\YouKong\ProCon`。项目内官方 C# 接口源文件继续参与编译，不复制或引用 `YKCat2.Net.dll`，避免同名类型重复；现有 `NoSys.Net.dll` 引用保留。Vendor 是原项目的虚拟 DLL 分类，现已移除，不再生成 Vendor 文件夹。
+默认 SDK 目录为 `D:\YouKong\ProCon`。项目内官方 `YKCat2.cs` 和 `NoSys.cs` 接口源文件参与编译，不引用 `YKCat2.Net.dll` 或 `NoSys.Net.dll`，避免同名类型重复引发 CS0436。`NoSys.Net.dll` 继续由依赖收集和输出复制流程保留，不参与编译引用；原生 `NoSys.dll` 等依赖及调用保持不变。Vendor 是原项目的虚拟 DLL 分类，现已移除，不再生成 Vendor 文件夹。
 
 项目根目录新增 `Copy-YouKongDependencies.ps1`，支持 Windows PowerShell 5.1 和 PowerShell 7。从解决方案目录执行：
 

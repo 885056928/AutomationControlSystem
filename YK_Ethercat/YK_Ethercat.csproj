@@ -26,11 +26,7 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
-    <!-- YKCat2 接口由项目内的官方源文件编译，避免与托管 DLL 重复定义。 -->
-    <Reference Include="NoSys.Net">
-      <HintPath>$(_YouKongManagedLibrary)</HintPath>
-      <Private>true</Private>
-    </Reference>
+    <!-- YKCat2.cs 和 NoSys.cs 提供官方托管接口，不再引用同名类型 DLL，避免 CS0436。 -->
     <!-- DLL 在项目中统一归入 Dlls，输出仍放在程序根目录供 P/Invoke 加载。 -->
     <None Remove="Dlls\**\*.dll" />
     <!-- 显式传递 NoSys 托管 DLL，保证引用项目的部署输出完整。 -->
