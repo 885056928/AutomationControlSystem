@@ -92,19 +92,20 @@ public sealed class MainWindowViewModel : ObservableObject
     private void OnClockTick(object? sender, EventArgs args) => OnPropertyChanged(nameof(CurrentTime));
 
     /// <summary>专用页面共用参数校验及任务跟踪；轴页显式直接执行，系统复位仍使用默认确认流程。</summary>
-    internal Task RequestDiagnosticCommand(string key, string json, bool requireConfirmation = true)
+    internal Task RequestDiagnosticCommand(string key, string json, bool requireConfirmation = true, string? operationTitle = null)
     {
         if (!IsEditable || !IsConnected) return Task.CompletedTask;
         var command = _session.Commands.SingleOrDefault(item => item.Key == key)
             ?? throw new ArgumentException("当前控制器不支持指令：" + key);
         command.ValidateParameters(json);
+        var executionTitle = operationTitle ?? command.Key + " " + json;
         if (requireConfirmation && command.RequiresConfirmation)
         {
             return RequestConfirmedOperation(command.Key, json,
-                () => RunAsync(command.Key + " " + json, () => _session.Execute(command.Key, json)));
+                () => RunAsync(executionTitle, () => _session.Execute(command.Key, json)));
         }
         return RunAsync(
-            command.Key + " " + json,
+            executionTitle,
             () => _session.Execute(command.Key, json));
     }
 
@@ -113,7 +114,7 @@ public sealed class MainWindowViewModel : ObservableObject
     {
         if (!IsEditable || !IsConnected) return Task.CompletedTask;
         _pending = (title, json, execute);
-        StatusMessage = "请核对下方指令及参数，确认后下发。";
+        StatusMessage = "请确认是否执行该操作。";
         Notify();
         return Task.CompletedTask;
     }

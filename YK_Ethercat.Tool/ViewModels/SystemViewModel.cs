@@ -35,7 +35,12 @@ public sealed class SystemViewModel : ObservableObject
     public bool IsConnected => _session.IsConnected;
     public bool IsControllerConnected => _session.IsControllerConnected;
     public bool IsConfirmationPending => _owner.IsConfirmationPending;
-    public string PendingSummary => _owner.PendingSummary;
+    private string _resetConfirmationMessage = "是否执行复位？";
+    public string ResetConfirmationMessage
+    {
+        get => _resetConfirmationMessage;
+        private set => SetProperty(ref _resetConfirmationMessage, value);
+    }
     #endregion
 
     #region 命令
@@ -93,7 +98,8 @@ public sealed class SystemViewModel : ObservableObject
     /// <summary>采用厂商示例的 1000ms 重启间隔，交给共享确认入口，点击时不直接复位。</summary>
     private Task ExecuteColdReset(object? parameter)
     {
-        return _owner.RequestDiagnosticCommand("System.SysColdReset", "{\"delay\":1000}");
+        ResetConfirmationMessage = "是否执行冷复位？";
+        return _owner.RequestDiagnosticCommand("System.SysColdReset", "{\"delay\":1000}", operationTitle: "冷复位");
     }
 
     /// <summary>连接可用且控制器目录支持冷复位时允许创建请求。</summary>
@@ -102,10 +108,11 @@ public sealed class SystemViewModel : ObservableObject
         return IsEditable && IsConnected && _session.Commands.Any(command => command.Key == "System.SysColdReset");
     }
 
-    /// <summary>默认复位主站 A，厂商定义同时复位其他节点；确认参数展示实际目标。</summary>
+    /// <summary>默认复位主站 A，厂商定义同时复位其他节点；弹窗仅显示操作名称，参数仍固定在请求中。</summary>
     private Task ExecuteWarmReset(object? parameter)
     {
-        return _owner.RequestDiagnosticCommand("System.SysWarmReset", "{\"master\":\"YKE_ECAT_A\"}");
+        ResetConfirmationMessage = "是否执行热复位？";
+        return _owner.RequestDiagnosticCommand("System.SysWarmReset", "{\"master\":\"YKE_ECAT_A\"}", operationTitle: "热复位");
     }
 
     /// <summary>连接可用且控制器目录支持热复位时允许创建请求。</summary>
@@ -125,7 +132,6 @@ public sealed class SystemViewModel : ObservableObject
         ColdResetCommand.RaiseCanExecuteChanged();
         WarmResetCommand.RaiseCanExecuteChanged();
         OnPropertyChanged(nameof(IsConfirmationPending));
-        OnPropertyChanged(nameof(PendingSummary));
     }
     #endregion
 }

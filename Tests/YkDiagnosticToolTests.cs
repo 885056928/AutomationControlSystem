@@ -90,6 +90,33 @@ public sealed class YkDiagnosticToolTests
         }
     }
 
+    [Theory]
+    [InlineData(true, "冷复位")]
+    [InlineData(false, "热复位")]
+    public async Task Reset_ExecutionStatusShowsOperationNameWithoutSdkArguments(bool cold, string title)
+    {
+        var session = new FakeSession { BlockExecution = true };
+        var vm = new MainWindowViewModel(session);
+        try
+        {
+            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+            var reset = cold ? vm.SystemPage.ColdResetCommand : vm.SystemPage.WarmResetCommand;
+            await reset.ExecuteAsync(null);
+            Assert.Equal("是否执行" + title + "？", vm.SystemPage.ResetConfirmationMessage);
+            var execution = vm.ConfirmCommand.ExecuteAsync(null);
+            await session.Entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            Assert.Equal("正在执行：" + title, vm.StatusMessage);
+            Assert.Equal(1, session.Executions);
+            session.Release.Set();
+            await execution;
+        }
+        finally
+        {
+            session.Release.Set();
+            await vm.ShutdownAsync();
+        }
+    }
+
     [Fact]
     public async Task Menus_OnlyContainDedicatedSystemAxisAndIoPages()
     {

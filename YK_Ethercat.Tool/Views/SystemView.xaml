@@ -8,93 +8,84 @@
     <UserControl.InputBindings>
         <KeyBinding Key="Escape" Command="{Binding CancelCommand}" />
     </UserControl.InputBindings>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <StackPanel>
-            <Border Padding="14" Style="{DynamicResource PanelBorderStyle}">
+    <Grid>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <Border Padding="14" Style="{DynamicResource PanelBorderStyle}">
+                    <StackPanel>
+                        <TextBlock
+                            Margin="0,0,0,12"
+                            FontSize="15"
+                            FontWeight="SemiBold"
+                            Text="控制器连接" />
+                        <WrapPanel>
+                            <Button
+                                x:Name="ConnectLocalButton"
+                                Margin="0,0,8,0"
+                                Command="{Binding ConnectLocalCommand}"
+                                Content="连接控制器" />
+                            <Button
+                                x:Name="DisconnectButton"
+                                Command="{Binding DisconnectCommand}"
+                                Content="断开控制器" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+                <Border
+                    Margin="0,12,0,0"
+                    Padding="14"
+                    Style="{DynamicResource PanelBorderStyle}">
+                    <StackPanel>
+                        <TextBlock
+                            Margin="0,0,0,12"
+                            FontSize="15"
+                            FontWeight="SemiBold"
+                            Text="控制器复位" />
+                        <TextBlock
+                            Margin="0,0,0,8"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                            Text="冷复位：重启实时系统和 Runtime，重启间隔 1000 ms，完成后需重新连接。"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            Margin="0,0,0,12"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                            Text="热复位：复位主站 A 及其他节点，停止轴运动并关闭输出。"
+                            TextWrapping="Wrap" />
+                        <WrapPanel>
+                            <Button
+                                x:Name="ColdResetButton"
+                                Margin="0,0,8,0"
+                                Command="{Binding ColdResetCommand}"
+                                Content="冷复位" />
+                            <Button
+                                x:Name="WarmResetButton"
+                                Command="{Binding WarmResetCommand}"
+                                Content="热复位" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+        <Grid x:Name="ResetConfirmationPanel"
+              Visibility="{Binding IsConfirmationPending, Converter={StaticResource VisibleWhenTrue}}"
+              IsVisibleChanged="OnConfirmationVisibilityChanged"
+              KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle"
+              AutomationProperties.Name="复位确认">
+            <Border Background="{DynamicResource CanvasBrush}" Opacity="0.82" />
+            <Border x:Name="ResetConfirmationDialog" Width="360" Padding="24"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource AccentBrush}"
+                    BorderThickness="1" CornerRadius="8">
                 <StackPanel>
-                    <TextBlock
-                        Margin="0,0,0,12"
-                        FontSize="15"
-                        FontWeight="SemiBold"
-                        Text="控制器连接" />
-                    <WrapPanel>
-                        <Button
-                            x:Name="ConnectLocalButton"
-                            Margin="0,0,8,0"
-                            Command="{Binding ConnectLocalCommand}"
-                            Content="连接控制器" />
-                        <Button
-                            x:Name="DisconnectButton"
-                            Command="{Binding DisconnectCommand}"
-                            Content="断开控制器" />
-                    </WrapPanel>
+                    <TextBlock x:Name="ResetConfirmationMessage" Text="{Binding ResetConfirmationMessage}"
+                               FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,24"
+                               Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="ResetCancelButton" Content="取消" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
+                        <Button x:Name="ResetConfirmButton" Content="执行" Command="{Binding ConfirmCommand}" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
-            <Border
-                Margin="0,12,0,0"
-                Padding="14"
-                Style="{DynamicResource PanelBorderStyle}">
-                <StackPanel>
-                    <TextBlock
-                        Margin="0,0,0,12"
-                        FontSize="15"
-                        FontWeight="SemiBold"
-                        Text="控制器复位" />
-                    <TextBlock
-                        Margin="0,0,0,8"
-                        Foreground="{DynamicResource TextSecondaryBrush}"
-                        Text="冷复位：重启实时系统和 Runtime，重启间隔 1000 ms，完成后需重新连接。"
-                        TextWrapping="Wrap" />
-                    <TextBlock
-                        Margin="0,0,0,12"
-                        Foreground="{DynamicResource TextSecondaryBrush}"
-                        Text="热复位：复位主站 A 及其他节点，停止轴运动并关闭输出。"
-                        TextWrapping="Wrap" />
-                    <WrapPanel>
-                        <Button
-                            x:Name="ColdResetButton"
-                            Margin="0,0,8,0"
-                            Command="{Binding ColdResetCommand}"
-                            Content="冷复位" />
-                        <Button
-                            x:Name="WarmResetButton"
-                            Command="{Binding WarmResetCommand}"
-                            Content="热复位" />
-                    </WrapPanel>
-                </StackPanel>
-            </Border>
-            <Border
-                x:Name="ResetConfirmationPanel"
-                Margin="0,12,0,0"
-                Padding="14"
-                BorderBrush="{DynamicResource AccentBrush}"
-                BorderThickness="1"
-                CornerRadius="4"
-                IsVisibleChanged="OnConfirmationVisibilityChanged"
-                Visibility="{Binding IsConfirmationPending, Converter={StaticResource VisibleWhenTrue}}">
-                <StackPanel>
-                    <TextBlock
-                        Margin="0,0,0,8"
-                        FontWeight="SemiBold"
-                        Text="确认下发复位指令？" />
-                    <TextBlock
-                        Margin="0,0,0,12"
-                        AutomationProperties.LiveSetting="Polite"
-                        Text="{Binding PendingSummary}"
-                        TextWrapping="Wrap" />
-                    <WrapPanel>
-                        <Button
-                            x:Name="ResetCancelButton"
-                            Margin="0,0,8,0"
-                            Command="{Binding CancelCommand}"
-                            Content="取消" />
-                        <Button
-                            x:Name="ResetConfirmButton"
-                            Command="{Binding ConfirmCommand}"
-                            Content="确认执行" />
-                    </WrapPanel>
-                </StackPanel>
-            </Border>
-        </StackPanel>
-    </ScrollViewer>
+        </Grid>
+    </Grid>
 </UserControl>
