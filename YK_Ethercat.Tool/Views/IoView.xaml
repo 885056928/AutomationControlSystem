@@ -8,26 +8,13 @@
     d:DataContext="{d:DesignInstance Type=viewModels:IoViewModel, IsDesignTimeCreatable=False}"
     d:DesignHeight="620" d:DesignWidth="740"
     DataContext="{Binding DataContext.IoPage, RelativeSource={RelativeSource AncestorType={x:Type local:MainWindow}}}"
-    Focusable="True" Foreground="{DynamicResource TextPrimaryBrush}"
-    PreviewMouseLeftButtonDown="OnPageMouseDown" mc:Ignorable="d">
+    Foreground="{DynamicResource TextPrimaryBrush}" mc:Ignorable="d">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="../Resources/DiagnosticStyles.xaml" />
                 <ResourceDictionary Source="/WpfControlLibrary;component/Themes/MotionTable.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <Style x:Key="IoStateDisplayStyle" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="22" />
-                <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
-                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-                <Style.Triggers>
-                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True"><Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" /></DataTrigger>
-                </Style.Triggers>
-            </Style>
-            <Style TargetType="Label">
-                <Setter Property="Padding" Value="0,0,0,4" />
-                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-            </Style>
             <Style x:Key="IoTableButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                 <Setter Property="MinWidth" Value="46" />
                 <Setter Property="Height" Value="28" />
@@ -72,7 +59,7 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,12">
             <TextBlock Text="IO控制" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,8" />
-            <TextBlock Text="按字节/位添加监控点；每轮完成后间隔 500 ms 读取，监控点仅在本次工具会话保留。" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+            <TextBlock Text="扫描硬件映射生成监控点；每轮完成后间隔 500 ms 读取，监控点仅在本次工具会话保留。" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
             <WrapPanel Margin="0,10,0,4">
                 <Button x:Name="ScanHardwareButton" Content="扫描硬件映射" Command="{Binding ScanHardwareCommand}" Margin="0,0,8,0" />
                 <Button x:Name="CancelScanButton" Content="取消扫描" Command="{Binding CancelScanCommand}" />
@@ -88,33 +75,10 @@
                 <Border Grid.Column="0" Padding="14" Style="{DynamicResource PanelBorderStyle}">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                    <StackPanel Grid.Row="0">
-                        <TextBlock Text="输入设置" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" />
-                        <UniformGrid Columns="2">
-                            <StackPanel Margin="0,0,10,0">
-                                <Label Content="字节序号" Target="{Binding ElementName=InputByteIndexInput}" />
-                                <TextBox x:Name="InputByteIndexInput" Text="{Binding InputByteIndex, UpdateSourceTrigger=PropertyChanged}"
-                                         IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}"
-                                         GotKeyboardFocus="OnAddressFocusChanged" LostKeyboardFocus="OnAddressFocusChanged" />
-                            </StackPanel>
-                            <StackPanel>
-                                <Label Content="位偏移（0～7）" Target="{Binding ElementName=InputBitOffsetInput}" />
-                                <TextBox x:Name="InputBitOffsetInput" Text="{Binding InputBitOffset, UpdateSourceTrigger=PropertyChanged}"
-                                         IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}"
-                                         GotKeyboardFocus="OnAddressFocusChanged" LostKeyboardFocus="OnAddressFocusChanged" />
-                            </StackPanel>
-                        </UniformGrid>
-                        <TextBlock Text="{Binding InputValidationMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" MinHeight="18" Margin="0,6,0,4" />
-                        <WrapPanel Margin="0,0,0,4">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
-                                <TextBlock Text="当前：" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                <TextBlock x:Name="InputStateDisplay" Text="{Binding InputStateText}" Tag="{Binding InputState}" Style="{StaticResource IoStateDisplayStyle}" FontSize="16" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
-                            </StackPanel>
-                            <Button x:Name="AddInputButton" Content="添加输入 IO" Command="{Binding AddInputCommand}" Margin="0,0,8,0" />
-                        </WrapPanel>
-                        <TextBlock Text="{Binding InputAddHint}" Foreground="{DynamicResource TextSecondaryBrush}" MinHeight="18" Margin="0,4,0,6" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding InputPointCount, StringFormat=已添加输入 IO：{0}}" FontWeight="SemiBold" Margin="0,0,0,10" />
-                    </StackPanel>
+                        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+                            <TextBlock Text="输入 IO" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4" />
+                            <TextBlock Text="{Binding InputPointCount, StringFormat=监控位地址：{0}}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
                         <DataGrid x:Name="InputPointsList" Grid.Row="1" ItemsSource="{Binding InputPoints}"
                                   Style="{StaticResource MotionConfigTable}" AutomationProperties.Name="输入 IO 监控表格">
                             <DataGrid.Columns>
@@ -129,34 +93,10 @@
                 <Border Grid.Column="2" Padding="14" Style="{DynamicResource PanelBorderStyle}">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                    <StackPanel Grid.Row="0">
-                        <TextBlock Text="输出设置" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" />
-                        <UniformGrid Columns="2">
-                            <StackPanel Margin="0,0,10,0">
-                                <Label Content="字节序号" Target="{Binding ElementName=OutputByteIndexInput}" />
-                                <TextBox x:Name="OutputByteIndexInput" Text="{Binding OutputByteIndex, UpdateSourceTrigger=PropertyChanged}"
-                                         IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}"
-                                         GotKeyboardFocus="OnAddressFocusChanged" LostKeyboardFocus="OnAddressFocusChanged" />
-                            </StackPanel>
-                            <StackPanel>
-                                <Label Content="位偏移（0～7）" Target="{Binding ElementName=OutputBitOffsetInput}" />
-                                <TextBox x:Name="OutputBitOffsetInput" Text="{Binding OutputBitOffset, UpdateSourceTrigger=PropertyChanged}"
-                                         IsEnabled="{Binding IsEditable}" Style="{StaticResource ParameterEditorStyle}"
-                                         GotKeyboardFocus="OnAddressFocusChanged" LostKeyboardFocus="OnAddressFocusChanged" />
-                            </StackPanel>
-                        </UniformGrid>
-                        <TextBlock Text="{Binding OutputValidationMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" MinHeight="18" Margin="0,6,0,4" />
-                        <WrapPanel Margin="0,0,0,4">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
-                                <TextBlock Text="当前：" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                <TextBlock x:Name="OutputStateDisplay" Text="{Binding OutputStateText}" Tag="{Binding OutputState}" Style="{StaticResource IoStateDisplayStyle}" FontSize="16" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
-                            </StackPanel>
-                            <Button x:Name="AddOutputButton" Content="添加输出 IO" Command="{Binding AddOutputCommand}" Margin="0,0,8,0" />
-                            <Button x:Name="ToggleOutputButton" Content="状态切换" Command="{Binding ToggleOutputCommand}" />
-                        </WrapPanel>
-                        <TextBlock Text="{Binding OutputAddHint}" Foreground="{DynamicResource TextSecondaryBrush}" MinHeight="18" Margin="0,4,0,6" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding OutputPointCount, StringFormat=已添加输出 IO：{0}}" FontWeight="SemiBold" Margin="0,0,0,10" />
-                    </StackPanel>
+                        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+                            <TextBlock Text="输出 IO" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4" />
+                            <TextBlock Text="{Binding OutputPointCount, StringFormat=监控位地址：{0}}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
                         <DataGrid x:Name="OutputPointsList" Grid.Row="1" ItemsSource="{Binding OutputPoints}"
                                   Style="{StaticResource MotionConfigTable}" AutomationProperties.Name="输出 IO 监控表格">
                             <DataGrid.Columns>

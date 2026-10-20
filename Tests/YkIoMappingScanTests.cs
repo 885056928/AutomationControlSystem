@@ -37,6 +37,9 @@ public sealed class YkIoMappingScanTests
             await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
             Assert.False(vm.IoPage.ScanHardwareCommand.CanExecute(null));
             session.InputCapacity = 32;
+            await vm.IoPage.ScanHardwareCommand.ExecuteAsync(null);
+            var original = vm.IoPage.InputPoints.ToArray();
+            session.Calls.Clear();
             session.Block = true;
             session.BlockKey = "Io.ReadInputBit";
             typeof(IoViewModel).GetMethod("SetPageActive", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(vm.IoPage, [true]);
@@ -48,7 +51,7 @@ public sealed class YkIoMappingScanTests
             await polling;
             await scan;
             Assert.Empty(session.Calls);
-            Assert.Empty(vm.IoPage.InputPoints);
+            Assert.Equal(original, vm.IoPage.InputPoints);
             Assert.Contains("取消", vm.IoPage.ScanStatus);
         }
         finally
@@ -67,22 +70,18 @@ public sealed class YkIoMappingScanTests
         {
             var page = vm.IoPage;
             Assert.False(page.ScanHardwareCommand.CanExecute(null));
-            page.AddInputCommand.Execute(null);
-            var original = page.InputPoints[0];
-            page.InputByteIndex = "6"; page.InputBitOffset = "1";
-            page.AddInputCommand.Execute(null);
             await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
             await page.ScanHardwareCommand.ExecuteAsync(null);
-            Assert.Equal(17, page.InputPoints.Count);
+            Assert.Equal(16, page.InputPoints.Count);
             Assert.Equal(16, page.OutputPoints.Count);
-            Assert.Same(original, page.InputPoints[0]);
             Assert.Contains(page.InputPoints, point => point.ByteIndex == 3 && point.BitOffset == 7);
             Assert.Contains(page.OutputPoints, point => point.ByteIndex == 4 && point.BitOffset == 7);
             Assert.All(page.InputPoints, point => Assert.Null(point.State));
+            var original = page.InputPoints[0];
             Assert.Equal(9, session.Calls.Count);
             Assert.All(session.Calls, key => Assert.Contains("Location", key));
             await page.ScanHardwareCommand.ExecuteAsync(null);
-            Assert.Equal(17, page.InputPoints.Count);
+            Assert.Equal(16, page.InputPoints.Count);
             Assert.Equal(16, page.OutputPoints.Count);
             Assert.Same(original, page.InputPoints[0]);
             Assert.Contains("新增输入 0", page.ScanStatus);
@@ -98,16 +97,19 @@ public sealed class YkIoMappingScanTests
     [InlineData(true)]
     public async Task FailureOrMalformedResponse_PreservesWholeList(bool malformed)
     {
-        var session = new MappingSession { Fail = !malformed, Malformed = malformed };
+        var session = new MappingSession();
         var vm = new MainWindowViewModel(session);
         try
         {
-            vm.IoPage.AddInputCommand.Execute(null);
-            var original = vm.IoPage.InputPoints[0];
             await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
             await vm.IoPage.ScanHardwareCommand.ExecuteAsync(null);
-            Assert.Same(original, Assert.Single(vm.IoPage.InputPoints));
-            Assert.Empty(vm.IoPage.OutputPoints);
+            var inputs = vm.IoPage.InputPoints.ToArray();
+            var outputs = vm.IoPage.OutputPoints.ToArray();
+            session.Fail = !malformed;
+            session.Malformed = malformed;
+            await vm.IoPage.ScanHardwareCommand.ExecuteAsync(null);
+            Assert.Equal(inputs, vm.IoPage.InputPoints);
+            Assert.Equal(outputs, vm.IoPage.OutputPoints);
             Assert.Contains("扫描失败", vm.IoPage.ScanStatus);
             Assert.Contains(malformed ? "有效标志" : "266", vm.StatusMessage);
             Assert.True(vm.IoPage.ScanHardwareCommand.CanExecute(null));

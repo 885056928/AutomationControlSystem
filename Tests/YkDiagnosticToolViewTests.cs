@@ -29,6 +29,9 @@ public sealed class YkDiagnosticToolViewTests
                     vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "IoControl");
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     var view = Assert.Single(VisualChildren(window).OfType<IoView>());
+                    Assert.Empty(VisualChildren(view).OfType<TextBox>());
+                    foreach (var name in new[] { "InputByteIndexInput", "InputBitOffsetInput", "OutputByteIndexInput", "OutputBitOffsetInput", "AddInputButton", "AddOutputButton", "ToggleOutputButton", "InputStateDisplay", "OutputStateDisplay" })
+                        Assert.Null(view.FindName(name));
                     var scan = (Button)view.FindName("ScanHardwareButton");
                     Assert.Same(vm.IoPage.ScanHardwareCommand, scan.Command);
                     Assert.False(scan.IsEnabled);
@@ -41,6 +44,7 @@ public sealed class YkDiagnosticToolViewTests
                     Assert.True(list.EnableRowVirtualization);
                     Assert.True(list.EnableColumnVirtualization);
                     Assert.True(list.IsReadOnly);
+                    Assert.True(list.ActualHeight > 300);
                     Assert.False(list.AutoGenerateColumns);
                     Assert.Equal(new[] { "字节", "位", "状态", "移除" }, list.Columns.Select(column => column.Header));
                     Assert.True(VisualChildren(list).OfType<DataGridRow>().Count() < list.Items.Count);
@@ -68,7 +72,7 @@ public sealed class YkDiagnosticToolViewTests
     [Theory]
     [InlineData(980, 720)]
     [InlineData(1280, 820)]
-    public async Task IoPage_ListsManuallyAddedPointsAndBindsIndividualOutputActions(int width, int height)
+    public async Task IoPage_ListsScannedPointsAndBindsIndividualOutputActions(int width, int height)
     {
         await StaTestRunner.RunAsync(() =>
         {
@@ -82,22 +86,10 @@ public sealed class YkDiagnosticToolViewTests
                     vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "IoControl");
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     var page = Assert.Single(VisualChildren(window).OfType<IoView>());
-                    var addInput = (Button)page.FindName("AddInputButton");
-                    var addOutput = (Button)page.FindName("AddOutputButton");
-                    Assert.Same(vm.IoPage.AddInputCommand, addInput.Command);
-                    Assert.Same(vm.IoPage.AddOutputCommand, addOutput.Command);
-                    Assert.True(addInput.IsEnabled);
-                    addInput.Command.Execute(null);
-                    addOutput.Command.Execute(null);
-                    vm.IoPage.InputByteIndex = "4";
-                    vm.IoPage.InputBitOffset = "7";
-                    vm.IoPage.OutputByteIndex = "9";
-                    vm.IoPage.OutputBitOffset = "2";
-                    addInput.Command.Execute(null);
-                    addOutput.Command.Execute(null);
                     await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+                    await vm.IoPage.ScanHardwareCommand.ExecuteAsync(null);
                     var updated = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                    var point = vm.IoPage.OutputPoints[1];
+                    var point = vm.IoPage.OutputPoints[2];
                     void OnPointChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
                     {
                         if (point.State.HasValue) updated.TrySetResult();
@@ -116,7 +108,7 @@ public sealed class YkDiagnosticToolViewTests
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     var list = Assert.IsType<DataGrid>(page.FindName("OutputPointsList"));
                     Assert.Equal(new[] { "字节", "位", "状态", "切换", "移除" }, list.Columns.Select(column => column.Header));
-                    Assert.Equal(2, list.Items.Count);
+                    Assert.Equal(8, list.Items.Count);
                     var toggle = Assert.Single(VisualChildren(list).OfType<Button>().Where(button => Equals(button.Content, "切换") && ReferenceEquals(button.DataContext, point)));
                     Assert.Same(point, toggle.CommandParameter);
                     Assert.Same(vm.IoPage.TogglePointOutputCommand, toggle.Command);
@@ -124,11 +116,11 @@ public sealed class YkDiagnosticToolViewTests
                     Assert.True(point.State);
                     Assert.False(vm.IoPage.OutputPoints[0].State);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                    Capture(window, $"yk-tool-manual-io-{width}.png");
+                    Capture(window, $"yk-tool-scanned-io-{width}.png");
                     vm.SelectedMenu = vm.Menus[0];
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "IoControl");
-                    Assert.Equal(2, vm.IoPage.OutputPoints.Count);
+                    Assert.Equal(8, vm.IoPage.OutputPoints.Count);
                 }
                 catch (Exception error)
                 {
@@ -791,82 +783,8 @@ public sealed class YkDiagnosticToolViewTests
         });
     }
 
-    [Theory]
-    [InlineData(980, 720)]
-    [InlineData(1280, 820)]
-    public async Task IoPage_BindsAutomaticStatesAndDirectOutputWithoutClipping(int width, int height)
-    {
-        await StaTestRunner.RunAsync(() =>
-        {
-            var session = new YkIoToolTests.IoSession();
-            var vm = new MainWindowViewModel(session);
-            var window = new MainWindow(vm) { Width = width, Height = height };
-            Exception? failure = null;
-            window.ContentRendered += async (_, _) =>
-            {
-                try
-                {
-                    await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
-                    vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "IoControl");
-                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                    var page = Assert.Single(VisualChildren(window).OfType<IoView>());
-                    Assert.Same(vm.IoPage, page.DataContext);
-                    var address = (TextBox)page.FindName("OutputByteIndexInput");
-                    address.Focus();
-                    await WaitUntilIdle(vm);
-                    vm.IoPage.OutputByteIndex = "9";
-                    vm.IoPage.OutputBitOffset = "2";
-                    vm.IoPage.InputBitOffset = "7";
-                    // 实际计时器触发读取，不通过命令手动刷新；点击状态区结束地址编辑。
-                    var snapshotReady = WaitForIoSnapshot(vm.IoPage);
-                    ((TextBlock)page.FindName("InputStateDisplay")).RaiseEvent(
-                        new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left)
-                        { RoutedEvent = System.Windows.Input.Mouse.PreviewMouseDownEvent });
-                    await snapshotReady;
-                    await WaitUntilIdle(vm);
-                    Assert.Null(page.FindName("ReadInputButton"));
-                    Assert.Null(page.FindName("ReadOutputButton"));
-                    var toggle = (Button)page.FindName("ToggleOutputButton");
-                    Assert.Same(vm.IoPage.ToggleOutputCommand, toggle.Command);
-                    Assert.Equal("ON", ((TextBlock)page.FindName("InputStateDisplay")).Text);
-                    Assert.Equal("OFF", ((TextBlock)page.FindName("OutputStateDisplay")).Text);
-                    var foreground = ((SolidColorBrush)page.FindResource("TextPrimaryBrush")).Color;
-                    foreach (var label in VisualChildren(page).OfType<Label>())
-                        Assert.Equal(foreground, ((SolidColorBrush)label.Foreground).Color);
-                    foreach (var name in new[] { "InputBitOffsetInput", "OutputBitOffsetInput" })
-                        Assert.IsType<TextBox>(page.FindName(name));
-                    await vm.IoPage.ToggleOutputCommand.ExecuteAsync(null);
-                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                    Assert.False(vm.IsConfirmationPending);
-                    Assert.Null(page.FindName("IoConfirmationPanel"));
-                    Assert.Null(page.FindName("IoConfirmButton"));
-                    Assert.Null(page.FindName("IoCancelButton"));
-                    Assert.True(((DataGrid)page.FindName("InputPointsList")).ActualHeight > 80);
-                    Assert.True(((DataGrid)page.FindName("OutputPointsList")).ActualHeight > 80);
-                    Assert.True(toggle.ActualWidth >= 90);
-                    var togglePosition = toggle.TranslatePoint(new Point(), page);
-                    Assert.True(togglePosition.X + toggle.ActualWidth <= page.ActualWidth + 1);
-                    Assert.True(togglePosition.Y + toggle.ActualHeight <= page.ActualHeight + 1);
-                    Assert.True(vm.IoPage.OutputState);
-                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                    Capture(window, $"yk-tool-io-page-{width}.png");
-                }
-                catch (Exception error)
-                {
-                    failure = error;
-                }
-                finally
-                {
-                    window.Close();
-                }
-            };
-            window.ShowDialog();
-            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
-        });
-    }
-
     [Fact]
-    public async Task IoPolling_KeepsEditorsAndButtonEnabledAndAcceptsOneClickDuringRead()
+    public async Task IoPolling_KeepsRowButtonEnabledAndAcceptsOneClickDuringRead()
     {
         await StaTestRunner.RunAsync(() =>
         {
@@ -882,31 +800,27 @@ public sealed class YkDiagnosticToolViewTests
                     vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "IoControl");
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     var page = Assert.Single(VisualChildren(window).OfType<IoView>());
-                    var editors = new[] { "InputByteIndexInput", "InputBitOffsetInput", "OutputByteIndexInput", "OutputBitOffsetInput" }
-                        .Select(name => (TextBox)page.FindName(name)).ToArray();
-                    var toggle = (Button)page.FindName("ToggleOutputButton");
+                    await vm.IoPage.ScanHardwareCommand.ExecuteAsync(null);
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    var point = vm.IoPage.OutputPoints[2];
+                    var list = (DataGrid)page.FindName("OutputPointsList");
+                    var toggle = Assert.Single(VisualChildren(list).OfType<Button>().Where(button => Equals(button.Content, "切换") && ReferenceEquals(button.DataContext, point)));
                     var disabledByPolling = 0;
                     void OnEnabledChanged(object sender, DependencyPropertyChangedEventArgs args)
                     {
                         if (args.NewValue is false) disabledByPolling++;
                     }
-                    foreach (var editor in editors) editor.IsEnabledChanged += OnEnabledChanged;
                     toggle.IsEnabledChanged += OnEnabledChanged;
                     // 等待真实 500ms 计时器进入阻塞的 SDK 模拟读取，直接检查 WPF 控件状态。
                     await session.ReadEntered.Task.WaitAsync(TimeSpan.FromSeconds(3));
-                    Assert.All(editors, editor => Assert.True(editor.IsEnabled));
                     Assert.True(toggle.IsEnabled);
                     Assert.Equal(0, disabledByPolling);
-                    Assert.True(editors[0].Focus());
-                    editors[0].Text = "4";
-                    Assert.True(editors[0].IsKeyboardFocused);
-                    Assert.Equal("4", vm.IoPage.InputByteIndex);
-                    var execution = vm.IoPage.ToggleOutputCommand.ExecuteAsync(null);
+                    var execution = vm.IoPage.TogglePointOutputCommand.ExecuteAsync(toggle.CommandParameter);
                     Assert.False(execution.IsCompleted);
                     session.ReadRelease.Set();
                     await execution.WaitAsync(TimeSpan.FromSeconds(3));
                     Assert.Equal(1, session.Calls.Count(call => call.Key == "Io.WriteOutputBit"));
-                    Assert.True(vm.IoPage.OutputState);
+                    Assert.True(point.State);
                     Assert.False(session.RequestsOverlapped);
                 }
                 catch (Exception error)
@@ -922,26 +836,6 @@ public sealed class YkDiagnosticToolViewTests
             window.ShowDialog();
             if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
         });
-    }
-
-    /// <summary>等待真实轮询更新两侧快照；设置超时边界，不用固定延时猜测读取已完成。</summary>
-    private static async Task WaitForIoSnapshot(IoViewModel page)
-    {
-        var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
-        {
-            if (page.InputState.HasValue && page.OutputState.HasValue) ready.TrySetResult();
-        }
-        page.PropertyChanged += OnChanged;
-        try
-        {
-            if (page.InputState.HasValue && page.OutputState.HasValue) ready.TrySetResult();
-            await ready.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        }
-        finally
-        {
-            page.PropertyChanged -= OnChanged;
-        }
     }
 
     /// <summary>等待模型的实际忙碌状态结束，不用固定延时猜测自动读取完成。</summary>

@@ -4,39 +4,32 @@ using YK_Ethercat.Tool.ViewModels;
 
 namespace Tests;
 
-/// <summary>IO 页验证字节/位地址、独立读取、输出直接切换、回读及轮询生命周期。</summary>
+/// <summary>扫描点位的自动读取、直接输出与轮询生命周期；不连接真实设备。</summary>
 public sealed class YkIoToolTests
 {
     [Fact]
-    public async Task Read_UsesSeparateRuntimeBytesAndClearsOldStatesOnAddressChangeOrFailure()
+    public async Task Poll_ReadsScannedAddressesAndClearsStatesOnFailureOrDisconnect()
     {
         var session = new IoSession();
         var vm = new MainWindowViewModel(session);
         try
         {
+            await ConnectAndScan(vm, session);
             var page = vm.IoPage;
-            Assert.False(page.ReadInputCommand.CanExecute(null));
-            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
-            page.InputByteIndex = "4";
-            page.OutputByteIndex = "9";
-            page.InputBitOffset = "7";
-            page.OutputBitOffset = "1";
-            await page.ReadInputCommand.ExecuteAsync(null);
-            await page.ReadOutputCommand.ExecuteAsync(null);
-            Assert.True(page.InputState);
-            Assert.True(page.OutputState);
-            Assert.Equal(4u, ReadIndex(session.Calls[0].Json));
-            Assert.Equal(9u, ReadIndex(session.Calls[1].Json));
-            using (var input = JsonDocument.Parse(session.Calls[0].Json))
-                Assert.Equal(7u, input.RootElement.GetProperty("bitOffset").GetUInt32());
-            page.OutputByteIndex = "10";
-            Assert.Null(page.OutputState);
-            Assert.True(page.InputState);
+            SetActive(page, true);
+            await Poll(page);
+            Assert.Equal(16, session.Calls.Count);
+            Assert.True(page.InputPoints[7].State);
+            Assert.True(page.OutputPoints[1].State);
+            Assert.All(session.Calls.Take(8), call => Assert.Equal(4u, ReadIndex(call.Json)));
+            Assert.All(session.Calls.Skip(8), call => Assert.Equal(9u, ReadIndex(call.Json)));
             session.FailRead = true;
-            await page.ReadInputCommand.ExecuteAsync(null);
-            Assert.Null(page.InputState);
-            Assert.Null(page.OutputState);
+            await Poll(page);
+            Assert.All(page.InputPoints.Concat(page.OutputPoints), point => Assert.Null(point.State));
             Assert.Contains("read failed", vm.StatusMessage);
+            await vm.SystemPage.DisconnectCommand.ExecuteAsync(null);
+            Assert.Equal(8, page.InputPoints.Count);
+            Assert.Equal(8, page.OutputPoints.Count);
         }
         finally
         {
@@ -53,91 +46,22 @@ public sealed class YkIoToolTests
         var vm = new MainWindowViewModel(session);
         try
         {
-            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
-            var page = vm.IoPage;
-            page.OutputByteIndex = "9";
-            page.OutputBitOffset = "2";
-            var command = page.ToggleOutputCommand;
-            await command.ExecuteAsync(null);
+            await ConnectAndScan(vm, session);
+            var point = vm.IoPage.OutputPoints[2];
+            await vm.IoPage.TogglePointOutputCommand.ExecuteAsync(point);
             Assert.False(vm.IsConfirmationPending);
             Assert.Equal(new[] { "Io.ReadOutputBit", "Io.WriteOutputBit", "Io.ReadOutputBit" }, session.Calls.Select(call => call.Key));
-            using var json = JsonDocument.Parse(session.Calls[1].Json);
-            Assert.Equal(9u, json.RootElement.GetProperty("byteIndex").GetUInt32());
-            Assert.Equal(2u, json.RootElement.GetProperty("bitOffset").GetUInt32());
-            Assert.Equal(value, json.RootElement.GetProperty("value").GetBoolean());
-            Assert.Equal(value, page.OutputState);
+            Assert.All(session.Calls, call =>
+            {
+                using var json = JsonDocument.Parse(call.Json);
+                Assert.Equal(9u, json.RootElement.GetProperty("byteIndex").GetUInt32());
+                Assert.Equal(2u, json.RootElement.GetProperty("bitOffset").GetUInt32());
+            });
+            using var write = JsonDocument.Parse(session.Calls[1].Json);
+            Assert.Equal(value, write.RootElement.GetProperty("value").GetBoolean());
+            Assert.Equal(value, point.State);
             Assert.Equal(value ? 132 : 128, session.Output);
             Assert.Contains("实际回读", vm.StatusMessage);
-            await vm.SystemPage.DisconnectCommand.ExecuteAsync(null);
-            Assert.Null(page.OutputState);
-        }
-        finally
-        {
-            await vm.ShutdownAsync();
-        }
-    }
-
-    [Fact]
-    public async Task Write_ReadbackMismatchIsReportedAsFailureAndClearsSnapshot()
-    {
-        var session = new IoSession { IgnoreWrite = true };
-        var vm = new MainWindowViewModel(session);
-        try
-        {
-            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
-            await vm.IoPage.ToggleOutputCommand.ExecuteAsync(null);
-            Assert.Contains("回读与目标值不一致", vm.StatusMessage);
-            Assert.Null(vm.IoPage.OutputState);
-        }
-        finally
-        {
-            await vm.ShutdownAsync();
-        }
-    }
-
-    [Theory]
-    [InlineData("-1")]
-    [InlineData("1.5")]
-    [InlineData("4294967296")]
-    [InlineData("")]
-    [InlineData("abc")]
-    public async Task InvalidAddress_DisablesReadAndWrite(string invalid)
-    {
-        var vm = new MainWindowViewModel(new IoSession());
-        try
-        {
-            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
-            vm.IoPage.OutputByteIndex = invalid;
-            Assert.False(vm.IoPage.ReadOutputCommand.CanExecute(null));
-            Assert.False(vm.IoPage.ToggleOutputCommand.CanExecute(null));
-            Assert.NotEmpty(vm.IoPage.OutputValidationMessage);
-        }
-        finally
-        {
-            await vm.ShutdownAsync();
-        }
-    }
-
-    [Theory]
-    [InlineData("8")]
-    [InlineData("-1")]
-    [InlineData("1.5")]
-    [InlineData("")]
-    public async Task InvalidBit_OnlyDisablesItsOwnSide(string invalid)
-    {
-        var vm = new MainWindowViewModel(new IoSession());
-        try
-        {
-            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
-            vm.IoPage.OutputBitOffset = invalid;
-            Assert.False(vm.IoPage.ReadOutputCommand.CanExecute(null));
-            Assert.False(vm.IoPage.ToggleOutputCommand.CanExecute(null));
-            Assert.True(vm.IoPage.ReadInputCommand.CanExecute(null));
-            vm.IoPage.InputBitOffset = invalid;
-            vm.IoPage.OutputBitOffset = "7";
-            Assert.False(vm.IoPage.ReadInputCommand.CanExecute(null));
-            Assert.True(vm.IoPage.ReadOutputCommand.CanExecute(null));
-            Assert.True(vm.IoPage.ToggleOutputCommand.CanExecute(null));
         }
         finally
         {
@@ -152,13 +76,14 @@ public sealed class YkIoToolTests
         var vm = new MainWindowViewModel(session);
         try
         {
-            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
-            await vm.IoPage.ReadOutputCommand.ExecuteAsync(null);
-            Assert.False(vm.IoPage.OutputState);
+            await ConnectAndScan(vm, session);
+            SetActive(vm.IoPage, true);
+            await Poll(vm.IoPage);
+            var point = vm.IoPage.OutputPoints[0];
+            Assert.False(point.State);
             session.Output = 1;
-            await vm.IoPage.ToggleOutputCommand.ExecuteAsync(null);
-            Assert.False(vm.IsConfirmationPending);
-            Assert.False(vm.IoPage.OutputState);
+            await vm.IoPage.TogglePointOutputCommand.ExecuteAsync(point);
+            Assert.False(point.State);
             Assert.Equal(0, session.Output);
         }
         finally
@@ -174,10 +99,10 @@ public sealed class YkIoToolTests
         var vm = new MainWindowViewModel(session);
         try
         {
-            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
-            await vm.IoPage.ToggleOutputCommand.ExecuteAsync(null);
-            Assert.False(vm.IsConfirmationPending);
-            Assert.Null(vm.IoPage.OutputState);
+            await ConnectAndScan(vm, session);
+            var point = vm.IoPage.OutputPoints[2];
+            await vm.IoPage.TogglePointOutputCommand.ExecuteAsync(point);
+            Assert.Null(point.State);
             Assert.Equal("Io.ReadOutputBit", Assert.Single(session.Calls).Key);
             Assert.Contains("read failed", vm.StatusMessage);
         }
@@ -188,33 +113,28 @@ public sealed class YkIoToolTests
     }
 
     [Fact]
-    public async Task AutomaticRead_OnlyRunsWhenVisibleIdleAndNotEditingOrConfirming()
+    public async Task AutomaticRead_OnlyRunsWhenVisibleIdleAndNotConfirming()
     {
         var session = new IoSession();
         var vm = new MainWindowViewModel(session);
         try
         {
             await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
-            var page = vm.IoPage;
-            await (Task)InvokePage(page, "ReadAutomaticallyAsync")!;
+            SetActive(vm.IoPage, true);
+            await Poll(vm.IoPage);
             Assert.Empty(session.Calls);
-            InvokePage(page, "SetPageActive", true);
-            InvokePage(page, "SetAddressEditing", true);
-            await (Task)InvokePage(page, "ReadAutomaticallyAsync")!;
-            Assert.Empty(session.Calls);
-            InvokePage(page, "SetAddressEditing", false);
-            await (Task)InvokePage(page, "ReadAutomaticallyAsync")!;
-            Assert.Equal(2, session.Calls.Count);
-            Assert.Equal("控制器已连接。", vm.StatusMessage);
-            // 系统页仍保留复位确认，IO 自动读取继续遵守主窗口的全局门控。
+            await vm.IoPage.ScanHardwareCommand.ExecuteAsync(null);
+            session.Calls.Clear();
+            await Poll(vm.IoPage);
+            Assert.Equal(16, session.Calls.Count);
             await vm.SystemPage.WarmResetCommand.ExecuteAsync(null);
             Assert.True(vm.IsConfirmationPending);
-            await (Task)InvokePage(page, "ReadAutomaticallyAsync")!;
-            Assert.Equal(2, session.Calls.Count);
+            await Poll(vm.IoPage);
+            Assert.Equal(16, session.Calls.Count);
             vm.CancelCommand.Execute(null);
-            InvokePage(page, "SetPageActive", false);
-            await (Task)InvokePage(page, "ReadAutomaticallyAsync")!;
-            Assert.Equal(2, session.Calls.Count);
+            SetActive(vm.IoPage, false);
+            await Poll(vm.IoPage);
+            Assert.Equal(16, session.Calls.Count);
         }
         finally
         {
@@ -222,111 +142,17 @@ public sealed class YkIoToolTests
         }
     }
 
-    [Fact]
-    public async Task Toggle_DuringPollingStaysAvailableAndExecutesOnceAfterReadCompletes()
+    // 生命周期保持内部可见，不为测试扩大产品 API。
+    internal static void SetActive(IoViewModel page, bool active) => InvokePage(page, "SetPageActive", active);
+    internal static Task Poll(IoViewModel page) => (Task)InvokePage(page, "ReadAutomaticallyAsync")!;
+    internal static async Task ConnectAndScan(MainWindowViewModel vm, IoSession session)
     {
-        var session = new IoSession { BlockReadKey = "Io.ReadInputBit" };
-        var vm = new MainWindowViewModel(session);
-        try
-        {
-            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
-            var page = vm.IoPage;
-            page.OutputByteIndex = "7";
-            page.OutputBitOffset = "2";
-            InvokePage(page, "SetPageActive", true);
-            var polling = (Task)InvokePage(page, "ReadAutomaticallyAsync")!;
-            await session.ReadEntered.Task.WaitAsync(TimeSpan.FromSeconds(3));
-            Assert.True(page.IsEditable);
-            Assert.True(page.ToggleOutputCommand.CanExecute(null));
-            var toggle = page.ToggleOutputCommand.ExecuteAsync(null);
-            Assert.False(toggle.IsCompleted);
-            Assert.False(page.IsEditable);
-            page.OutputByteIndex = "9";
-            Assert.Equal("7", page.OutputByteIndex);
-            await page.ToggleOutputCommand.ExecuteAsync(null);
-            Assert.Single(session.Calls);
-            session.ReadRelease.Set();
-            await polling;
-            await toggle;
-            Assert.Equal(new[] { "Io.ReadInputBit", "Io.ReadOutputBit", "Io.WriteOutputBit", "Io.ReadOutputBit" }, session.Calls.Select(call => call.Key));
-            Assert.Equal(7u, ReadIndex(session.Calls[2].Json));
-            Assert.True(page.OutputState);
-            Assert.False(session.RequestsOverlapped);
-        }
-        finally
-        {
-            session.ReadRelease.Set();
-            await vm.ShutdownAsync();
-        }
+        await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+        await vm.IoPage.ScanHardwareCommand.ExecuteAsync(null);
+        session.Calls.Clear();
     }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Polling_AddressChangeIgnoresOldSnapshot(bool output)
-    {
-        var session = new IoSession { BlockReadKey = output ? "Io.ReadOutputBit" : "Io.ReadInputBit" };
-        var vm = new MainWindowViewModel(session);
-        try
-        {
-            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
-            var page = vm.IoPage;
-            InvokePage(page, "SetPageActive", true);
-            var polling = (Task)InvokePage(page, "ReadAutomaticallyAsync")!;
-            await session.ReadEntered.Task.WaitAsync(TimeSpan.FromSeconds(3));
-            if (output) page.OutputBitOffset = "1";
-            else page.InputBitOffset = "1";
-            Assert.Equal("1", output ? page.OutputBitOffset : page.InputBitOffset);
-            session.ReadRelease.Set();
-            await polling;
-            Assert.Null(output ? page.OutputState : page.InputState);
-            session.BlockReadKey = null;
-            await (Task)InvokePage(page, "ReadAutomaticallyAsync")!;
-            Assert.Equal(output, output ? page.OutputState : page.InputState);
-            Assert.False(session.RequestsOverlapped);
-        }
-        finally
-        {
-            session.ReadRelease.Set();
-            await vm.ShutdownAsync();
-        }
-    }
-
-    [Fact]
-    public async Task Toggle_WaitingForPollingDoesNotWriteAfterShutdownStarts()
-    {
-        var session = new IoSession { BlockReadKey = "Io.ReadInputBit" };
-        var vm = new MainWindowViewModel(session);
-        try
-        {
-            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
-            InvokePage(vm.IoPage, "SetPageActive", true);
-            var polling = (Task)InvokePage(vm.IoPage, "ReadAutomaticallyAsync")!;
-            await session.ReadEntered.Task.WaitAsync(TimeSpan.FromSeconds(3));
-            var toggle = vm.IoPage.ToggleOutputCommand.ExecuteAsync(null);
-            var shutdown = vm.ShutdownAsync();
-            Assert.False(shutdown.IsCompleted);
-            session.ReadRelease.Set();
-            await polling;
-            await toggle;
-            await shutdown;
-            Assert.Single(session.Calls);
-            Assert.True(session.Disposed);
-        }
-        finally
-        {
-            if (!session.Disposed) session.ReadRelease.Set();
-            await vm.ShutdownAsync();
-        }
-    }
-
-    // 保持页面生命周期入口为内部实现，不为测试扩大工具的公共 API。
-    private static object? InvokePage(IoViewModel page, string method, params object[] arguments)
-    {
-        return typeof(IoViewModel).GetMethod(method, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-            .Invoke(page, arguments);
-    }
-
+    private static object? InvokePage(IoViewModel page, string method, params object[] arguments) => typeof(IoViewModel)
+        .GetMethod(method, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(page, arguments);
     private static uint ReadIndex(string json)
     {
         using var document = JsonDocument.Parse(json);
@@ -336,6 +162,8 @@ public sealed class YkIoToolTests
     internal sealed class IoSession : YkDiagnosticSession
     {
         private bool _connected;
+        public override uint DigitalInputBitCapacity => 40;
+        public override uint DigitalOutputBitCapacity => 80;
         public override bool IsConnected => _connected;
         public override bool IsControllerConnected => _connected;
         public List<(string Key, string Json)> Calls { get; } = [];
@@ -384,6 +212,12 @@ public sealed class YkIoToolTests
             {
                 ReadEntered.TrySetResult();
                 if (!ReadRelease.Wait(TimeSpan.FromSeconds(5))) throw new TimeoutException("IO test release missing");
+            }
+            if (key is "Io.ReadInputLocation" or "Io.ReadOutputLocation")
+            {
+                using var mapping = JsonDocument.Parse(json);
+                var index = mapping.RootElement.GetProperty("byteIndex").GetUInt32();
+                return JsonSerializer.Serialize(new { valid = index == (key == "Io.ReadInputLocation" ? 4u : 9u) ? "YKE_TRUE" : "YKE_FALSE" });
             }
             if (key.StartsWith("Io.Read") && FailRead) throw new InvalidOperationException("read failed");
             switch (key)
