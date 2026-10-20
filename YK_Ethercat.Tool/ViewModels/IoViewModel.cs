@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Collections.ObjectModel;
 using System.Text.Json;
 using System.Windows.Threading;
 using Common.Mvvm;
@@ -6,7 +7,7 @@ using Hardware.Diagnostics;
 
 namespace YK_Ethercat.Tool.ViewModels;
 
-/// <summary>IO 页按字节序号及位偏移读写单个位，复用主窗口任务和忙碌边界。</summary>
+/// <summary>IO 页按字节/位测试及添加监控点，所有读取与输出切换复用主窗口任务边界。</summary>
 public sealed class IoViewModel : ObservableObject
 {
     internal IoViewModel(MainWindowViewModel owner, YkDiagnosticSession session)
@@ -16,12 +17,26 @@ public sealed class IoViewModel : ObservableObject
         ReadInputCommand = new AsyncRelayCommand(ExecuteReadInput, CanReadInput, _owner.ReportError);
         ReadOutputCommand = new AsyncRelayCommand(ExecuteReadOutput, CanReadOutput, _owner.ReportError);
         ToggleOutputCommand = new AsyncRelayCommand(ExecuteToggleOutput, CanToggleOutput, _owner.ReportError);
+        InputPoints = new ReadOnlyObservableCollection<IoPointViewModel>(_inputPoints);
+        OutputPoints = new ReadOnlyObservableCollection<IoPointViewModel>(_outputPoints);
+        AddInputCommand = new RelayCommand(ExecuteAddInput, CanAddInput);
+        AddOutputCommand = new RelayCommand(ExecuteAddOutput, CanAddOutput);
+        RemovePointCommand = new RelayCommand(ExecuteRemovePoint, CanRemovePoint);
+        TogglePointOutputCommand = new AsyncRelayCommand(ExecuteTogglePointOutput, CanTogglePointOutput, _owner.ReportError);
         _readTimer.Tick += OnReadTimerTick;
     }
 
     #region 属性
     private readonly MainWindowViewModel _owner;
     private readonly YkDiagnosticSession _session;
+    private readonly ObservableCollection<IoPointViewModel> _inputPoints = [];
+    private readonly ObservableCollection<IoPointViewModel> _outputPoints = [];
+    public ReadOnlyObservableCollection<IoPointViewModel> InputPoints { get; }
+    public ReadOnlyObservableCollection<IoPointViewModel> OutputPoints { get; }
+    public int InputPointCount => InputPoints.Count;
+    public int OutputPointCount => OutputPoints.Count;
+    public string InputAddHint => IsAddressValid(false) && HasAddress(false) ? "该输入地址已添加。" : "";
+    public string OutputAddHint => IsAddressValid(true) && HasAddress(true) ? "该输出地址已添加。" : "";
     // 与轴页一致采用 500ms；每轮真实返回后再计时，兼顾状态响应和控制器通讯负载。
     private static readonly TimeSpan ReadInterval = TimeSpan.FromMilliseconds(500);
     private readonly DispatcherTimer _readTimer = new(DispatcherPriority.Background) { Interval = ReadInterval };
@@ -74,9 +89,57 @@ public sealed class IoViewModel : ObservableObject
     public AsyncRelayCommand ReadInputCommand { get; }
     public AsyncRelayCommand ReadOutputCommand { get; }
     public AsyncRelayCommand ToggleOutputCommand { get; }
+    public RelayCommand AddInputCommand { get; }
+    public RelayCommand AddOutputCommand { get; }
+    public RelayCommand RemovePointCommand { get; }
+    public AsyncRelayCommand TogglePointOutputCommand { get; }
     #endregion
 
     #region 方法
+    private bool HasAddress(bool output)
+    {
+        if (!TryReadIndex(output ? OutputByteIndex : InputByteIndex, out var index)
+            || !TryReadIndex(output ? OutputBitOffset : InputBitOffset, out var bit)) return false;
+        return (output ? _outputPoints : _inputPoints).Any(point => point.ByteIndex == index && point.BitOffset == bit);
+    }
+
+    private bool CanAddInput(object? parameter) => CanAddPoint(false);
+    private bool CanAddOutput(object? parameter) => CanAddPoint(true);
+    private bool CanAddPoint(bool output) => IsEditable && IsAddressValid(output) && !HasAddress(output);
+    private void ExecuteAddInput(object? parameter) => AddPoint(false);
+    private void ExecuteAddOutput(object? parameter) => AddPoint(true);
+
+    /// <summary>添加只修改本次会话列表，不连接设备、写输出或覆盖 Main 的 IO 配置。</summary>
+    private void AddPoint(bool output)
+    {
+        if (!CanAddPoint(output)) return;
+        var point = new IoPointViewModel(uint.Parse(output ? OutputByteIndex : InputByteIndex, CultureInfo.InvariantCulture),
+            uint.Parse(output ? OutputBitOffset : InputBitOffset, CultureInfo.InvariantCulture), output);
+        (output ? _outputPoints : _inputPoints).Add(point);
+        RefreshState();
+    }
+
+    private bool ContainsPoint(IoPointViewModel point) => (point.IsOutput ? _outputPoints : _inputPoints).Contains(point);
+    private bool CanRemovePoint(object? parameter) => IsEditable && parameter is IoPointViewModel point && ContainsPoint(point);
+    private void ExecuteRemovePoint(object? parameter)
+    {
+        if (!CanRemovePoint(parameter)) return;
+        var point = (IoPointViewModel)parameter!;
+        (point.IsOutput ? _outputPoints : _inputPoints).Remove(point);
+        point.SetState(null);
+        RefreshState();
+    }
+
+    private bool CanTogglePointOutput(object? parameter) => IsEditable && IsConnected && parameter is IoPointViewModel { IsOutput: true } point
+        && ContainsPoint(point) && Supports("Io.ReadOutputBit") && Supports("Io.WriteOutputBit");
+
+    private Task ExecuteTogglePointOutput(object? parameter)
+    {
+        if (!CanTogglePointOutput(parameter)) return Task.CompletedTask;
+        var point = (IoPointViewModel)parameter!;
+        return ToggleOutputAsync(point.ByteIndex, point.BitOffset);
+    }
+
     /// <summary>地址改变即废弃该列旧值，确认及执行期间禁止切换请求目标。</summary>
     private void SetAddress(ref string field, string value, string name, bool output)
     {
@@ -120,14 +183,15 @@ public sealed class IoViewModel : ObservableObject
         bool readback = false;
         return _owner.RunAsync(output ? "读取输出状态" : "读取输入状态",
             () => ReadState(output, index, bit, out readback),
-            completed: _ => ApplyReadState(output, readback, version), reportStatus: reportStatus,
-            failed: () => ApplyReadState(output, null, version));
+            completed: _ => ApplyReadState(output, readback, version, index, bit), reportStatus: reportStatus,
+            failed: () => ApplyReadState(output, null, version, index, bit));
     }
 
     /// <summary>编辑地址可以与在途只读查询共存，但旧地址的结果或失败不得覆盖新地址状态。</summary>
-    private void ApplyReadState(bool output, bool? state, long version)
+    private void ApplyReadState(bool output, bool? state, long version, uint index, uint bit)
     {
         if (version == (output ? _outputAddressVersion : _inputAddressVersion)) SetState(output, state);
+        SetRegisteredState(output, index, bit, state);
     }
 
     private string ReadState(bool output, uint index, uint bit, out bool readback)
@@ -149,10 +213,16 @@ public sealed class IoViewModel : ObservableObject
     }
 
     /// <summary>接收一次点击后先等待当前轮询结束；目标在等待前固定，期间禁止改址或重复提交。</summary>
-    private async Task ExecuteToggleOutput(object? parameter)
+    private Task ExecuteToggleOutput(object? parameter)
     {
         var index = uint.Parse(OutputByteIndex, CultureInfo.InvariantCulture);
         var bit = uint.Parse(OutputBitOffset, CultureInfo.InvariantCulture);
+        return ToggleOutputAsync(index, bit);
+    }
+
+    /// <summary>快速测试与列表输出共用同一排队、读取、切换及回读流程，避免并发写入。</summary>
+    private async Task ToggleOutputAsync(uint index, uint bit)
+    {
         _manualPending = true;
         RefreshState();
         try
@@ -164,7 +234,7 @@ public sealed class IoViewModel : ObservableObject
             bool readback = false;
             await _owner.RunAsync("切换输出状态",
                 () => ToggleAndReadOutput(index, bit, out readback),
-                completed: _ => SetState(true, readback), failed: ClearOutputs);
+                completed: _ => ApplyOutputResult(index, bit, readback), failed: () => ApplyOutputResult(index, bit, null));
         }
         finally
         {
@@ -194,6 +264,19 @@ public sealed class IoViewModel : ObservableObject
 
     private static string StateText(bool? state) => state.HasValue ? state.Value ? "ON" : "OFF" : "未知";
 
+    private void ApplyOutputResult(uint index, uint bit, bool? state)
+    {
+        if (TryReadIndex(OutputByteIndex, out var currentIndex) && TryReadIndex(OutputBitOffset, out var currentBit)
+            && currentIndex == index && currentBit == bit) SetState(true, state);
+        SetRegisteredState(true, index, bit, state);
+    }
+
+    private void SetRegisteredState(bool output, uint index, uint bit, bool? state)
+    {
+        foreach (var point in (output ? _outputPoints : _inputPoints).Where(point => point.ByteIndex == index && point.BitOffset == bit))
+            point.SetState(state);
+    }
+
     private void SetState(bool output, bool? value)
     {
         if (output)
@@ -213,6 +296,7 @@ public sealed class IoViewModel : ObservableObject
     {
         SetState(false, null);
         ClearOutputs();
+        foreach (var point in _inputPoints.Concat(_outputPoints)) point.SetState(null);
     }
 
     /// <summary>只在可见页面轮询；切页、编辑、确认和忙碌期间暂停，不自动写输出。</summary>
@@ -244,7 +328,7 @@ public sealed class IoViewModel : ObservableObject
 
     internal Task ReadAutomaticallyAsync()
     {
-        if (!_pageActive || _reading || _editing || !(CanRead(false) || CanRead(true))) return Task.CompletedTask;
+        if (!_pageActive || _reading || _editing || !HasReadableTargets()) return Task.CompletedTask;
         _automaticReadTask = ReadAutomaticCoreAsync();
         return _automaticReadTask;
     }
@@ -254,10 +338,31 @@ public sealed class IoViewModel : ObservableObject
     {
         _reading = true;
         _readTimer.Stop();
+        var points = _inputPoints.Concat(_outputPoints).ToArray();
+        var readAddresses = new HashSet<(bool Output, uint Index, uint Bit)>();
         try
         {
-            if (CanRead(false)) await ReadStateAsync(false, false);
-            if (CanRead(true)) await ReadStateAsync(true, false);
+            if (CanRead(false))
+            {
+                readAddresses.Add((false, uint.Parse(InputByteIndex, CultureInfo.InvariantCulture), uint.Parse(InputBitOffset, CultureInfo.InvariantCulture)));
+                await ReadStateAsync(false, false);
+            }
+            if (CanContinueReading() && CanRead(true))
+            {
+                readAddresses.Add((true, uint.Parse(OutputByteIndex, CultureInfo.InvariantCulture), uint.Parse(OutputBitOffset, CultureInfo.InvariantCulture)));
+                await ReadStateAsync(true, false);
+            }
+            // 使用当前轮次的列表快照；移除中的点位不再回填，新增点位在下一轮读取。
+            foreach (var point in points)
+            {
+                if (!CanContinueReading()) break;
+                if (!ContainsPoint(point) || !Supports(point.IsOutput ? "Io.ReadOutputBit" : "Io.ReadInputBit")) continue;
+                // 快速测试已读取同一地址时复用其回填，不在同一轮重复请求。
+                if (readAddresses.Contains((point.IsOutput, point.ByteIndex, point.BitOffset))) continue;
+                bool readback = false;
+                await _owner.RunAsync("读取监控 IO 状态", () => ReadState(point.IsOutput, point.ByteIndex, point.BitOffset, out readback),
+                    completed: _ => ApplyPointState(point, readback), reportStatus: false, failed: () => ApplyPointState(point, null));
+            }
         }
         finally
         {
@@ -266,9 +371,18 @@ public sealed class IoViewModel : ObservableObject
         }
     }
 
+    private bool CanContinueReading() => _pageActive && !_editing && !_manualPending && _owner.IsEditable && IsConnected;
+    private bool HasReadableTargets() => CanRead(false) || CanRead(true) || !_manualPending && _owner.IsEditable && IsConnected
+        && (_inputPoints.Count > 0 && Supports("Io.ReadInputBit") || _outputPoints.Count > 0 && Supports("Io.ReadOutputBit"));
+
+    private void ApplyPointState(IoPointViewModel point, bool? state)
+    {
+        if (ContainsPoint(point)) point.SetState(state);
+    }
+
     private void UpdateReadSchedule()
     {
-        if (_pageActive && !_reading && !_editing && (CanRead(false) || CanRead(true))) _readTimer.Start();
+        if (_pageActive && !_reading && !_editing && HasReadableTargets()) _readTimer.Start();
         else _readTimer.Stop();
     }
 
@@ -283,11 +397,16 @@ public sealed class IoViewModel : ObservableObject
     internal void RefreshState()
     {
         if (!IsConnected) ClearSnapshot();
-        foreach (var name in new[] { nameof(IsEditable), nameof(IsConnected), nameof(InputValidationMessage), nameof(OutputValidationMessage) })
+        foreach (var name in new[] { nameof(IsEditable), nameof(IsConnected), nameof(InputValidationMessage), nameof(OutputValidationMessage),
+            nameof(InputPointCount), nameof(OutputPointCount), nameof(InputAddHint), nameof(OutputAddHint) })
             OnPropertyChanged(name);
         ReadInputCommand.RaiseCanExecuteChanged();
         ReadOutputCommand.RaiseCanExecuteChanged();
         ToggleOutputCommand.RaiseCanExecuteChanged();
+        AddInputCommand.RaiseCanExecuteChanged();
+        AddOutputCommand.RaiseCanExecuteChanged();
+        RemovePointCommand.RaiseCanExecuteChanged();
+        TogglePointOutputCommand.RaiseCanExecuteChanged();
         UpdateReadSchedule();
     }
     #endregion

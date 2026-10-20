@@ -14,6 +14,84 @@ public sealed class YkDiagnosticToolViewTests
     [Theory]
     [InlineData(980, 720)]
     [InlineData(1280, 820)]
+    public async Task IoPage_ListsManuallyAddedPointsAndBindsIndividualOutputActions(int width, int height)
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var vm = new MainWindowViewModel(new YkIoToolTests.IoSession());
+            var window = new MainWindow(vm) { Width = width, Height = height };
+            Exception? failure = null;
+            window.ContentRendered += async (_, _) =>
+            {
+                try
+                {
+                    vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "IoControl");
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    var page = Assert.Single(VisualChildren(window).OfType<IoView>());
+                    var addInput = (Button)page.FindName("AddInputButton");
+                    var addOutput = (Button)page.FindName("AddOutputButton");
+                    Assert.Same(vm.IoPage.AddInputCommand, addInput.Command);
+                    Assert.Same(vm.IoPage.AddOutputCommand, addOutput.Command);
+                    Assert.True(addInput.IsEnabled);
+                    addInput.Command.Execute(null);
+                    addOutput.Command.Execute(null);
+                    vm.IoPage.InputByteIndex = "4";
+                    vm.IoPage.InputBitOffset = "7";
+                    vm.IoPage.OutputByteIndex = "9";
+                    vm.IoPage.OutputBitOffset = "2";
+                    addInput.Command.Execute(null);
+                    addOutput.Command.Execute(null);
+                    await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+                    var updated = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    var point = vm.IoPage.OutputPoints[1];
+                    void OnPointChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+                    {
+                        if (point.State.HasValue) updated.TrySetResult();
+                    }
+                    point.PropertyChanged += OnPointChanged;
+                    try
+                    {
+                        if (point.State.HasValue) updated.TrySetResult();
+                        await updated.Task.WaitAsync(TimeSpan.FromSeconds(3));
+                    }
+                    finally
+                    {
+                        point.PropertyChanged -= OnPointChanged;
+                    }
+                    await WaitUntilIdle(vm);
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    var list = (ItemsControl)page.FindName("OutputPointsList");
+                    Assert.Equal(2, list.Items.Count);
+                    var toggle = Assert.Single(VisualChildren(list).OfType<Button>().Where(button => Equals(button.Content, "切换") && ReferenceEquals(button.DataContext, point)));
+                    Assert.Same(point, toggle.CommandParameter);
+                    Assert.Same(vm.IoPage.TogglePointOutputCommand, toggle.Command);
+                    await vm.IoPage.TogglePointOutputCommand.ExecuteAsync(toggle.CommandParameter);
+                    Assert.True(point.State);
+                    Assert.False(vm.IoPage.OutputPoints[0].State);
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    Capture(window, $"yk-tool-manual-io-{width}.png");
+                    vm.SelectedMenu = vm.Menus[0];
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "IoControl");
+                    Assert.Equal(2, vm.IoPage.OutputPoints.Count);
+                }
+                catch (Exception error)
+                {
+                    failure = error;
+                }
+                finally
+                {
+                    window.Close();
+                }
+            };
+            window.ShowDialog();
+            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        });
+    }
+
+    [Theory]
+    [InlineData(980, 720)]
+    [InlineData(1280, 820)]
     public async Task PdoSdoPage_BindsCommandsAndKeepsResultsAndActionsVisible(int width, int height)
     {
         await StaTestRunner.RunAsync(() =>

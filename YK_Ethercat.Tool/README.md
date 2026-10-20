@@ -79,3 +79,12 @@ Tool → YkDiagnosticSession → HardwareManager（ControllerId）→ IHardwareC
 参数范围、队列有效性、错误和离线界面已采用模拟会话验证，真实从站映射和对象访问需在设备环境确认。
 
 控制器复位确认统一使用 `WpfControlLibrary.Controls.MessageDialog`，复用现有 ConfirmCommand / CancelCommand，不展示 SDK 指令及参数，默认聚焦取消并支持 Escape；确认后的设备调用及底栏反馈保持不变。
+
+
+### 手动添加 IO 监控点
+
+YK_Ethercat.Tool 的 IO控制页可按字节序号、位偏移分别“添加输入 IO”和“添加输出 IO”，离线也可建立列表。地址是 Runtime 全局 byteIndex/bitOffset，字节序号须为非负整数、位偏移 0～7；同方向相同地址不重复添加，输入与输出可使用相同地址。列表显示地址及 ON/OFF/未知状态，各点可移除，输出点可单独切换。
+
+监控点仅属于本次工具会话，切页保留、断开时清空状态并保留列表，重新连接后继续读取；退出不保存，不改写 Main 的 InputConfig.json / OutputConfig.json。添加、移除本身不调用 SDK、不写输出。页面可见、连接且未编辑时，串行读取当前地址与全部监控点，每轮完成后间隔 500 ms，同地址已由当前地址读取时不重复请求。
+
+列表输出沿用“读取实际状态 → 切换指定单个位 → 回读确认”，点击后直接执行；轮询期间点击会等待当前读取返回，然后优先执行，期间固定目标并禁止重复提交。失败仅废弃对应地址状态，不自动重试；在途点位被移除后不回填，关闭期间不再启动排队输出。自动验证使用模拟会话及 WPF 窗口，未连接真实设备。

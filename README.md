@@ -298,3 +298,12 @@ PDO 支持 G 索引、对象索引两种寻址的读取和写入。读取长度�
 独立提示调用 `MessageDialogService.ShowInformation`、`ShowError` 或 `Confirm`（UI 线程）；`Confirm` 只有明确确认才返回 true，可传入确认/取消文字及所属窗口。默认按钮文字支持中英文资源，业务文案可自定义。
 
 `MessageDialogService.Choose` 提供是/否/取消三项选择，分别返回 `MessageDialogResult.Yes`、`No`、`Cancel`，关闭或 Escape 返回取消。三项文字均可设置；页内控件通过 `ShowNoButton`、`NoText`、`NoCommand` 和 `Declined` 事件扩展否选项，原有确认/取消弹窗不变。
+
+
+### 手动添加 IO 监控点
+
+YK_Ethercat.Tool 的 IO控制页可按字节序号、位偏移分别“添加输入 IO”和“添加输出 IO”，离线也可建立列表。地址是 Runtime 全局 byteIndex/bitOffset，字节序号须为非负整数、位偏移 0～7；同方向相同地址不重复添加，输入与输出可使用相同地址。列表显示地址及 ON/OFF/未知状态，各点可移除，输出点可单独切换。
+
+监控点仅属于本次工具会话，切页保留、断开时清空状态并保留列表，重新连接后继续读取；退出不保存，不改写 Main 的 InputConfig.json / OutputConfig.json。添加、移除本身不调用 SDK、不写输出。页面可见、连接且未编辑时，串行读取当前地址与全部监控点，每轮完成后间隔 500 ms，同地址已由当前地址读取时不重复请求。
+
+列表输出沿用“读取实际状态 → 切换指定单个位 → 回读确认”，点击后直接执行；轮询期间点击会等待当前读取返回，然后优先执行，期间固定目标并禁止重复提交。失败仅废弃对应地址状态，不自动重试；在途点位被移除后不回填，关闭期间不再启动排队输出。自动验证使用模拟会话及 WPF 窗口，未连接真实设备。
