@@ -14,9 +14,10 @@ public partial class IoView : UserControl
         Unloaded += OnPageUnloaded;
     }
 
-    private void OnPageLoaded(object sender, RoutedEventArgs args)
+    /// <summary>进入页面时等待模型扫描，视图不直接访问硬件或创建轮询任务。</summary>
+    private async void OnPageLoaded(object sender, RoutedEventArgs args)
     {
-        if (DataContext is IoViewModel model) model.SetPageActive(true);
+        if (DataContext is IoViewModel model) await model.EnterPageAsync();
     }
 
     private void OnPageUnloaded(object sender, RoutedEventArgs args)

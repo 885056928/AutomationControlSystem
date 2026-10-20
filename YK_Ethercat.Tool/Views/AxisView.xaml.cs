@@ -26,10 +26,10 @@ namespace YK_Ethercat.Tool.Views
             Unloaded += OnPageUnloaded;
         }
 
-        /// <summary>视图加载与卸载只通知模型控制自动读取，不在视图中访问控制器。</summary>
-        private void OnPageLoaded(object sender, RoutedEventArgs args)
+        /// <summary>进入页面时等待模型完成轴发现，设备调用仍由既有命令统一处理异常。</summary>
+        private async void OnPageLoaded(object sender, RoutedEventArgs args)
         {
-            if (DataContext is AxisViewModel viewModel) viewModel.SetPageActive(true);
+            if (DataContext is AxisViewModel viewModel) await viewModel.EnterPageAsync();
         }
 
         private void OnPageUnloaded(object sender, RoutedEventArgs args)

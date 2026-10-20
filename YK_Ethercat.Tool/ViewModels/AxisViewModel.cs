@@ -110,6 +110,7 @@ public sealed class AxisViewModel : ObservableObject
     private IReadOnlyList<string> _axisNumbers = Array.Empty<string>();
     private string _axisListMessage = "请连接控制器后读取所有轴。";
     private bool _axisListLoaded;
+    private Task _pageEntryTask = Task.CompletedTask;
     private string _relativeDistance = "0";
     private string _absolutePosition = "0";
     private bool _isMotionEditorFocused;
@@ -270,12 +271,13 @@ public sealed class AxisViewModel : ObservableObject
     /// <summary>重新读取前使旧列表失效；失败时不继续使用已经过期的轴号。</summary>
     private async Task ExecuteReadAllAxes(object? parameter)
     {
+        var selectedAxis = AxisIndex;
         AxisNumbers = Array.Empty<string>();
         _axisListLoaded = true;
         AxisIndex = string.Empty;
         AxisListMessage = "尚未取得轴列表，请读取所有轴。";
-        await _owner.RunAsync("读取所有轴", ReadAllAxes, completed: UpdateAxisNumbers);
-        // 默认选择列表中的第一个轴后，等列表读取结束再读取快照，避免嵌套任务被忙碌门槛拒绝。
+        await _owner.RunAsync("读取所有轴", ReadAllAxes, completed: result => UpdateAxisNumbers(result, selectedAxis));
+        // 轴选择更新后，等列表读取结束再读取快照，避免嵌套任务被忙碌门槛拒绝。
         await RefreshAxisCommand.ExecuteAsync(null);
     }
 
@@ -285,7 +287,7 @@ public sealed class AxisViewModel : ObservableObject
     }
 
     /// <summary>列表由控制器实际返回，保留稀疏轴号；空列表不补造轴 0。</summary>
-    private void UpdateAxisNumbers(string result)
+    private void UpdateAxisNumbers(string result, string selectedAxis)
     {
         var axes = JsonSerializer.Deserialize<uint[]>(result) ?? throw new InvalidOperationException("控制器未返回有效轴列表。");
         if (axes.Any(axis => axis >= _session.AxisCapacity) || axes.Distinct().Count() != axes.Length)
@@ -294,13 +296,22 @@ public sealed class AxisViewModel : ObservableObject
         }
         AxisNumbers = axes.Select(axis => axis.ToString(CultureInfo.InvariantCulture)).ToArray();
         // 回调发生在共享任务仍忙碌时，直接更新选择并显式通知，避免编辑门槛丢弃新轴号。
-        _axisIndex = AxisNumbers.FirstOrDefault() ?? string.Empty;
+        // 再次进入页面仍保留有效的原选择，避免自动发现把操作目标悄悄切换到首轴。
+        _axisIndex = AxisNumbers.Contains(selectedAxis) ? selectedAxis : AxisNumbers.FirstOrDefault() ?? string.Empty;
         OnPropertyChanged(nameof(AxisIndex));
         ClearReadResults();
         AxisListMessage = axes.Length == 0 ? "控制器未配置可用轴。" : $"已读取 {axes.Length} 个轴。";
     }
 
-    /// <summary>页面加载/卸载只控制读取生命周期，切换菜单后不继续访问隐藏页面的轴。</summary>
+    /// <summary>每次进入时读取实际轴列表及所选轴快照，重复 Loaded 不重复提交。</summary>
+    internal Task EnterPageAsync()
+    {
+        if (_pageActive) return _pageEntryTask;
+        SetPageActive(true);
+        return _pageEntryTask = ReadAllAxesCommand.ExecuteAsync(null);
+    }
+
+    /// <summary>页面卸载后暂停轮询，下次进入重新读取轴列表。</summary>
     internal void SetPageActive(bool active)
     {
         _pageActive = active;

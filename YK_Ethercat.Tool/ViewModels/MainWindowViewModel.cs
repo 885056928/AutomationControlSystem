@@ -35,6 +35,7 @@ public sealed class MainWindowViewModel : ObservableObject
     private readonly HashSet<Task> _active = [];
     private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(1) };
     private Task? _shutdown;
+    private Task? _initialization;
     private bool _closing;
     private int _busy;
     private DiagnosticGroup _selectedMenu;
@@ -74,6 +75,12 @@ public sealed class MainWindowViewModel : ObservableObject
     #endregion
 
     #region 方法
+    /// <summary>启动仅自动尝试一次连接；复用原命令的忙碌、异常与关闭等待机制，不后台重连。</summary>
+    public Task InitializeAsync()
+    {
+        return _initialization ??= SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+    }
+
     /// <summary>待确认请求存在且连接可用、未关闭、未忙碌时允许确认下发。</summary>
     private bool CanConfirmExecution(object? parameter)
     {

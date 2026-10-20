@@ -10,13 +10,13 @@
 dotnet run --project YK_Ethercat.Tool/YK_Ethercat.Tool.csproj
 ```
 
-使用 .NET 10 WPF。优易控 SDK 默认目录为 `D:\YouKong\ProCon`，可先执行 `./YK_Ethercat/Copy-YouKongDependencies.ps1` 收集依赖，构建/发布自动复制到本工具目录；未收集时沿用底层 `YouKongSdkDirectory`，位数由 `YouKongNativeArchitecture` 决定。Runtime 和驱动需按厂商要求安装。程序启动保持离线，不自动连接或执行命令。
+使用 .NET 10 WPF。优易控 SDK 默认目录为 `D:\YouKong\ProCon`，可先执行 `./YK_Ethercat/Copy-YouKongDependencies.ps1` 收集依赖，构建/发布自动复制到本工具目录；未收集时沿用底层 `YouKongSdkDirectory`，位数由 `YouKongNativeArchitecture` 决定。Runtime 和驱动需按厂商要求安装。程序显示主窗口后自动连接本机控制器及 Runtime 通道；失败显示在底栏，可在系统页手动重试。
 
 ## 页面与功能
 
 主窗口采用左侧菜单、右侧页面容器，底栏显示版本、连接状态、操作反馈及当前时间。菜单提供“系统”“轴控制”“IO控制”和“PDO/SDO”四个专用页面。DiagnosticCommandView 与 DiagnosticLogView 及后台文件已删除，原通用指令菜单、全局搜索、JSON 参数编辑、参数模板、日志显示、清除和导出功能一并移除；右侧不再保留日志栏或分隔条，页面容器使用全部剩余宽度。
 
-Views 目录仅存放页面及后台代码；Selectors/DiagnosticPageTemplateSelector.cs 按菜单 PageTemplateKey 选择对应专用页面。切换菜单不创建控制器，不自动下发设备指令；忙碌或待确认时冻结菜单。
+Views 目录仅存放页面及后台代码；Selectors/DiagnosticPageTemplateSelector.cs 按菜单 PageTemplateKey 选择对应专用页面。切换菜单复用当前控制器；进入轴控制自动读取全部轴，进入 IO控制自动扫描硬件映射，不自动运动或写输出；忙碌或待确认时冻结菜单。
 
 ### 系统
 
@@ -26,7 +26,7 @@ SystemView 绑定 SystemViewModel，提供连接控制器、断开控制器、�
 
 ### 轴控制
 
-AxisView.xaml（后台 AxisView.xaml.cs）在根节点通过 MainWindow.DataContext.AxisPage 绑定 AxisViewModel；主窗口模板只创建页面，不重复设置 DataContext。d:DesignInstance 声明设计期类型且不实例化 ViewModel；当前自定义页面布局保持，后续控件可直接绑定已有属性和命令。AxisViewModel，支持轴号校验、手动读取实际位置与基本状态、使能、去使能、清除报警和停止。轴号范围由所选控制器 AxisCapacity 决定，不读取 Main 的轴配置。位置和 SDK 状态为上次读取的快照，切换轴号、断开或冷复位后清空；页面打开和切换不自动读取硬件。
+AxisView.xaml（后台 AxisView.xaml.cs）在根节点通过 MainWindow.DataContext.AxisPage 绑定 AxisViewModel；主窗口模板只创建页面，不重复设置 DataContext。d:DesignInstance 声明设计期类型且不实例化 ViewModel；当前自定义页面布局保持，后续控件可直接绑定已有属性和命令。AxisViewModel，支持轴号校验、手动读取实际位置与基本状态、使能、去使能、清除报警和停止。轴号范围由所选控制器 AxisCapacity 决定，不读取 Main 的轴配置。位置和 SDK 状态为上次读取的快照，切换轴号、断开或冷复位后清空；每次进入页面自动读取全部轴及所选轴快照，再按原有间隔轮询位置和状态。
 
 使能和清报警使用共享确认流程，确认期间固定轴号，取消不下发；去使能与停止按既有规则直接执行。忙碌时禁止普通操作，停止仍可提交，SDK 调用遵循原有串行边界。停止指令返回不代表轴已经停止，需读取状态确认。
 
@@ -42,7 +42,7 @@ Tool → YkDiagnosticSession → HardwareManager（ControllerId）→ IHardwareC
 
 ## 优易控工具轴运动
 
-`YK_Ethercat.Tool` 的轴控制页可读取 Runtime 实际使用的全部轴号并通过下拉框选择，提供位置/状态回读、使能、去使能、清报警、停止、回零、相对运动、绝对运动和正/负向速度运动。回零先读取所选轴现有回零配置并应用页面草稿，相对/绝对/速度运动分别使用各自选项卡的速度参数；速度输入必须为大于零的有限数值。运动请求固定轴号和参数后进入页内确认，可取消，未确认不下发运动。停止入口固定显示；断开连接后清空已读取列表及选择，需重新读取。所有指令经过 Hardware 会话路由，页面不直接调用厂商 SDK，不自动连接或启动运动。
+`YK_Ethercat.Tool` 的轴控制页可读取 Runtime 实际使用的全部轴号并通过下拉框选择，提供位置/状态回读、使能、去使能、清报警、停止、回零、相对运动、绝对运动和正/负向速度运动。回零先读取所选轴现有回零配置并应用页面草稿，相对/绝对/速度运动分别使用各自选项卡的速度参数；速度输入必须为大于零的有限数值。运动请求固定轴号和参数后进入页内确认，可取消，未确认不下发运动。停止入口固定显示；断开连接后清空已读取列表及选择，需重新读取。所有指令经过 Hardware 会话路由，页面不直接调用厂商 SDK，连接由启动初始化负责，不自动启动运动。
 
 验证：模拟会话覆盖稀疏/空/异常轴列表、参数校验、确认/取消、回零读取失败和停止路由，WPF 测试覆盖 980×720、1280×820 的绑定与确认焦点；未连接真实设备验证。
 
@@ -106,3 +106,9 @@ IO控制页新增“扫描硬件映射”和“取消扫描”。连接控制器
 Main 运控页面和优易控工具共用 `WpfControlLibrary/Themes/MotionTable.xaml` 中原有的 `MotionConfigTable` / `MotionConfigCellText` 样式，Tool 不引用 Pages。参考页面使用原资源键，保持其行为和外观。
 
 IO 监控表格的输入、输出序号分别从 1 开始，移除后连续重排，重新扫描补入的点位追加编号；序号仅用于显示，不改变 Runtime 字节/位地址。各列按可用宽度均匀分配，状态和操作列保留必要最小宽度，表头、数值及状态居中，避免状态列占用过多空白；保留原有虚拟化与逐行输出操作。
+
+### 优易控工具自动初始化
+
+程序显示主窗口后，自动尝试一次连接本机控制器及 Runtime 通道；失败在底栏显示真实错误，可在系统页手动重试，不循环自动重连。每次进入轴控制页自动读取全部实际轴号并读取所选轴快照，原选择仍有效时保留，否则选择首轴；进入 IO控制页自动扫描硬件映射并去重合并监控点。重复 Loaded 共用当前进入任务，不重复提交，原有手动读取/扫描入口仍保留。
+
+自动操作仅连接与读取，不使能、不运动、不切换输出。扫描仍支持取消，失败/取消不合并部分结果；500 ms 状态轮询与忙碌门控保持，关闭等待在途连接、读取或扫描实际返回后释放资源。验证使用模拟会话和离线 WPF 窗口，未连接真实控制器。

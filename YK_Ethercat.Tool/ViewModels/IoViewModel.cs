@@ -44,6 +44,7 @@ public sealed class IoViewModel : ObservableObject
     private bool _reading;
     private bool _manualPending;
     private Task _automaticReadTask = Task.CompletedTask;
+    private Task _pageEntryTask = Task.CompletedTask;
     // 只读轮询不反复禁用本页控件；输出操作一旦被接收，立即锁定列表直到实际执行完毕。
     public bool IsEditable => !_manualPending && !_owner.IsClosing && !_owner.IsConfirmationPending
         && (!_owner.IsBusy || _reading);
@@ -266,6 +267,14 @@ public sealed class IoViewModel : ObservableObject
     private void ClearSnapshot()
     {
         foreach (var point in _inputPoints.Concat(_outputPoints)) point.SetState(null);
+    }
+
+    /// <summary>每次进入时扫描硬件映射；扫描命令负责排队、取消及完整结果合并。</summary>
+    internal Task EnterPageAsync()
+    {
+        if (_pageActive) return _pageEntryTask;
+        SetPageActive(true);
+        return _pageEntryTask = ScanHardwareCommand.ExecuteAsync(null);
     }
 
     /// <summary>只在可见页面轮询；切页、确认和忙碌期间暂停，不自动写输出。</summary>

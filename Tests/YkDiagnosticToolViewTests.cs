@@ -26,17 +26,17 @@ public sealed class YkDiagnosticToolViewTests
             {
                 try
                 {
+                    await vm.InitializeAsync();
                     vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "IoControl");
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    await WaitForCommand(vm.IoPage.ScanHardwareCommand);
                     var view = Assert.Single(VisualChildren(window).OfType<IoView>());
                     Assert.Empty(VisualChildren(view).OfType<TextBox>());
                     foreach (var name in new[] { "InputByteIndexInput", "InputBitOffsetInput", "OutputByteIndexInput", "OutputBitOffsetInput", "AddInputButton", "AddOutputButton", "ToggleOutputButton", "InputStateDisplay", "OutputStateDisplay" })
                         Assert.Null(view.FindName(name));
                     var scan = (Button)view.FindName("ScanHardwareButton");
                     Assert.Same(vm.IoPage.ScanHardwareCommand, scan.Command);
-                    Assert.False(scan.IsEnabled);
-                    await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
-                    await vm.IoPage.ScanHardwareCommand.ExecuteAsync(null);
+                    Assert.True(scan.IsEnabled);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     var list = Assert.IsType<DataGrid>(view.FindName("InputPointsList"));
                     Assert.Equal(16, list.Items.Count);
@@ -90,11 +90,11 @@ public sealed class YkDiagnosticToolViewTests
             {
                 try
                 {
+                    await vm.InitializeAsync();
                     vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "IoControl");
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    await WaitForCommand(vm.IoPage.ScanHardwareCommand);
                     var page = Assert.Single(VisualChildren(window).OfType<IoView>());
-                    await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
-                    await vm.IoPage.ScanHardwareCommand.ExecuteAsync(null);
                     var updated = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                     var point = vm.IoPage.OutputPoints[2];
                     void OnPointChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
@@ -312,6 +312,7 @@ public sealed class YkDiagnosticToolViewTests
                     var systemModel = vm.SystemPage;
                     vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "AxisControl");
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    await WaitForCommand(vm.AxisPage.ReadAllAxesCommand);
                     vm.SelectedMenu = vm.Menus[0];
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     page = Assert.Single(VisualChildren(window).OfType<SystemView>());
@@ -355,10 +356,11 @@ public sealed class YkDiagnosticToolViewTests
                     await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
                     vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "AxisControl");
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    await WaitForCommand(vm.AxisPage.ReadAllAxesCommand);
                     var page = Assert.Single(VisualChildren(window).OfType<AxisView>());
                     Assert.Same(vm.AxisPage, page.DataContext);
-                    Assert.Equal(0, session.Executions);
-                    // 页面切换保留原模型；位置和状态不会因创建视图而自动读取。
+                    Assert.Equal(new[] { "0", "7" }, vm.AxisPage.AxisNumbers);
+                    // 进入后自动发现轴并读取快照，重新进入保留仍有效的轴选择。
                     vm.AxisPage.AxisIndex = "7";
                     await vm.AxisPage.ReadPositionCommand.ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
@@ -368,15 +370,17 @@ public sealed class YkDiagnosticToolViewTests
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "AxisControl");
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    await WaitForCommand(vm.AxisPage.ReadAllAxesCommand);
                     page = Assert.Single(VisualChildren(window).OfType<AxisView>());
                     Assert.Same(vm.AxisPage, page.DataContext);
                     Assert.Equal("7", Assert.IsType<AxisViewModel>(page.DataContext).AxisIndex);
+                    var beforePowerOn = session.Executions;
                     await vm.AxisPage.PowerOnCommand.ExecuteAsync(null);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     Assert.False(vm.IsConfirmationPending);
                     Assert.True(vm.AxisPage.IsEditable);
                     Capture(window, $"yk-tool-axis-enabled-{width}.png");
-                    Assert.Equal(2, session.Executions);
+                    Assert.Equal(beforePowerOn + 1, session.Executions);
                 }
                 catch (Exception error)
                 {
@@ -443,15 +447,16 @@ public sealed class YkDiagnosticToolViewTests
                     await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
                     vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "AxisControl");
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    await WaitForCommand(vm.AxisPage.ReadAllAxesCommand);
                     var page = Assert.Single(VisualChildren(window).OfType<AxisView>());
-                    Assert.Empty(session.Calls);
+                    Assert.Contains(session.Calls, call => call.Key == "Axis.GetAxisList");
                     Assert.Same(vm.AxisPage.ReadAllAxesCommand, ((Button)page.FindName("ReadAllAxesButton")).Command);
                     Assert.Same(vm.AxisPage.HomeCommand, ((Button)page.FindName("HomeButton")).Command);
                     Assert.Same(vm.AxisPage.MoveRelativeCommand, ((Button)page.FindName("MoveRelativeButton")).Command);
                     Assert.Same(vm.AxisPage.MoveAbsoluteCommand, ((Button)page.FindName("MoveAbsoluteButton")).Command);
                     Assert.Same(vm.AxisPage.MoveVelocityCommand, ((Button)page.FindName("MoveVelocityButton")).Command);
                     Assert.Same(vm.AxisPage.ReciprocateCommand, ((Button)page.FindName("ReciprocateButton")).Command);
-                    await vm.AxisPage.ReadAllAxesCommand.ExecuteAsync(null);
+                    await WaitForCommand(vm.AxisPage.ReadAllAxesCommand);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     var selector = Assert.IsType<ComboBox>(page.FindName("AxisNumberSelector"));
                     // 验证顶部控件等高，停止位于下一行，避免布局回归到原来的混排。
@@ -550,10 +555,11 @@ public sealed class YkDiagnosticToolViewTests
                     await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
                     vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "AxisControl");
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    await WaitForCommand(vm.AxisPage.ReadAllAxesCommand);
                     var page = Assert.Single(VisualChildren(window).OfType<AxisView>());
                     Assert.Null(page.FindName("ReadPositionButton"));
                     Assert.Null(page.FindName("ReadStatusButton"));
-                    await vm.AxisPage.ReadAllAxesCommand.ExecuteAsync(null);
+                    await WaitForCommand(vm.AxisPage.ReadAllAxesCommand);
                     var previousFeedback = vm.StatusMessage;
                     session.CommandPositionResult = "51.5";
                     session.ActualPositionResult = "50.25";
@@ -644,7 +650,7 @@ public sealed class YkDiagnosticToolViewTests
                     await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
                     vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "AxisControl");
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                    await vm.AxisPage.ReadAllAxesCommand.ExecuteAsync(null);
+                    await WaitForCommand(vm.AxisPage.ReadAllAxesCommand);
                     session.Calls.Clear();
                     session.BlockSnapshot = true;
                     await session.SnapshotEntered.Task.WaitAsync(TimeSpan.FromSeconds(3));
@@ -693,7 +699,7 @@ public sealed class YkDiagnosticToolViewTests
                     await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
                     vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "AxisControl");
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-                    await vm.AxisPage.ReadAllAxesCommand.ExecuteAsync(null);
+                    await WaitForCommand(vm.AxisPage.ReadAllAxesCommand);
                     var page = Assert.Single(VisualChildren(window).OfType<AxisView>());
                     foreach (var name in new[] { "AxisNumberSelector", "VelocityDirectionSelector" })
                     {
@@ -748,6 +754,7 @@ public sealed class YkDiagnosticToolViewTests
                 {
                     vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "AxisControl");
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    await WaitForCommand(vm.AxisPage.ReadAllAxesCommand);
                     var page = Assert.Single(VisualChildren(window).OfType<AxisView>());
                     var tabs = (TabControl)page.FindName("MotionTabs");
                     var keys = new[] { "Home", "Relative", "Absolute", "Velocity", "Reciprocating" };
@@ -807,7 +814,7 @@ public sealed class YkDiagnosticToolViewTests
                     vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "IoControl");
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     var page = Assert.Single(VisualChildren(window).OfType<IoView>());
-                    await vm.IoPage.ScanHardwareCommand.ExecuteAsync(null);
+                    await WaitForCommand(vm.IoPage.ScanHardwareCommand);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     var point = vm.IoPage.OutputPoints[2];
                     var list = (DataGrid)page.FindName("OutputPointsList");
@@ -843,6 +850,27 @@ public sealed class YkDiagnosticToolViewTests
             window.ShowDialog();
             if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
         });
+    }
+
+    /// <summary>自动进入操作包含列表读取和首个快照，等待命令完成而非短暂的空闲间隙。</summary>
+    private static async Task WaitForCommand(Common.Mvvm.AsyncRelayCommand command)
+    {
+        if (!command.IsExecuting) return;
+        var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnChanged(object? sender, EventArgs args)
+        {
+            if (!command.IsExecuting) completed.TrySetResult();
+        }
+        command.CanExecuteChanged += OnChanged;
+        try
+        {
+            if (!command.IsExecuting) completed.TrySetResult();
+            await completed.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        }
+        finally
+        {
+            command.CanExecuteChanged -= OnChanged;
+        }
     }
 
     /// <summary>等待模型的实际忙碌状态结束，不用固定延时猜测自动读取完成。</summary>

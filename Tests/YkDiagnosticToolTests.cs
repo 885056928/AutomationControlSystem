@@ -251,7 +251,7 @@ public sealed class YkDiagnosticToolTests
     internal sealed class FakeSession : YkDiagnosticSession
     {
         private bool _connected, _controllerConnected;
-        public bool FailConnect, BlockExecution, FailDispose, FailDisconnect;
+        public bool FailConnect, BlockConnect, BlockExecution, FailDispose, FailDisconnect;
         public int Executions, Disposals, Connections;
         public uint? LastStoppedAxis;
         public string LastKey = "", LastJson = "";
@@ -262,6 +262,11 @@ public sealed class YkDiagnosticToolTests
         public override void ConnectLocal()
         {
             Connections++;
+            if (BlockConnect)
+            {
+                Entered.TrySetResult();
+                if (!Release.Wait(TimeSpan.FromSeconds(5))) throw new TimeoutException("Test connection release missing");
+            }
             if (FailConnect) throw new InvalidOperationException("Runtime unavailable");
             _connected = _controllerConnected = true;
         }
@@ -278,7 +283,7 @@ public sealed class YkDiagnosticToolTests
         {
             Executions++; LastKey = key; LastJson = json; Entered.TrySetResult();
             if (BlockExecution && !Release.Wait(TimeSpan.FromSeconds(5))) throw new TimeoutException("Test release missing");
-            return key switch { "Axis.ReadAxisActualPosition" => "12", "Axis.ReadAxisStatusBase" => "{\"power_on\":\"YKE_TRUE\"}", "System.GetSysVersion" => System.Text.Json.JsonSerializer.Serialize(LibraryVersion), "System.GetRuntimeVersion" => System.Text.Json.JsonSerializer.Serialize(RuntimeVersion), "System.GetThreadID" => "42", _ => "{\"position\":12}" };
+            return key switch { "Axis.GetAxisList" => "[0,7]", "Axis.ReadAxisCommandPosition" => "12", "Axis.ReadAxisActualPosition" => "12", "Axis.ReadAxisStatusBase" => "{\"power_on\":\"YKE_TRUE\"}", "System.GetSysVersion" => System.Text.Json.JsonSerializer.Serialize(LibraryVersion), "System.GetRuntimeVersion" => System.Text.Json.JsonSerializer.Serialize(RuntimeVersion), "System.GetThreadID" => "42", _ => "{\"position\":12}" };
         }
         public override void StopAxis(uint axisIndex) => LastStoppedAxis = axisIndex;
         public override void Dispose() { Disposals++; if (FailDispose) throw new InvalidOperationException("Stop not confirmed"); _connected = false; _controllerConnected = false; Release.Dispose(); }
