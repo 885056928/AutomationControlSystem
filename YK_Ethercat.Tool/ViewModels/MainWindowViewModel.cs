@@ -13,11 +13,12 @@ public sealed class MainWindowViewModel : ObservableObject
     public MainWindowViewModel(YkDiagnosticSession? session = null)
     {
         _session = session ?? new YkDiagnosticSession();
-        Menus = [new("Connection", "系统", "SystemPage"), new("AxisControl", "轴控制", "AxisPage"), new("IoControl", "IO控制", "IoPage")];
+        Menus = [new("Connection", "系统", "SystemPage"), new("AxisControl", "轴控制", "AxisPage"), new("IoControl", "IO控制", "IoPage"), new("PdoSdoControl", "PDO/SDO", "PdoSdoPage")];
         _selectedMenu = Menus[0];
         SystemPage = new SystemViewModel(this, _session);
         AxisPage = new AxisViewModel(this, _session);
         IoPage = new IoViewModel(this, _session);
+        PdoSdoPage = new PdoSdoViewModel(this, _session);
         ConfirmCommand = new AsyncRelayCommand(
             ConfirmExecution,
             CanConfirmExecution,
@@ -53,6 +54,7 @@ public sealed class MainWindowViewModel : ObservableObject
     public SystemViewModel SystemPage { get; }
     public AxisViewModel AxisPage { get; }
     public IoViewModel IoPage { get; }
+    public PdoSdoViewModel PdoSdoPage { get; }
     public bool IsConnected => _session.IsConnected;
     public bool IsControllerConnected => _session.IsControllerConnected;
     public bool IsBusy => _busy > 0;
@@ -123,6 +125,8 @@ public sealed class MainWindowViewModel : ObservableObject
     private Task ConfirmExecution(object? parameter)
     {
         var request = _pending!.Value;
+        // 复位可能重建原生 SDO 队列，确认后即废弃旧索引，失败也不能沿用。
+        if (request.Title is "System.SysColdReset" or "System.SysWarmReset") PdoSdoPage.InvalidateSdoQueue();
         _pending = null;
         Notify();
         return request.Execute();
@@ -197,6 +201,7 @@ public sealed class MainWindowViewModel : ObservableObject
         SystemPage.RefreshState();
         AxisPage.RefreshState();
         IoPage.RefreshState();
+        PdoSdoPage.RefreshState();
     }
 
     /// <summary>复用当前关闭任务；上次关闭失败或取消后允许再次回收资源。</summary>

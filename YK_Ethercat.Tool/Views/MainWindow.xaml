@@ -29,6 +29,9 @@
             <DataTemplate x:Key="IoPage">
                 <views:IoView />
             </DataTemplate>
+            <DataTemplate x:Key="PdoSdoPage">
+                <views:PdoSdoView />
+            </DataTemplate>
             <selectors:DiagnosticPageTemplateSelector x:Key="PageTemplateSelector" />
         </ResourceDictionary>
     </Window.Resources>

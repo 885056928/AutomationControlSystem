@@ -14,6 +14,64 @@ public sealed class YkDiagnosticToolViewTests
     [Theory]
     [InlineData(980, 720)]
     [InlineData(1280, 820)]
+    public async Task PdoSdoPage_BindsCommandsAndKeepsResultsAndActionsVisible(int width, int height)
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var vm = new MainWindowViewModel(new YkPdoSdoToolTests.FakeSession());
+            var window = new MainWindow(vm) { Width = width, Height = height };
+            Exception? failure = null;
+            window.ContentRendered += async (_, _) =>
+            {
+                try
+                {
+                    vm.SelectedMenu = vm.Menus.Single(item => item.Id == "PdoSdoControl");
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    var page = Assert.Single(VisualChildren(window).OfType<PdoSdoView>());
+                    Assert.Same(vm.PdoSdoPage, page.DataContext);
+                    Assert.False(Assert.IsType<Button>(page.FindName("ReadPdoButton")).IsEnabled);
+                    await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+                    vm.PdoSdoPage.PdoWordCount = "2";
+                    await vm.PdoSdoPage.ReadPdoCommand.ExecuteAsync(null);
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    var result = Assert.IsType<TextBox>(page.FindName("PdoResultDisplay"));
+                    Assert.Contains("0xFFFF", result.Text);
+                    Assert.True(result.IsReadOnly);
+                    Assert.Same(vm.PdoSdoPage.ReadPdoCommand, Assert.IsType<Button>(page.FindName("ReadPdoButton")).Command);
+                    Capture(window, $"yk-pdo-{width}.png");
+                    vm.PdoSdoPage.SelectedTab = 1;
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    var query = Assert.IsType<Button>(page.FindName("QuerySdoButton"));
+                    Assert.False(query.IsEnabled);
+                    await vm.PdoSdoPage.ReadSdoCommand.ExecuteAsync(null);
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    Assert.True(query.IsEnabled);
+                    foreach (var name in new[] { "ReadSdoButton", "WriteSdoButton", "QuerySdoButton", "ReadIdleCountButton", "SdoResultDisplay" })
+                    {
+                        var control = Assert.IsAssignableFrom<FrameworkElement>(page.FindName(name));
+                        Assert.True(control.IsVisible);
+                        var position = control.TransformToAncestor(page).Transform(new Point());
+                        Assert.InRange(position.Y + control.ActualHeight, 0, page.ActualHeight + 1);
+                    }
+                    Capture(window, $"yk-sdo-{width}.png");
+                }
+                catch (Exception error)
+                {
+                    failure = error;
+                }
+                finally
+                {
+                    window.Close();
+                }
+            };
+            window.ShowDialog();
+            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        });
+    }
+
+    [Theory]
+    [InlineData(980, 720)]
+    [InlineData(1280, 820)]
     public async Task Window_OnlyShowsDedicatedPagesAndUsesFullContainerWidth(int width, int height)
     {
         await StaTestRunner.RunAsync(() =>
@@ -27,8 +85,8 @@ public sealed class YkDiagnosticToolViewTests
                 try
                 {
                     var menu = Assert.IsType<ListBox>(window.FindName("NavigationMenu"));
-                    Assert.Equal(new[] { "系统", "轴控制", "IO控制" }, vm.Menus.Select(item => item.Title));
-                    Assert.Equal(3, menu.Items.Count);
+                    Assert.Equal(new[] { "系统", "轴控制", "IO控制", "PDO/SDO" }, vm.Menus.Select(item => item.Title));
+                    Assert.Equal(4, menu.Items.Count);
                     var container = Assert.IsType<ContentControl>(window.FindName("PageContainer"));
                     Assert.True(container.ActualWidth > width - 300);
                     Assert.Empty(VisualChildren(window).OfType<GridSplitter>());
@@ -40,7 +98,7 @@ public sealed class YkDiagnosticToolViewTests
                         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                         Assert.Same(item, container.Content);
                     }
-                    Assert.Single(VisualChildren(container).OfType<IoView>());
+                    Assert.Single(VisualChildren(container).OfType<PdoSdoView>());
                     Assert.Equal(0, session.Executions);
                     Capture(window, $"yk-tool-full-container-{width}.png");
                     container.SetCurrentValue(ContentControl.ContentProperty, null);

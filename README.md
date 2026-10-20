@@ -207,13 +207,13 @@ SDK 接受全局字节地址，Hardware 扫描 SDK 支持的完整字节范围�
 
 ## 优易控 WPF 指令测试工具
 
-解决方案“6. Tool”提供独立 `YK_Ethercat.Tool` WPF 程序，直接引用 Hardware。当前仅保留“系统”和“轴控制”两个专用页面；已删除 DiagnosticCommandView、DiagnosticLogView 及后台文件，并移除轴/IO/PDO/SDO 指令菜单、搜索、JSON 参数编辑、模板和日志显示/清除/导出。页面容器占满菜单右侧空间，操作返回及错误显示在底栏。默认离线，不修改 Main 配置；使用与验证边界见 [YK_Ethercat.Tool/README.md](YK_Ethercat.Tool/README.md)。
+解决方案“6. Tool”提供独立 `YK_Ethercat.Tool` WPF 程序，直接引用 Hardware。当前提供“系统”“轴控制”“IO控制”和“PDO/SDO”四个专用页面；已删除 DiagnosticCommandView、DiagnosticLogView 及后台文件，并移除原通用指令菜单、搜索、JSON 参数编辑、模板和日志显示/清除/导出。页面容器占满菜单右侧空间，操作返回及错误显示在底栏。默认离线，不修改 Main 配置；使用与验证边界见 [YK_Ethercat.Tool/README.md](YK_Ethercat.Tool/README.md)。
 
 主页面为 `Views/MainWindow.xaml`，后台文件为 `Views/MainWindow.cs`，MainWindowViewModel 管理菜单、共享会话、状态反馈及退出任务。SystemView/SystemViewModel 管理连接、断开及冷/热复位，AxisView/AxisViewModel 管理轴号和基础操作；切页保留专用页面模型，不创建额外连接或自动下发运动指令，轴页显示时按规则自动读取位置与状态。
 
 各项目的 ViewModel 统一将显式构造函数集中放在类体最上方，之后依次组织“属性、命令、方法”区域。命令在构造函数中使用明确的 RelayCommand/AsyncRelayCommand 类型和具名方法，执行、条件、业务操作及完成回调分开书写；原有权限复核、参数快照、异常边界、异步 Task 跟踪及退出等待行为保持。 方法区域的函数补充中文 XML 注释，说明业务用途、可执行条件、草稿保存边界和任务生命周期，便于定位命令对应的实际操作。 ViewModel 中的 try、catch、finally 统一采用展开的多行格式，关键字和左右花括号各占一行，即使块内只有一条语句也保持独立换行和缩进。
 
-YK_Ethercat.Tool 主窗口为左侧菜单、右侧页面容器，绑定 MainWindowViewModel.CurrentPage，Selectors/DiagnosticPageTemplateSelector 按显式 PageTemplateKey 选择系统页或轴控制页；Views 目录仅放页面及后台代码。默认进入系统页，空选择保持空容器。底栏显示版本、连接状态、实际操作反馈和时间；忙碌及待确认时禁止切页，已删除日志栏与宽度分隔条。
+YK_Ethercat.Tool 主窗口为左侧菜单、右侧页面容器，绑定 MainWindowViewModel.CurrentPage，Selectors/DiagnosticPageTemplateSelector 按显式 PageTemplateKey 选择对应专用页面；Views 目录仅放页面及后台代码。默认进入系统页，空选择保持空容器。底栏显示版本、连接状态、实际操作反馈和时间；忙碌及待确认时禁止切页，已删除日志栏与宽度分隔条。
 
 YK_Ethercat.Tool 系统页提供连接、断开、冷复位和热复位。ConnectLocal 一次建立本机 Runtime 通道，断开由硬件层停止并确认归属运动后释放资源，失败保留重试入口。冷复位采用 1000ms 重启间隔，热复位默认主站 A（含其他节点），两者确认后才下发，取消不调用设备。冷复位成功后通道不可用，等待服务恢复后手动断开并重新连接，不自动重试。底栏显示实际返回及错误；Main 原有登录后自动连接保持。
 
@@ -282,3 +282,11 @@ IO 页的 500ms 只读轮询不再反复禁用字节序号、位偏移输入框�
 ## 优易控工具复位确认弹窗
 
 系统页点击冷复位或热复位后显示居中的模态确认弹窗，仅提示“是否执行冷复位？”或“是否执行热复位？”，提供“取消”“执行”，不再展示 SDK 函数名、JSON 或参数。弹窗默认聚焦取消、Tab 焦点在弹窗内循环，Escape 可取消，取消后恢复原按钮焦点；确认前不调用复位接口，确认后只执行一次，仍使用原有冷复位 1000ms 与热复位主站 A 参数。底栏执行中仅显示中文操作名称，失败仍保留真实错误说明。模拟会话及 WPF 测试验证提示内容、焦点、取消和执行参数，未连接真实设备复位。
+
+### PDO/SDO 操作页面
+
+`YK_Ethercat.Tool` 新增“PDO/SDO”菜单，分别以选项卡提供 PDO 与 SDO 操作，复用 Hardware 会话、任务跟踪及底栏错误反馈。先连接控制器，再选择主站/节点和从站序号；数值支持十进制及 `0x` 十六进制，点击读写直接执行。
+
+PDO 支持 G 索引、对象索引两种寻址的读取和写入。读取长度按 16 位字计算，工具单次允许 1～4096 字；写入数据为 0～65535 的整数列表，长度由数据个数决定，不自动修改映射。SDO 支持对象读取、写入、状态查询及空闲队列数查询，传输 1～4 字节，写入值必须符合所选长度。提交仅表示请求进入队列，查询返回有效完成状态后才显示读取数据；写入完成不等于回读验证。页面仅跟踪最新请求，切换主站/从站、断开或确认复位后禁止沿用旧队列索引；新提交替换显示记录，不取消原生传输。
+
+自动验证使用模拟会话及离线 WPF 窗口，未连接真实控制器验证 PDO 映射或 SDO 对象。

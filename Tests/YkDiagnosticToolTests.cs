@@ -123,7 +123,7 @@ public sealed class YkDiagnosticToolTests
         var vm = new MainWindowViewModel(new FakeSession());
         try
         {
-            Assert.Equal(new[] { "Connection", "AxisControl", "IoControl" }, vm.Menus.Select(menu => menu.Id));
+            Assert.Equal(new[] { "Connection", "AxisControl", "IoControl", "PdoSdoControl" }, vm.Menus.Select(menu => menu.Id));
             Assert.Null(typeof(MainWindowViewModel).GetProperty("LogText"));
             Assert.Null(typeof(MainWindowViewModel).GetProperty("SearchText"));
             Assert.Null(typeof(MainWindowViewModel).GetProperty("ParameterJson"));
