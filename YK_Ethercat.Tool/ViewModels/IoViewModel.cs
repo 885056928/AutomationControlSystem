@@ -27,6 +27,10 @@ public sealed class IoViewModel : ObservableObject
     private readonly DispatcherTimer _readTimer = new(DispatcherPriority.Background) { Interval = ReadInterval };
     private bool _pageActive;
     private bool _reading;
+    private bool _manualPending;
+    private Task _automaticReadTask = Task.CompletedTask;
+    private long _inputAddressVersion;
+    private long _outputAddressVersion;
     private bool _editing;
     private string _inputByteIndex = "0";
     private string _outputByteIndex = "0";
@@ -38,7 +42,9 @@ public sealed class IoViewModel : ObservableObject
     public bool? OutputState => _outputState;
     public string InputStateText => StateText(InputState);
     public string OutputStateText => StateText(OutputState);
-    public bool IsEditable => _owner.IsEditable;
+    // 只读轮询不反复禁用本页控件；手动操作一旦被接收，立即锁定地址直到实际执行完毕。
+    public bool IsEditable => !_manualPending && !_owner.IsClosing && !_owner.IsConfirmationPending
+        && (!_owner.IsBusy || _reading);
     public bool IsConnected => _session.IsConnected;
     public string InputByteIndex
     {
@@ -75,6 +81,8 @@ public sealed class IoViewModel : ObservableObject
     private void SetAddress(ref string field, string value, string name, bool output)
     {
         if (!IsEditable || !SetProperty(ref field, value, name)) return;
+        if (output) _outputAddressVersion++;
+        else _inputAddressVersion++;
         SetState(output, null);
         RefreshState();
     }
@@ -96,7 +104,7 @@ public sealed class IoViewModel : ObservableObject
     private bool CanReadOutput(object? parameter) => CanRead(true);
     private bool CanRead(bool output)
     {
-        return IsEditable && IsConnected && IsAddressValid(output)
+        return !_manualPending && _owner.IsEditable && IsConnected && IsAddressValid(output)
             && Supports(output ? "Io.ReadOutputBit" : "Io.ReadInputBit");
     }
 
@@ -108,10 +116,18 @@ public sealed class IoViewModel : ObservableObject
     {
         var index = uint.Parse(output ? OutputByteIndex : InputByteIndex, CultureInfo.InvariantCulture);
         var bit = uint.Parse(output ? OutputBitOffset : InputBitOffset, CultureInfo.InvariantCulture);
+        var version = output ? _outputAddressVersion : _inputAddressVersion;
         bool readback = false;
         return _owner.RunAsync(output ? "读取输出状态" : "读取输入状态",
             () => ReadState(output, index, bit, out readback),
-            completed: _ => SetState(output, readback), reportStatus: reportStatus, failed: () => SetState(output, null));
+            completed: _ => ApplyReadState(output, readback, version), reportStatus: reportStatus,
+            failed: () => ApplyReadState(output, null, version));
+    }
+
+    /// <summary>编辑地址可以与在途只读查询共存，但旧地址的结果或失败不得覆盖新地址状态。</summary>
+    private void ApplyReadState(bool output, bool? state, long version)
+    {
+        if (version == (output ? _outputAddressVersion : _inputAddressVersion)) SetState(output, state);
     }
 
     private string ReadState(bool output, uint index, uint bit, out bool readback)
@@ -128,39 +144,42 @@ public sealed class IoViewModel : ObservableObject
 
     private bool CanToggleOutput(object? parameter)
     {
-        return CanRead(true) && Supports("Io.WriteOutputBit");
+        return IsEditable && IsConnected && IsAddressValid(true)
+            && Supports("Io.ReadOutputBit") && Supports("Io.WriteOutputBit");
     }
 
-    /// <summary>切换前重新读取实际状态，再直接写入相反状态；不使用旧快照或未知值推断目标。</summary>
+    /// <summary>接收一次点击后先等待当前轮询结束；目标在等待前固定，期间禁止改址或重复提交。</summary>
     private async Task ExecuteToggleOutput(object? parameter)
     {
         var index = uint.Parse(OutputByteIndex, CultureInfo.InvariantCulture);
         var bit = uint.Parse(OutputBitOffset, CultureInfo.InvariantCulture);
-        bool readback = false;
-        bool? current = null;
-        await _owner.RunAsync("读取待切换的输出状态",
-            () => ReadState(true, index, bit, out readback),
-            completed: CompleteRead, failed: ClearOutputs);
-        if (!current.HasValue || !IsEditable || !IsConnected) return;
-        var value = !current.Value;
-        var json = JsonSerializer.Serialize(new { byteIndex = index, bitOffset = bit, value });
-        _session.Commands.Single(command => command.Key == "Io.WriteOutputBit").ValidateParameters(json);
-        await WriteOutputAsync(index, bit, value, json);
-
-        // 仅在读取真实成功后允许生成切换请求，异常不能被默认 false 掩盖。
-        void CompleteRead(string result)
+        _manualPending = true;
+        RefreshState();
+        try
         {
-            current = readback;
-            SetState(true, readback);
+            await _automaticReadTask;
+            if (_owner.IsClosing || !IsConnected) return;
+            if (!_owner.IsEditable)
+                throw new InvalidOperationException("当前有其他操作正在执行，未切换输出状态。");
+            bool readback = false;
+            await _owner.RunAsync("切换输出状态",
+                () => ToggleAndReadOutput(index, bit, out readback),
+                completed: _ => SetState(true, readback), failed: ClearOutputs);
+        }
+        finally
+        {
+            _manualPending = false;
+            RefreshState();
         }
     }
 
-    private Task WriteOutputAsync(uint index, uint bit, bool value, string json)
+    /// <summary>在同一个受跟踪操作中完成读取、反转和回读，轮询不能插入切换步骤之间。</summary>
+    private string ToggleAndReadOutput(uint index, uint bit, out bool readback)
     {
-        bool readback = false;
-        return _owner.RunAsync("切换输出状态",
-            () => WriteAndReadOutput(index, bit, value, json, out readback),
-            completed: _ => SetState(true, readback), failed: ClearOutputs);
+        var value = !ReadBit(true, index, bit);
+        var json = JsonSerializer.Serialize(new { byteIndex = index, bitOffset = bit, value });
+        _session.Commands.Single(command => command.Key == "Io.WriteOutputBit").ValidateParameters(json);
+        return WriteAndReadOutput(index, bit, value, json, out readback);
     }
 
     /// <summary>只写指定输出位并回读；不一致则报告失败，不用目标值模拟成功。</summary>
@@ -223,9 +242,16 @@ public sealed class IoViewModel : ObservableObject
         }
     }
 
-    internal async Task ReadAutomaticallyAsync()
+    internal Task ReadAutomaticallyAsync()
     {
-        if (!_pageActive || _reading || _editing || !(CanRead(false) || CanRead(true))) return;
+        if (!_pageActive || _reading || _editing || !(CanRead(false) || CanRead(true))) return Task.CompletedTask;
+        _automaticReadTask = ReadAutomaticCoreAsync();
+        return _automaticReadTask;
+    }
+
+    /// <summary>当前轮询任务供手动操作等待；手动请求排队后不再启动本轮剩余读取。</summary>
+    private async Task ReadAutomaticCoreAsync()
+    {
         _reading = true;
         _readTimer.Stop();
         try
@@ -236,7 +262,7 @@ public sealed class IoViewModel : ObservableObject
         finally
         {
             _reading = false;
-            UpdateReadSchedule();
+            RefreshState();
         }
     }
 

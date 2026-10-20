@@ -222,6 +222,104 @@ public sealed class YkIoToolTests
         }
     }
 
+    [Fact]
+    public async Task Toggle_DuringPollingStaysAvailableAndExecutesOnceAfterReadCompletes()
+    {
+        var session = new IoSession { BlockReadKey = "Io.ReadInputBit" };
+        var vm = new MainWindowViewModel(session);
+        try
+        {
+            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+            var page = vm.IoPage;
+            page.OutputByteIndex = "7";
+            page.OutputBitOffset = "2";
+            InvokePage(page, "SetPageActive", true);
+            var polling = (Task)InvokePage(page, "ReadAutomaticallyAsync")!;
+            await session.ReadEntered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            Assert.True(page.IsEditable);
+            Assert.True(page.ToggleOutputCommand.CanExecute(null));
+            var toggle = page.ToggleOutputCommand.ExecuteAsync(null);
+            Assert.False(toggle.IsCompleted);
+            Assert.False(page.IsEditable);
+            page.OutputByteIndex = "9";
+            Assert.Equal("7", page.OutputByteIndex);
+            await page.ToggleOutputCommand.ExecuteAsync(null);
+            Assert.Single(session.Calls);
+            session.ReadRelease.Set();
+            await polling;
+            await toggle;
+            Assert.Equal(new[] { "Io.ReadInputBit", "Io.ReadOutputBit", "Io.WriteOutputBit", "Io.ReadOutputBit" }, session.Calls.Select(call => call.Key));
+            Assert.Equal(7u, ReadIndex(session.Calls[2].Json));
+            Assert.True(page.OutputState);
+            Assert.False(session.RequestsOverlapped);
+        }
+        finally
+        {
+            session.ReadRelease.Set();
+            await vm.ShutdownAsync();
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Polling_AddressChangeIgnoresOldSnapshot(bool output)
+    {
+        var session = new IoSession { BlockReadKey = output ? "Io.ReadOutputBit" : "Io.ReadInputBit" };
+        var vm = new MainWindowViewModel(session);
+        try
+        {
+            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+            var page = vm.IoPage;
+            InvokePage(page, "SetPageActive", true);
+            var polling = (Task)InvokePage(page, "ReadAutomaticallyAsync")!;
+            await session.ReadEntered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            if (output) page.OutputBitOffset = "1";
+            else page.InputBitOffset = "1";
+            Assert.Equal("1", output ? page.OutputBitOffset : page.InputBitOffset);
+            session.ReadRelease.Set();
+            await polling;
+            Assert.Null(output ? page.OutputState : page.InputState);
+            session.BlockReadKey = null;
+            await (Task)InvokePage(page, "ReadAutomaticallyAsync")!;
+            Assert.Equal(output, output ? page.OutputState : page.InputState);
+            Assert.False(session.RequestsOverlapped);
+        }
+        finally
+        {
+            session.ReadRelease.Set();
+            await vm.ShutdownAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Toggle_WaitingForPollingDoesNotWriteAfterShutdownStarts()
+    {
+        var session = new IoSession { BlockReadKey = "Io.ReadInputBit" };
+        var vm = new MainWindowViewModel(session);
+        try
+        {
+            await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+            InvokePage(vm.IoPage, "SetPageActive", true);
+            var polling = (Task)InvokePage(vm.IoPage, "ReadAutomaticallyAsync")!;
+            await session.ReadEntered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            var toggle = vm.IoPage.ToggleOutputCommand.ExecuteAsync(null);
+            var shutdown = vm.ShutdownAsync();
+            Assert.False(shutdown.IsCompleted);
+            session.ReadRelease.Set();
+            await polling;
+            await toggle;
+            await shutdown;
+            Assert.Single(session.Calls);
+            Assert.True(session.Disposed);
+        }
+        finally
+        {
+            if (!session.Disposed) session.ReadRelease.Set();
+            await vm.ShutdownAsync();
+        }
+    }
+
     // 保持页面生命周期入口为内部实现，不为测试扩大工具的公共 API。
     private static object? InvokePage(IoViewModel page, string method, params object[] arguments)
     {
@@ -244,9 +342,20 @@ public sealed class YkIoToolTests
         public byte Output { get; set; } = 2;
         public bool FailRead { get; set; }
         public bool IgnoreWrite { get; init; }
+        public string? BlockReadKey { get; set; }
+        public TaskCompletionSource ReadEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public ManualResetEventSlim ReadRelease { get; } = new(false);
+        public bool RequestsOverlapped { get; private set; }
+        public bool Disposed { get; private set; }
+        private int _activeCalls;
         public override void ConnectLocal() => _connected = true;
         public override void Disconnect() => _connected = false;
-        public override void Dispose() => _connected = false;
+        public override void Dispose()
+        {
+            _connected = false;
+            Disposed = true;
+            ReadRelease.Dispose();
+        }
 
         private static string ReadBit(byte value, string json)
         {
@@ -257,7 +366,25 @@ public sealed class YkIoToolTests
 
         public override string Execute(string key, string json)
         {
+            if (Interlocked.Increment(ref _activeCalls) > 1) RequestsOverlapped = true;
+            try
+            {
+                return ExecuteCore(key, json);
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _activeCalls);
+            }
+        }
+
+        private string ExecuteCore(string key, string json)
+        {
             Calls.Add((key, json));
+            if (key == BlockReadKey)
+            {
+                ReadEntered.TrySetResult();
+                if (!ReadRelease.Wait(TimeSpan.FromSeconds(5))) throw new TimeoutException("IO test release missing");
+            }
             if (key.StartsWith("Io.Read") && FailRead) throw new InvalidOperationException("read failed");
             switch (key)
             {

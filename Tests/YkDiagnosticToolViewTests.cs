@@ -663,6 +663,65 @@ public sealed class YkDiagnosticToolViewTests
         });
     }
 
+    [Fact]
+    public async Task IoPolling_KeepsEditorsAndButtonEnabledAndAcceptsOneClickDuringRead()
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var session = new YkIoToolTests.IoSession { BlockReadKey = "Io.ReadInputBit" };
+            var vm = new MainWindowViewModel(session);
+            var window = new MainWindow(vm) { Width = 980, Height = 720 };
+            Exception? failure = null;
+            window.ContentRendered += async (_, _) =>
+            {
+                try
+                {
+                    await vm.SystemPage.ConnectLocalCommand.ExecuteAsync(null);
+                    vm.SelectedMenu = vm.Menus.Single(menu => menu.Id == "IoControl");
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    var page = Assert.Single(VisualChildren(window).OfType<IoView>());
+                    var editors = new[] { "InputByteIndexInput", "InputBitOffsetInput", "OutputByteIndexInput", "OutputBitOffsetInput" }
+                        .Select(name => (TextBox)page.FindName(name)).ToArray();
+                    var toggle = (Button)page.FindName("ToggleOutputButton");
+                    var disabledByPolling = 0;
+                    void OnEnabledChanged(object sender, DependencyPropertyChangedEventArgs args)
+                    {
+                        if (args.NewValue is false) disabledByPolling++;
+                    }
+                    foreach (var editor in editors) editor.IsEnabledChanged += OnEnabledChanged;
+                    toggle.IsEnabledChanged += OnEnabledChanged;
+                    // 等待真实 500ms 计时器进入阻塞的 SDK 模拟读取，直接检查 WPF 控件状态。
+                    await session.ReadEntered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+                    Assert.All(editors, editor => Assert.True(editor.IsEnabled));
+                    Assert.True(toggle.IsEnabled);
+                    Assert.Equal(0, disabledByPolling);
+                    Assert.True(editors[0].Focus());
+                    editors[0].Text = "4";
+                    Assert.True(editors[0].IsKeyboardFocused);
+                    Assert.Equal("4", vm.IoPage.InputByteIndex);
+                    var execution = vm.IoPage.ToggleOutputCommand.ExecuteAsync(null);
+                    Assert.False(execution.IsCompleted);
+                    session.ReadRelease.Set();
+                    await execution.WaitAsync(TimeSpan.FromSeconds(3));
+                    Assert.Equal(1, session.Calls.Count(call => call.Key == "Io.WriteOutputBit"));
+                    Assert.True(vm.IoPage.OutputState);
+                    Assert.False(session.RequestsOverlapped);
+                }
+                catch (Exception error)
+                {
+                    failure = error;
+                }
+                finally
+                {
+                    session.ReadRelease.Set();
+                    window.Close();
+                }
+            };
+            window.ShowDialog();
+            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        });
+    }
+
     /// <summary>等待真实轮询更新两侧快照；设置超时边界，不用固定延时猜测读取已完成。</summary>
     private static async Task WaitForIoSnapshot(IoViewModel page)
     {
