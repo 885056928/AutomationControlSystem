@@ -12,8 +12,8 @@ public sealed record YkIoAddress(int BoardNo, uint ByteIndex, uint BitOffset)
             || !int.TryParse(id.AsSpan(1, 4), NumberStyles.None, CultureInfo.InvariantCulture, out var board)
             || !uint.TryParse(id.AsSpan(6, 2), NumberStyles.None, CultureInfo.InvariantCulture, out var point) || point > 31)
             throw new ArgumentException($"优易控 IO 编号无效：{id}，应为 {(output ? "Q" : "I")}0000.00～31。");
-        // 用户确认的优易控卡内布局：0～7→字节0，8～15→1，16～23→2，24～31→4；字节3不使用。
-        return new(board, point < 24 ? point / 8 : 4, point % 8);
+        // 每 8 点连续分配一个卡内字节：24～31 使用字节 3，避免越过四字节板卡的有效映射。
+        return new(board, point / 8, point % 8);
     }
     public static uint ResolveRuntimeByte(IReadOnlyList<YkIoByteLocation> locations, YkIoAddress address, bool output)
     {

@@ -47,9 +47,9 @@ public sealed class YkMotionControllerTests
              new("Q0001.31", DigitalIoDirection.Output, YkIoAddress.Parse("Q0001.31", true))], hardware);
         await controller.ConnectAsync();
         await controller.ReadDigitalIoAsync();
-        Assert.Equal(new[] { (8u, 0u), (44u, 7u) }, hardware.IoReads);
+        Assert.Equal(new[] { (8u, 0u), (43u, 7u) }, hardware.IoReads);
         await controller.WriteDigitalOutputAsync("Q0001.31", true);
-        Assert.Equal((44u, 7u, true), hardware.LastOutput);
+        Assert.Equal((43u, 7u, true), hardware.LastOutput);
         await controller.DisconnectAsync();
         Assert.Empty(hardware.StoppedAxes); // 连接前已运动的轴不属于本程序。
         await controller.ConnectAsync();
