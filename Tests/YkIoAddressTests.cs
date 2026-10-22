@@ -4,6 +4,34 @@ namespace Tests;
 
 public sealed class YkIoAddressTests
 {
+    [Theory]
+    [InlineData("I0000.00", false, 0u)]
+    [InlineData("I0001.00", false, 16u)]
+    [InlineData("I0002.00", false, 100u)]
+    [InlineData("I0002.31", false, 103u)]
+    [InlineData("Q0000.00", true, 8u)]
+    [InlineData("Q0001.00", true, 40u)]
+    [InlineData("Q0002.00", true, 200u)]
+    [InlineData("Q0002.31", true, 203u)]
+    public void RuntimeAddress_NumbersInputAndOutputCardsIndependently(string id, bool output, uint expected)
+    {
+        var locations = new List<YkIoByteLocation>();
+        for (uint offset = 0; offset < 4; offset++)
+        {
+            // 前两张仅输入、第三张仅输出；同一混合模块分别参与各自方向的编号。
+            locations.Add(new(offset, false, 0, 1, 10, 0));
+            locations.Add(new(16 + offset, false, 0, 1, 11, 0));
+            locations.Add(new(8 + offset, true, 0, 1, 20, 0));
+            locations.Add(new(100 + offset, false, 0, 1, 30, 0));
+            locations.Add(new(40 + offset, true, 0, 1, 30, 0));
+            locations.Add(new(200 + offset, true, 0, 1, 40, 0));
+        }
+        locations.Add(new(300, output, 0, 3, 1, 0)); // 驱动器 IO 不应占用任一方向的板卡号。
+        locations.Reverse(); // 不能依赖 SDK 扫描结果的排列顺序。
+        Assert.Equal(expected, YkIoAddress.ResolveRuntimeByte(locations, YkIoAddress.Parse(id, output), output));
+        Assert.Throws<InvalidOperationException>(() => YkIoAddress.ResolveRuntimeByte(locations, new(3, 0, 0), output));
+    }
+
     [Fact]
     public void HardwareLookup_DiscoversSparseAddressesAcrossFullSdkRangeAndCachesWithinConnection()
     {

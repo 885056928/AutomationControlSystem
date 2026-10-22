@@ -17,14 +17,14 @@ public sealed record YkIoAddress(int BoardNo, uint ByteIndex, uint BitOffset)
     }
     public static uint ResolveRuntimeByte(IReadOnlyList<YkIoByteLocation> locations, YkIoAddress address, bool output)
     {
-        var cardLocations = locations.Where(item => item.PhysicalType != (int)YKE_DIO_PHY.YKE_DIO_PHY_EBUS_DRV).ToArray();
-        // 板卡按 Runtime 物理位置排序，输入/输出共用同一张卡的身份；不把驱动器 IO 算作 IO 板卡。
+        var cardLocations = locations.Where(item => item.IsOutput == output
+            && item.PhysicalType != (int)YKE_DIO_PHY.YKE_DIO_PHY_EBUS_DRV).ToArray();
+        // I/Q 各自从 0 编号：先限定方向再按物理位置排序，避免仅输出模块占用输入卡序号，反之亦然。
         var cards = cardLocations.Select(item => (item.Master, item.PhysicalType, item.Station, item.Module)).Distinct()
             .OrderBy(item => item.Master).ThenBy(item => item.PhysicalType).ThenBy(item => item.Station).ThenBy(item => item.Module).ToArray();
-        if (address.BoardNo < 0 || address.BoardNo >= cards.Length) throw new InvalidOperationException($"Runtime 中找不到 IO 板卡 {address.BoardNo}。");
+        if (address.BoardNo < 0 || address.BoardNo >= cards.Length) throw new InvalidOperationException($"Runtime 中找不到{(output ? "输出" : "输入")} IO 板卡 {address.BoardNo}（当前发现 {cards.Length} 张{(output ? "输出" : "输入")}板卡）。");
         var card = cards[address.BoardNo];
-        var bytes = cardLocations.Where(item => (item.Master, item.PhysicalType, item.Station, item.Module) == card && item.IsOutput == output).ToArray();
-        if (bytes.Length == 0) throw new InvalidOperationException($"IO 板卡 {address.BoardNo} 没有配置{(output ? "输出" : "输入")}映射。");
+        var bytes = cardLocations.Where(item => (item.Master, item.PhysicalType, item.Station, item.Module) == card).ToArray();
         var runtimeByte = checked(bytes.Min(item => item.RuntimeByte) + address.ByteIndex);
         // 目标必须仍属于同一张卡，禁止卡内偏移越界后落到下一张板卡。
         if (!bytes.Any(item => item.RuntimeByte == runtimeByte)) throw new InvalidOperationException($"IO 板卡 {address.BoardNo} 的卡内字节 {address.ByteIndex} 没有 Runtime 映射。");
