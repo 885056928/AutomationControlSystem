@@ -338,4 +338,4 @@ IO 监控表格的输入、输出序号分别从 1 开始，移除后连续重�
 
 ## Motion 设备业务模块目录
 
-Motion 新增 MainModules（主模块和一级模块，共 13 个类）及 SubModules（二级及以下模块，共 12 个类），每个模块独立同名文件并附中文用途注释。主模块为 MainModule，业务层级包含副塔、主塔、测高、吸嘴检测、上下料、交接、校正、SD5S、编带、清料、调试和硬件模块，完整清单见 [Motion/README.md](Motion/README.md#设备业务模块)。全部 25 个模块统一继承 `Motion/Abstractions/ModuleBase.cs` 中的抽象基类 `Motion.Abstractions.ModuleBase`。当前为类骨架，尚未接入运行调度或设备指令。
+Motion 新增 MainModules（主模块和一级模块，共 13 个类）及 SubModules（二级及以下模块，共 12 个类），每个模块独立同名文件并附中文用途注释。主模块为 MainModule，业务层级包含副塔、主塔、测高、吸嘴检测、上下料、交接、校正、SD5S、编带、清料、调试和硬件模块，完整清单见 [Motion/README.md](Motion/README.md#设备业务模块)。全部 25 个模块统一继承 `Motion/Abstractions/ModuleBase.cs` 中的抽象基类 `Motion.Abstractions.ModuleBase`。ModuleBase 提供独立后台循环线程：Initialize()/Start() 开启，await ExitAsync() 协作退出并等待真实完成，DisposeAsync() 释放资源。默认每轮完成后等待 10ms，重复启动不增加线程，退出超过 5 秒报错并允许重试。具体模块通过重写 ExecuteCycle(CancellationToken) 实现单轮业务；构造时不自动启动，也未接入整机流程或设备动作。

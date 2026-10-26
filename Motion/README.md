@@ -41,7 +41,7 @@ ConfiguredMotionController 延迟创建启动注册表，依 ControllerId 串行
 
 `MainModules` 存放主模块及一级模块，命名空间为 `Motion.MainModules`；`SubModules` 存放二级及以下模块，命名空间为 `Motion.SubModules`。每个模块独立一个同名 C# 文件，中文注释说明用途及所属层级，类名称沿用需求中的拼写。
 
-公共基类位于 `Abstractions/ModuleBase.cs`，完整类型名为 `Motion.Abstractions.ModuleBase`。该类为抽象类，主模块及所有一级、二级和以下模块（共 25 个类）统一直接继承它。当前基类仅建立共同类型，不预设模块状态、生命周期或调度接口；各具体模块仍可按原方式构造。
+公共基类位于 `Abstractions/ModuleBase.cs`，完整类型名为 `Motion.Abstractions.ModuleBase`。该类为抽象类，主模块及所有一级、二级和以下模块（共 25 个类）统一直接继承它。基类提供每个模块实例独立的循环线程及初始化、启动、协作退出和异步释放入口；构造时不启动线程。
 
 逻辑层级如下（二级及以下类统一放在 SubModules，不额外创建多层目录）：
 
@@ -74,3 +74,27 @@ MainModule（主模块）
 ```
 
 当前建立模块类骨架和层级说明，尚未实现模块实例组合、流程调度或设备动作；后续具体流程在相应模块中补充。现有控制器、轴/IO 路由和启动流程保持原有行为。
+
+## 模块循环线程
+
+每个 ModuleBase 实例在构造时不创建线程，调用 Initialize() 或 Start() 后创建一个具名后台 Thread。重复启动不会额外创建线程，正常退出后可通过 Start() 重新创建线程。所有 25 个业务模块继承这一能力，当前没有自动实例化或启动全部模块。
+
+- Initialize()：初始化并启动当前模块的循环线程。
+- Start()：启动；线程仍在运行时直接返回，退出等待期间拒绝重新启动。
+- ExitAsync()：请求协作取消并等待单轮业务、取消回调和线程实际结束，并发调用共用退出任务。默认最多等待 5 秒；超时报告 TimeoutException，保留未结束的线程及资源，可在业务解除阻塞后再次等待退出。
+- DisposeAsync()：阻止再次启动，等待退出后释放取消与等待资源；支持 await using。退出超时后仍可重试释放。
+- IsRunning：线程是否仍存活；LastException 保存本次循环的最近异常。循环异常会停止线程，并由 ExitAsync 重新抛出，下一次启动时清空旧异常。
+
+循环每完成一轮业务后等待 10ms，该等待可被退出信号立即中断，不以延时猜测业务是否结束。子类重写 ExecuteCycle(CancellationToken cancellationToken) 实现一轮业务；该方法在专用线程中同步执行，应响应取消，并为设备阻塞调用设置超时。退出等待由模块线程外的调用方 await，不应在单轮业务中等待自身退出。UI 更新继续遵守 WPF 的线程约束。
+
+调用示例：
+
+```csharp
+await using var module = new MainModule();
+module.Initialize();
+
+// 业务退出时等待循环真正结束，之后仍可按需重新 Start。
+await module.ExitAsync();
+```
+
+基类只控制模块线程生命周期，单轮业务仍由具体模块实现；现有硬件连接、轴/IO 指令和程序启动顺序不受影响。模块真正接入整体运行流程后，应在释放其硬件依赖前等待模块退出。
