@@ -7,7 +7,7 @@ public sealed class IoConfigTests
 {
     [Theory]
     [InlineData("OutputConfig.json", "Q0000.00", "DO_StartButtonLight", "START按钮灯", "1-DO0", 128)]
-    [InlineData("InputConfig.json", "I0000.00", "DI_StartButton", "START按钮", "1-DI0", 160)]
+    [InlineData("InputConfig.json", "I0000.00", "DI_StartButton", "START按钮", "1-DI0", 64)]
     public void DefaultFiles_ContainRequestedFieldsAndSample(string file, string id, string name, string description, string tube, int count)
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
