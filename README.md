@@ -338,4 +338,4 @@ IO 监控表格的输入、输出序号分别从 1 开始，移除后连续重�
 
 ## Motion 设备业务模块目录
 
-Motion 新增 MainModules（主模块和一级模块，共 13 个类）及 SubModules（二级及以下模块，共 12 个类），每个模块独立同名文件并附中文用途注释。主模块为 MainModule，业务层级包含副塔、主塔、测高、吸嘴检测、上下料、交接、校正、SD5S、编带、清料、调试和硬件模块，完整清单见 [Motion/README.md](Motion/README.md#设备业务模块)。当前为类骨架，尚未接入运行调度或设备指令。
+Motion 新增 MainModules（主模块和一级模块，共 13 个类）及 SubModules（二级及以下模块，共 12 个类），每个模块独立同名文件并附中文用途注释。主模块为 MainModule，业务层级包含副塔、主塔、测高、吸嘴检测、上下料、交接、校正、SD5S、编带、清料、调试和硬件模块，完整清单见 [Motion/README.md](Motion/README.md#设备业务模块)。全部 25 个模块统一继承 `Motion/Abstractions/ModuleBase.cs` 中的抽象基类 `Motion.Abstractions.ModuleBase`。当前为类骨架，尚未接入运行调度或设备指令。

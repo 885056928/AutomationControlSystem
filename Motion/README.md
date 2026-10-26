@@ -41,6 +41,8 @@ ConfiguredMotionController 延迟创建启动注册表，依 ControllerId 串行
 
 `MainModules` 存放主模块及一级模块，命名空间为 `Motion.MainModules`；`SubModules` 存放二级及以下模块，命名空间为 `Motion.SubModules`。每个模块独立一个同名 C# 文件，中文注释说明用途及所属层级，类名称沿用需求中的拼写。
 
+公共基类位于 `Abstractions/ModuleBase.cs`，完整类型名为 `Motion.Abstractions.ModuleBase`。该类为抽象类，主模块及所有一级、二级和以下模块（共 25 个类）统一直接继承它。当前基类仅建立共同类型，不预设模块状态、生命周期或调度接口；各具体模块仍可按原方式构造。
+
 逻辑层级如下（二级及以下类统一放在 SubModules，不额外创建多层目录）：
 
 ```text
