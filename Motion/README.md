@@ -85,7 +85,7 @@ MainModule（主模块）
 - DisposeAsync()：阻止再次启动，等待退出后释放取消与等待资源；支持 await using。退出超时后仍可重试释放。
 - IsRunning：线程是否仍存活；LastException 保存本次循环的最近异常。循环异常会停止线程，并由 ExitAsync 重新抛出，下一次启动时清空旧异常。
 
-循环每完成一轮业务后等待 10ms，该等待可被退出信号立即中断，不以延时猜测业务是否结束。子类重写 ExecuteCycle(CancellationToken cancellationToken) 实现一轮业务；该方法在专用线程中同步执行，应响应取消，并为设备阻塞调用设置超时。退出等待由模块线程外的调用方 await，不应在单轮业务中等待自身退出。UI 更新继续遵守 WPF 的线程约束。
+循环每完成一轮业务后等待 10ms，该等待可被退出信号立即中断，不以延时猜测业务是否结束。子类通过状态对应的 ExecuteHome、ExecuteBeforeRotation、ExecuteRotation、ExecuteAfterRotation、ExecuteIdle 实现阶段业务；ExecuteCycle(CancellationToken cancellationToken) 保留为状态动作之后执行的通用周期扩展。上述方法均在专用线程中同步执行，应响应取消，并为设备阻塞调用设置超时。退出等待由模块线程外的调用方 await，不应在单轮业务中等待自身退出。UI 更新继续遵守 WPF 的线程约束。
 
 调用示例：
 
@@ -97,4 +97,40 @@ module.Initialize();
 await module.ExitAsync();
 ```
 
-基类只控制模块线程生命周期，单轮业务仍由具体模块实现；现有硬件连接、轴/IO 指令和程序启动顺序不受影响。模块真正接入整体运行流程后，应在释放其硬件依赖前等待模块退出。
+基类控制模块线程生命周期及状态分发，阶段业务仍由具体模块实现；现有硬件连接、轴/IO 指令和程序启动顺序不受影响。模块真正接入整体运行流程后，应在释放其硬件依赖前等待模块退出。
+
+## 模块状态与动作分发
+
+`Models/ModuleState.cs` 定义 10 个状态，模块初始为 Idle（空闲）。每轮循环先根据 State 分发阶段动作，再执行原有 ExecuteCycle 通用周期扩展；重写 ExecuteCycle 不会绕过状态分发。
+
+| 执行状态 | 中文含义 | 子类动作入口 | 完成状态 |
+|---|---|---|---|
+| Homing | 回零中 | ExecuteHome | HomingCompleted（回零完成） |
+| BeforeRotation | 旋转前 | ExecuteBeforeRotation | BeforeRotationCompleted（旋转前完成） |
+| Rotating | 旋转中 | ExecuteRotation | RotationCompleted（旋转中完成） |
+| AfterRotation | 旋转后 | ExecuteAfterRotation | AfterRotationCompleted（旋转后完成） |
+| Idle | 空闲 | ExecuteIdle | IdleCompleted（空闲完成） |
+
+五个动作方法均接受 CancellationToken，返回 true 表示阶段真实完成并进入对应完成状态，返回 false 表示未完成、下一轮继续调用。子类需自行区分首次下发和后续状态回读，避免每轮重复下发同一设备指令。基类默认返回 false，不将尚未实现的回零或旋转动作报告为完成；完成状态只驻留，不重复动作，也不自动串联下一阶段。
+
+通过 ChangeState(ModuleState) 请求切换。未启动时直接设置初始状态；运行时在当前单轮动作返回后的下一轮开始处理，State 在生效前仍显示原阶段。相同当前状态或相同待处理请求合并；已有不同待处理请求时再次请求其他状态会明确报错，避免阶段被悄悄替换。上层通常检查对应完成状态后再请求下一阶段；该入口不替代设备取消或业务互锁。
+
+动作期间收到的请求不会被旧动作的完成结果覆盖。退出和故障会丢弃尚未处理的切换请求，重启不恢复旧队列；当前状态保留，可在退出后显式 ChangeState 再启动。取消或动作异常不写入完成状态，异常沿用 LastException 和 ExitAsync 的错误传播机制。退出过程中及释放后拒绝新的状态切换。
+
+使用示例：
+
+```csharp
+await using var module = new FTMeasureHigh();
+module.ChangeState(ModuleState.Homing);
+module.Initialize();
+
+// 在上层流程的周期内检查阶段完成，再显式请求下一阶段。
+if (module.State == ModuleState.HomingCompleted)
+{
+    module.ChangeState(ModuleState.BeforeRotation);
+}
+
+await module.ExitAsync();
+```
+
+当前 25 个具体模块尚未实现设备阶段动作，因此需重写对应动作入口后才能推进完成状态；本次不自动下发回零或旋转指令。

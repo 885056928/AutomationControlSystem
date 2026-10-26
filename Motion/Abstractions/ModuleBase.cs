@@ -1,4 +1,5 @@
 using System.Runtime.ExceptionServices;
+using Motion.Models;
 
 namespace Motion.Abstractions;
 
@@ -18,6 +19,38 @@ public abstract class ModuleBase : IAsyncDisposable
     private bool _stopping;
     private bool _disposed;
     private bool _resourcesDisposed;
+    private ModuleState _state = ModuleState.Idle;
+    private ModuleState? _pendingState;
+
+    /// <summary>当前执行或驻留的状态；运行中的切换请求在下一轮开始时生效。</summary>
+    public ModuleState State
+    {
+        get
+        {
+            lock (_lifecycleGate) return _state;
+        }
+    }
+
+    /// <summary>请求状态切换，不中断正在执行的单轮动作；未启动时直接设置初始状态。</summary>
+    /// <remarks>相同请求合并；已有不同待处理请求时明确拒绝，避免悄悄丢弃阶段。</remarks>
+    public void ChangeState(ModuleState state)
+    {
+        if (!Enum.IsDefined(state)) throw new ArgumentOutOfRangeException(nameof(state), state, "未定义的模块状态。");
+        lock (_lifecycleGate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_stopping) throw new InvalidOperationException("模块正在退出，不能切换状态。");
+            if (_thread is not { IsAlive: true })
+            {
+                _state = state;
+                _pendingState = null;
+                return;
+            }
+            if (_state == state || _pendingState == state) return;
+            if (_pendingState.HasValue) throw new InvalidOperationException("模块已有待处理的状态切换，请等待其生效后再请求其他状态。");
+            _pendingState = state;
+        }
+    }
 
     /// <summary>专用线程是否仍存活；请求退出并不代表在途业务已经结束。</summary>
     public bool IsRunning
@@ -133,6 +166,8 @@ public abstract class ModuleBase : IAsyncDisposable
         {
             while (!cancellationToken.IsCancellationRequested)
             {
+                ExecuteStateCycle(cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
                 ExecuteCycle(cancellationToken);
                 if (cancellationToken.WaitHandle.WaitOne(LoopInterval)) break;
             }
@@ -147,11 +182,81 @@ public abstract class ModuleBase : IAsyncDisposable
         }
         finally
         {
+            // 退出或故障终止本轮运行，未执行的切换请求不可在重启时悄悄恢复。
+            lock (_lifecycleGate) _pendingState = null;
             completion.TrySetResult();
         }
     }
 
-    /// <summary>在模块专用线程执行一轮业务。子类应响应取消，并为阻塞的设备调用设置超时。</summary>
+    /// <summary>按状态执行本轮动作，动作真实完成才进入完成状态；完成状态不自动串联下一阶段。</summary>
+    private void ExecuteStateCycle(CancellationToken cancellationToken)
+    {
+        ModuleState state;
+        lock (_lifecycleGate)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (_pendingState.HasValue)
+            {
+                _state = _pendingState.Value;
+                _pendingState = null;
+            }
+            state = _state;
+        }
+
+        bool completed;
+        ModuleState completedState;
+        switch (state)
+        {
+            case ModuleState.Homing:
+                completed = ExecuteHome(cancellationToken);
+                completedState = ModuleState.HomingCompleted;
+                break;
+            case ModuleState.BeforeRotation:
+                completed = ExecuteBeforeRotation(cancellationToken);
+                completedState = ModuleState.BeforeRotationCompleted;
+                break;
+            case ModuleState.Rotating:
+                completed = ExecuteRotation(cancellationToken);
+                completedState = ModuleState.RotationCompleted;
+                break;
+            case ModuleState.AfterRotation:
+                completed = ExecuteAfterRotation(cancellationToken);
+                completedState = ModuleState.AfterRotationCompleted;
+                break;
+            case ModuleState.Idle:
+                completed = ExecuteIdle(cancellationToken);
+                completedState = ModuleState.IdleCompleted;
+                break;
+            default:
+                return;
+        }
+        if (!completed) return;
+
+        lock (_lifecycleGate)
+        {
+            // 退出请求与完成回填使用同一把锁；已取消的动作不能被标记为完成。
+            cancellationToken.ThrowIfCancellationRequested();
+            _state = completedState;
+            // 保留在途动作期间收到的切换请求，下一轮应用，旧结果不能覆盖新请求。
+        }
+    }
+
+    /// <summary>回零动作。真实完成返回 true；未完成返回 false，下轮继续调用，默认不报告完成。</summary>
+    protected virtual bool ExecuteHome(CancellationToken cancellationToken) => false;
+
+    /// <summary>旋转前动作。真实完成返回 true；未完成返回 false，下轮继续调用，默认不报告完成。</summary>
+    protected virtual bool ExecuteBeforeRotation(CancellationToken cancellationToken) => false;
+
+    /// <summary>旋转中动作。真实完成返回 true；未完成返回 false，下轮继续调用，默认不报告完成。</summary>
+    protected virtual bool ExecuteRotation(CancellationToken cancellationToken) => false;
+
+    /// <summary>旋转后动作。真实完成返回 true；未完成返回 false，下轮继续调用，默认不报告完成。</summary>
+    protected virtual bool ExecuteAfterRotation(CancellationToken cancellationToken) => false;
+
+    /// <summary>空闲动作。真实完成返回 true；未完成返回 false，下轮继续调用，默认不报告完成。</summary>
+    protected virtual bool ExecuteIdle(CancellationToken cancellationToken) => false;
+
+    /// <summary>状态动作之后执行的通用周期扩展，保留既有单轮入口；阶段业务应重写对应动作方法。</summary>
     /// <remarks>此处不在界面线程执行；更新 UI 时需由调用方遵守框架线程约束。</remarks>
     protected virtual void ExecuteCycle(CancellationToken cancellationToken)
     {
