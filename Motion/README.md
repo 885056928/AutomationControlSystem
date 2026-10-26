@@ -36,3 +36,39 @@ MoveVelocityAsync 接受非零带符号速度，正负号表示方向；Manager 
 ConfiguredMotionController 延迟创建启动注册表，依 ControllerId 串行连接、按逻辑轴名和输出完整编号路由；失败回收已连接控制器，急停和释放逐个尝试并汇总错误。YkEthercatMotionController 经 Hardware 调用本机 Runtime，实际轴号来自 AxisNo；只在同步 SDK 边界切换线程，关闭等待已进入调用完成。急停保持不能由重连清除，排队指令下发前重新检查。优易控回原使用控制器现有参数，运动仅替换本次输入速度，不自动持久化或下发整份速度 JSON。
 
 运行快照包含连接时 ControllerId，优易控轴还包含实际 AxisNo；页面配置换卡或换轴后拒绝匹配旧连接。IO 卡内地址规则、Runtime 物理映射和启动行为见根 README 的“登录后初始化轴、IO 与控制器”。
+
+## 设备业务模块
+
+`MainModules` 存放主模块及一级模块，命名空间为 `Motion.MainModules`；`SubModules` 存放二级及以下模块，命名空间为 `Motion.SubModules`。每个模块独立一个同名 C# 文件，中文注释说明用途及所属层级，类名称沿用需求中的拼写。
+
+逻辑层级如下（二级及以下类统一放在 SubModules，不额外创建多层目录）：
+
+```text
+MainModule（主模块）
+├─ FTMeasureHigh（副塔测高）
+├─ MTMeasureHigh（主塔测高）
+├─ FTNozzleCheck（副塔吸嘴检测）
+├─ MTNozzleCheck（主塔吸嘴检测）
+├─ WaferLoadUnLoad（上下料）
+├─ FlipperModule（副塔）
+│  ├─ PickChipModule（挑料）
+│  └─ IDBModule（正面检测）
+├─ FlipperToMainModule（副塔向主塔交接）
+├─ MainTowerModule（主塔）
+│  └─ MainToFlipperModule（主塔向副塔交接）
+├─ AlignerChipModule（校正）
+├─ SD5SModule（SD5S）
+│  ├─ BraidModule（编带）
+│  │  ├─ DropChipModule（放料）
+│  │  ├─ PDBModule（背面检测）
+│  │  ├─ SealingFilm（封合）
+│  │  ├─ SDBModule（封合检测）
+│  │  ├─ CutBraidModule（切带）
+│  │  ├─ LoadBraid（放卷）
+│  │  └─ UnLoadBraid（收卷）
+│  └─ ClearModule（清料）
+├─ DebugModule（调试）
+└─ MonitorModule（硬件）
+```
+
+当前建立模块类骨架和层级说明，尚未实现模块实例组合、流程调度或设备动作；后续具体流程在相应模块中补充。现有控制器、轴/IO 路由和启动流程保持原有行为。
