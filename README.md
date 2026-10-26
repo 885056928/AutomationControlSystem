@@ -29,7 +29,7 @@ BasicConfig 在 `Config/Machine/SystemConfig.json` 的 `parameters` 集合中保
 
 `IoPointConfiguration` 包含 `ControllerId`、`ID`、`Name`、`Description`、`Group`、`Tube`、`Reverse`、`IsEnable` 八个 JSON 字段。输入文件为 `Config/Machine/InputConfig.json`，输出文件为 `Config/Machine/OutputConfig.json`，均使用点位数组；两个标记使用 JSON 布尔值。`IoConfigService` 提供分别加载/保存方法，复用现有原子 JSON 保存机制。Main 启动时创建缺失文件，已有文件及构建时的现场配置不被默认值覆盖。
 
-`Main/Config/Machine/InputConfig.json` 按当前已识别的两张输入卡保留 64 个输入点位（`I0000.00` 至 `I0001.31`），已删除无法匹配的 `I0002～I0004` 共 96 个点位；保留点位的编号、名称、描述、分组、线标等字段不变。`Main/Config/Machine/OutputConfig.json` 已导入用户提供的 128 个输出点位（`Q0000.00` 至 `Q0003.31`），同样保留八个字段和预留点位；配置方向由文件区分。开发环境的 Main Debug 运行目录同步了输入、输出数据，Tool 选择对应文件后即可查看。
+`Main/Config/Machine/InputConfig.json` 按当前已识别的两张输入卡保留 64 个输入点位（`I0000.00` 至 `I0001.31`），已删除无法匹配的 `I0002～I0004` 共 96 个点位；保留点位的编号、名称、描述、分组、线标等字段不变。`Main/Config/Machine/OutputConfig.json` 按当前已识别的一张输出卡保留 32 个输出点位（`Q0000.00` 至 `Q0000.31`），已删除无法匹配的 `Q0001～Q0003` 共 96 个点位；保留点位全部字段不变，配置方向由文件区分。开发环境的 Main Debug 运行目录同步了输入、输出数据，Tool 选择对应文件后即可查看。
 
 ## Tool IO 配置维护
 
@@ -185,7 +185,7 @@ IO 控制页顶部增加群组选择与实时搜索，输入/输出两侧同时�
 
 ## 控制器标识 ControllerId
 
-轴配置 `AxisConfig.json`、输入 IO `InputConfig.json` 和输出 IO `OutputConfig.json` 均增加字符串字段 `ControllerId`，默认空字符串表示未指定控制器。现有 35 个轴、64 个输入点位和 128 个输出点位的 `ControllerId` 统一设置为 `"YK_Ethercat"`，Main Debug 对应运行文件同步更新，其他参数值保留。旧文件缺少字段时兼容为空字符串，只读加载不改写文件，显式保存时写入 `ControllerId`。
+轴配置 `AxisConfig.json`、输入 IO `InputConfig.json` 和输出 IO `OutputConfig.json` 均增加字符串字段 `ControllerId`，默认空字符串表示未指定控制器。现有 35 个轴、64 个输入点位和 32 个输出点位的 `ControllerId` 统一设置为 `"YK_Ethercat"`，Main Debug 对应运行文件同步更新，其他参数值保留。旧文件缺少字段时兼容为空字符串，只读加载不改写文件，显式保存时写入 `ControllerId`。
 
 Tool 的轴配置与 IO 配置增加控制器标识列、草稿输入框和搜索匹配。新增、修改、取消、删除其他记录时保持控制器标识完整，不影响未编辑记录。Main 登录后按该字段分组连接并路由轴与输出；不改变原有编号唯一性规则。
 
@@ -330,4 +330,4 @@ IO 监控表格的输入、输出序号分别从 1 开始，移除后连续重�
 
 ### 临时裁剪未映射 IO 配置
 
-根据 Runtime 仅识别到两组输入模块的报错，源输入配置及 Main Debug 运行目录同步删除 I0002～I0004，仅保留 I0000、I0001 的 64 个点位，重新启动 Main 后加载。输出尚无已确认的故障板卡范围，Q0000～Q0003 的 128 个点位暂保留。本次只裁剪配置，不修改硬件映射或忽略缺失映射校验；不代表已经完成真机验证。
+根据 Runtime 仅识别到两组输入模块的报错，源输入配置及 Main Debug 运行目录同步删除 I0002～I0004，仅保留 I0000、I0001 的 64 个点位，重新启动 Main 后加载。后续 Runtime 确认仅识别到一组输出模块，源输出配置及 Main Debug 运行目录同步删除 Q0001～Q0003，仅保留 Q0000 的 32 个点位。输入配置保持 64 个点位不变。本次只裁剪配置，不修改硬件映射或忽略缺失映射校验；不代表已经完成真机验证。
