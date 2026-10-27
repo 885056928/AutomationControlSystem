@@ -215,3 +215,9 @@ Main 主界面右侧“整机复位”（Reset）和“开始”（Start）继�
 当前 MainModule.ExecuteHome 与 ExecuteRotation 尚未接入实际轴号、动作顺序和完成条件；ExecuteHome 完成当前代码流程后返回 true 并进入 HomingCompleted，ExecuteRotation 仍返回 false 保持运行中。本次实现按钮触发流程入口，不新增实际设备指令，也不额外要求先完成回零才能开始；后续业务互锁应随设备流程明确后补充。
 
 主模块回零完成后复用基类的 HomingCompleted 驻留状态，不在 ExecuteHome 内另外排队 ChangeState，也不自动切回 Homing。后续循环不重复调用回零函数；只有再次明确请求 Homing（例如再次点击整机复位）才执行新一轮。取消或异常沿用基类处理，不写入完成状态。这里的完成表示当前已编写的流程结束，尚未实现的设备轴动作不因此被视为已回原。
+
+## 复位等待与进度弹窗
+
+MainModule.ExecuteHome 在本模块线程中使用可取消等待停留 5 秒，取消后立即退出且不增加 HomeCompletionCount。流程执行结束后增加完成计数并返回 true，基类再转入 HomingCompleted。等待是当前需求指定的流程间隔，不作为未来设备回零完成判断的替代。
+
+MainViewModel 的 SpecialActionCommand 改为 AsyncRelayCommand，复位请求成功后通过 IsResetting 打开主窗口的 ResetProgressDialog。界面每 50ms 检查本次完成计数及状态，实际完成才关闭，不独立按界面计时关闭；旧 HomingCompleted 状态不能提前结束新一轮等待。等待使用 async/await，不阻塞界面。复位期间禁用重复提交，成功在底部显示整机复位完成；模块停止或异常关闭等待框并反馈真实原因。退出先取消界面等待及模块线程，等待跟踪任务完成后再关闭窗口。

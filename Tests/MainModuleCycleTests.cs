@@ -80,12 +80,12 @@ public sealed class MainModuleCycleTests
         };
         module.ChangeState(ModuleState.Homing);
         module.Initialize();
-        await firstCompleted.Task.WaitAsync(TestTimeout);
+        await firstCompleted.Task.WaitAsync(TimeSpan.FromSeconds(8));
         Assert.Equal(1, module.HomeCalls);
         Assert.Equal(ModuleState.HomingCompleted, module.State);
 
         module.ChangeState(ModuleState.Homing);
-        await secondCompleted.Task.WaitAsync(TestTimeout);
+        await secondCompleted.Task.WaitAsync(TimeSpan.FromSeconds(8));
         Assert.Equal(2, module.HomeCalls);
         Assert.Equal(ModuleState.HomingCompleted, module.State);
         Assert.True(module.IsRunning);

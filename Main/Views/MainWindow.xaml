@@ -739,5 +739,13 @@
                     Text="{Binding CurrentTime}" />
             </Grid>
         </Border>
+        <UI:MessageDialog
+            x:Name="ResetProgressDialog"
+            Grid.RowSpan="3"
+            Panel.ZIndex="100"
+            IsOpen="{Binding IsResetting, Mode=OneWay}"
+            IsBusy="True"
+            Title="{DynamicResource Right_FullReset}"
+            Message="{DynamicResource Module_ResetInProgress}" />
     </Grid>
 </Window>

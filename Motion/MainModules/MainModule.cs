@@ -7,6 +7,12 @@ namespace Motion.MainModules;
 /// <summary>设备主模块，提供整机初始化、回零及旋转中的流程入口。</summary>
 public class MainModule : ModuleBase
 {
+    private static readonly TimeSpan HomeDelay = TimeSpan.FromSeconds(5);
+    private long _homeCompletionCount;
+
+    /// <summary>已完成的回零流程次数，用于区分上一次完成状态与本次复位请求。</summary>
+    public long HomeCompletionCount => Interlocked.Read(ref _homeCompletionCount);
+
     /// <summary>初始化私有集合中的所有模块，再启动主模块线程，重复调用不额外创建线程。</summary>
     public override void Initialize()
     {
@@ -58,8 +64,12 @@ public class MainModule : ModuleBase
     {
         cancellationToken.ThrowIfCancellationRequested();
 
+        // 按要求在模块线程中等待 5 秒，退出信号可立即中断，避免阻塞界面或拖延关闭。
+        cancellationToken.WaitHandle.WaitOne(HomeDelay);
+        cancellationToken.ThrowIfCancellationRequested();
         // 当前流程执行到末尾后标记完成，避免循环线程每轮重复进入回零。
         // 后续设备回零动作需在此处执行并确认完成，取消或异常时不能报告完成。
+        Interlocked.Increment(ref _homeCompletionCount);
         return true;
     }
 

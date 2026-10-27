@@ -382,6 +382,9 @@
     <sys:String x:Key="Motion_StartupConnected">Motion connected: </sys:String>
     <sys:String x:Key="Motion_StartupFailed">Motion initialization failed: </sys:String>
     <sys:String x:Key="Motion_StartupNoDevices">No configured axes or IO require a connection</sys:String>
+    <sys:String x:Key="Module_ResetInProgress">Resetting…</sys:String>
+    <sys:String x:Key="Module_ResetCompleted">Machine reset completed</sys:String>
+    <sys:String x:Key="Module_ResetStopped">The main module stopped before reset completed.</sys:String>
     <sys:String x:Key="Module_HomeRequested">Main module homing requested</sys:String>
     <sys:String x:Key="Module_RunRequested">Main module run requested</sys:String>
     <sys:String x:Key="Module_CommandFailed">Module operation failed: </sys:String>

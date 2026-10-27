@@ -27,6 +27,7 @@ public partial class MessageDialog : UserControl, INotifyPropertyChanged
     public event EventHandler? Declined;
 
     public static readonly DependencyProperty IsOpenProperty = DependencyProperty.Register(nameof(IsOpen), typeof(bool), typeof(MessageDialog), new PropertyMetadata(false, OnOpenChanged));
+    public static readonly DependencyProperty IsBusyProperty = DependencyProperty.Register(nameof(IsBusy), typeof(bool), typeof(MessageDialog), new PropertyMetadata(false, OnBusyChanged));
     public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(nameof(Title), typeof(string), typeof(MessageDialog), new PropertyMetadata("提示"));
     public static readonly DependencyProperty MessageProperty = DependencyProperty.Register(nameof(Message), typeof(string), typeof(MessageDialog), new PropertyMetadata(""));
     public static readonly DependencyProperty KindProperty = DependencyProperty.Register(nameof(Kind), typeof(MessageDialogKind), typeof(MessageDialog), new PropertyMetadata(MessageDialogKind.Information, OnKindChanged));
@@ -40,6 +41,8 @@ public partial class MessageDialog : UserControl, INotifyPropertyChanged
     public static readonly DependencyProperty NoCommandProperty = DependencyProperty.Register(nameof(NoCommand), typeof(ICommand), typeof(MessageDialog), new PropertyMetadata(null, OnConfirmCommandChanged));
 
     public bool IsOpen { get => (bool)GetValue(IsOpenProperty); set => SetValue(IsOpenProperty, value); }
+    /// <summary>等待业务完成的模式，隐藏操作按钮并阻止手动关闭，由业务状态自动关闭。</summary>
+    public bool IsBusy { get => (bool)GetValue(IsBusyProperty); set => SetValue(IsBusyProperty, value); }
     public string Title { get => (string)GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
     public string Message { get => (string)GetValue(MessageProperty); set => SetValue(MessageProperty, value); }
     public MessageDialogKind Kind { get => (MessageDialogKind)GetValue(KindProperty); set => SetValue(KindProperty, value); }
@@ -52,8 +55,15 @@ public partial class MessageDialog : UserControl, INotifyPropertyChanged
     public string NoText { get => (string)GetValue(NoTextProperty); set => SetValue(NoTextProperty, value); }
     public ICommand? NoCommand { get => (ICommand?)GetValue(NoCommandProperty); set => SetValue(NoCommandProperty, value); }
     public string KindSymbol => Kind switch { MessageDialogKind.Error => "!", MessageDialogKind.Confirmation => "?", _ => "i" };
-    public bool CanConfirm => ConfirmCommand?.CanExecute(null) ?? true;
-    public bool CanDecline => NoCommand?.CanExecute(null) ?? true;
+    public bool CanConfirm => !IsBusy && (ConfirmCommand?.CanExecute(null) ?? true);
+    public bool CanDecline => !IsBusy && (NoCommand?.CanExecute(null) ?? true);
+
+    private static void OnBusyChanged(DependencyObject source, DependencyPropertyChangedEventArgs args)
+    {
+        var dialog = (MessageDialog)source;
+        dialog.OnCanExecuteChanged(dialog, EventArgs.Empty);
+        if (dialog.IsOpen) dialog.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(dialog.FocusDefaultButton));
+    }
 
     private static void OnKindChanged(DependencyObject source, DependencyPropertyChangedEventArgs args) => ((MessageDialog)source).PropertyChanged?.Invoke(source, new PropertyChangedEventArgs(nameof(KindSymbol)));
 
@@ -107,18 +117,31 @@ public partial class MessageDialog : UserControl, INotifyPropertyChanged
         _host.PreviewGotKeyboardFocus -= OnHostPreviewGotKeyboardFocus;
         _host.PreviewMouseDown -= OnHostPreviewMouseDown;
         _host = null;
-        if (restoreFocus && _previousFocus is UIElement { IsVisible: true, IsEnabled: true } previous) previous.Focus();
+        if (restoreFocus && _previousFocus is UIElement { IsVisible: true } previous)
+        {
+            if (previous.IsEnabled) previous.Focus();
+            else if (IsBusy)
+            {
+                // 等异步命令恢复按钮可用后再恢复焦点，避免停留在隐藏的等待框。
+                Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
+                {
+                    if (!IsOpen && previous.IsVisible && previous.IsEnabled) previous.Focus();
+                }));
+            }
+        }
         _previousFocus = null;
     }
 
     private void FocusDefaultButton()
     {
-        if (IsLoaded && IsOpen) (ShowCancelButton ? CancelButton : ShowNoButton ? NoButton : ConfirmButton).Focus();
+        if (!IsLoaded || !IsOpen) return;
+        if (IsBusy) Focus();
+        else (ShowCancelButton ? CancelButton : ShowNoButton ? NoButton : ConfirmButton).Focus();
     }
 
     private void OnHostPreviewGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs args)
     {
-        if (args.NewFocus is DependencyObject target && !IsAncestorOf(target)) args.Handled = true;
+        if (args.NewFocus is DependencyObject target && target != this && !IsAncestorOf(target)) args.Handled = true;
     }
 
     private void OnHostPreviewMouseDown(object sender, MouseButtonEventArgs args)
@@ -130,6 +153,7 @@ public partial class MessageDialog : UserControl, INotifyPropertyChanged
     {
         if (args.Key != Key.Escape || !IsOpen) return;
         args.Handled = true;
+        if (IsBusy) return;
         if (ShowCancelButton) Cancel();
         else if (ShowNoButton) Decline();
         else Confirm();
@@ -157,7 +181,7 @@ public partial class MessageDialog : UserControl, INotifyPropertyChanged
 
     private void Cancel()
     {
-        if (!IsOpen || CancelCommand is { } command && !command.CanExecute(null)) return;
+        if (!IsOpen || IsBusy || CancelCommand is { } command && !command.CanExecute(null)) return;
         if (CancelCommand is { } cancel) cancel.Execute(null);
         else SetCurrentValue(IsOpenProperty, false);
         Cancelled?.Invoke(this, EventArgs.Empty);

@@ -1,4 +1,5 @@
 using Main.ViewModels;
+using Common.Mvvm;
 using Motion.Abstractions;
 using Motion.Models;
 using Motion.Services;
@@ -26,10 +27,10 @@ public sealed class MainModuleActionTests
             await vm.InitializeMotionAsync();
 
             Assert.True(vm.SpecialActionCommand.CanExecute(action));
-            vm.SpecialActionCommand.Execute(action);
+            await Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand).ExecuteAsync(action);
             await WaitForState(main, expected);
             // 重复点击同一流程不新增线程，也不会绕过主模块直接改变一级模块状态。
-            vm.SpecialActionCommand.Execute(action);
+            await Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand).ExecuteAsync(action);
             await WaitForState(main, expected);
             Assert.All(main.Modules.Values, module => Assert.Equal(ModuleState.Idle, module.State));
         }
@@ -139,7 +140,7 @@ public sealed class MainModuleActionTests
 
     private static async Task WaitForState(ModuleBase module, ModuleState expected)
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
         // 状态请求在模块下一轮应用，以有超时的真实状态条件等待，不把延时当完成信号。
         while (module.State != expected) await Task.Delay(10, timeout.Token);
     }

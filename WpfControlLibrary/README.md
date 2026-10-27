@@ -23,3 +23,7 @@ bool accepted = MessageDialogService.Confirm("是否继续？", "操作确认", 
 ## 运控表格样式
 
 `Themes/MotionTable.xaml` 提供 `MotionConfigTable` / `MotionConfigCellText` 及表头、单元格样式，沿用 Main 原运控表格的主题颜色、只读行为和虚拟化。Main 的 MotionControlStyles 与优易控工具 IO 页共同引用，避免工具依赖 Pages 或重复实现表格外观。
+
+## 业务等待弹窗
+
+MessageDialog.IsBusy 默认为 false；设置 true 时显示主题色不确定进度条，隐藏确认/否/取消按钮，拦截 Enter、Escape 和按钮关闭，由绑定的 IsOpen 在业务完成或失败后关闭。等待模式将焦点留在弹窗自身，关闭后恢复来源；异步命令仍暂时禁用来源按钮时，等下一次界面空闲再恢复焦点。Main 整机复位以 IsResetting 单向绑定 IsOpen，显示“正在复位…”，复用现有圆角、边框、主题及背景输入拦截行为。

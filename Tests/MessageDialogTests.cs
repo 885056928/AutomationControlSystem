@@ -8,6 +8,10 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using WpfControlLibrary.Controls;
 using WpfControlLibrary.Services;
+using System.Windows.Data;
+using Main.ViewModels;
+using Motion.Services;
+using RunTimeData.Services;
 
 namespace Tests;
 
@@ -176,6 +180,72 @@ public sealed class MessageDialogTests
                 }
                 finally
                 {
+                    window.Close();
+                }
+            };
+            window.ShowDialog();
+            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ResetProgress_BlocksDismissalAndClosesWithTheActualFlow(bool light)
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var users = new FakeUserService();
+            Assert.True(users.Authenticate("engineer", "123456"));
+            using var vm = new MainViewModel("engineer", users, null, null, null,
+                new MotionControlManager(new ConfiguredMotionControllerTests.RecordingController("Offline"), new RuntimeDataStore()));
+            var source = new Button { Content = "整机复位", Command = vm.SpecialActionCommand, CommandParameter = "Reset", Width = 120, Height = 40 };
+            var dialog = new MessageDialog { Title = "整机复位", Message = "正在复位…", IsBusy = true };
+            dialog.SetBinding(MessageDialog.IsOpenProperty, new Binding(nameof(vm.IsResetting)) { Source = vm, Mode = BindingMode.OneWay });
+            var grid = new Grid();
+            grid.Children.Add(source);
+            grid.Children.Add(dialog);
+            var window = new Window { Width = 680, Height = 360, Content = grid };
+            window.Resources.MergedDictionaries.Add(new ResourceDictionary
+            {
+                Source = new Uri(light ? "/WpfControlLibrary;component/Themes/IndustrialLightTheme.xaml" : "/WpfControlLibrary;component/Themes/IndustrialTheme.xaml", UriKind.Relative)
+            });
+            Exception? failure = null;
+            window.ContentRendered += async (_, _) =>
+            {
+                try
+                {
+                    await vm.InitializeMotionAsync();
+                    source.Focus();
+                    vm.SpecialActionCommand.Execute("Reset");
+                    Assert.True(vm.IsResetting);
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    Assert.True(dialog.IsOpen);
+                    Assert.True(dialog.IsKeyboardFocused);
+                    Assert.False(source.Focus());
+                    var progress = Assert.IsType<ProgressBar>(dialog.FindName("BusyProgress"));
+                    Assert.True(progress.IsVisible);
+                    Assert.True(progress.IsIndeterminate);
+                    var confirm = Assert.IsType<Button>(dialog.FindName("ConfirmButton"));
+                    Assert.False(confirm.IsVisible);
+                    confirm.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    dialog.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), 0, Key.Escape)
+                    { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                    Assert.True(dialog.IsOpen);
+                    Capture(window, light ? "reset-progress-light.png" : "reset-progress-dark.png");
+                    await Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand).ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(8));
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    Assert.False(vm.IsResetting);
+                    Assert.False(dialog.IsOpen);
+                    Assert.True(source.IsKeyboardFocused);
+                }
+                catch (Exception error)
+                {
+                    failure = error;
+                }
+                finally
+                {
+                    await vm.ShutdownMotionAsync();
                     window.Close();
                 }
             };

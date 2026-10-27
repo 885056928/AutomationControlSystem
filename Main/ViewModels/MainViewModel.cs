@@ -68,9 +68,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         PathManagement.PathsSaved += OnPathsSaved;
         ReloginCommand = new RelayCommand(
             ExecuteRelogin);
-        SpecialActionCommand = new RelayCommand(
-            ExecuteSpecialAction,
-            CanExecuteSpecialAction);
+        SpecialActionCommand = new AsyncRelayCommand(
+            ExecuteSpecialActionAsync,
+            CanExecuteSpecialAction,
+            ReportSpecialActionError);
 
         RefreshAccess();
         _userService.AccessChanged += OnAccessChanged;
@@ -90,6 +91,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private Task? _motionInitializationTask;
     private Task? _motionShutdownTask;
     private bool _modulesInitialized;
+    private bool _isResetting;
+    private Task? _resetTask;
+    private CancellationTokenSource? _resetWaitCancellation;
+    private static readonly TimeSpan ResetStatePollInterval = TimeSpan.FromMilliseconds(50);
     private bool _motionClosing;
     private string _motionStartupKey = "Motion_StartupPending";
     private string _motionStartupDetail = string.Empty;
@@ -98,6 +103,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ModuleCollection Modules { get; }
     /// <summary>模块已完整释放；模块释放失败时窗口应保留，避免仍有业务线程依赖控制器。</summary>
     public bool AreModulesReleased { get; private set; }
+    /// <summary>本次整机复位尚未结束，绑定统一等待弹窗。</summary>
+    public bool IsResetting
+    {
+        get => _isResetting;
+        private set => SetProperty(ref _isResetting, value);
+    }
     private readonly DispatcherTimer _clockTimer;
     private readonly ILogService? _logService;
     private BasicConfigService? _basicConfigService;
@@ -365,6 +376,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public Task ShutdownMotionAsync()
     {
         _motionClosing = true;
+        _resetWaitCancellation?.Cancel();
         _modulesInitialized = false;
         RefreshSpecialActionAvailability();
         _motionSession.BeginShutdown();
@@ -383,6 +395,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             await _motionSession.ShutdownAsync();
             // 会话关闭会取消并等待启动连接，再等主窗口启动流程完成反馈，避免关闭后继续更新界面或写日志。
             if (_motionInitializationTask is not null) await _motionInitializationTask;
+            if (_resetTask is not null) await _resetTask;
         }
         catch (Exception error)
         {
@@ -398,6 +411,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         _modulesInitialized = false;
         _motionClosing = true;
+        _resetWaitCancellation?.Cancel();
         RefreshSpecialActionAvailability();
         AxisControl.Dispose();
         IoControl.Dispose();
@@ -442,17 +456,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         var action = parameter?.ToString() ?? string.Empty;
         if (_motionClosing || _sessionEnded || !CanAccess(action)) return false;
         return action is not ("Reset" or "Start") ||
-            (_modulesInitialized && Modules[ModuleNames.MainModule].IsRunning);
+            (_modulesInitialized && !IsResetting && Modules[ModuleNames.MainModule].IsRunning);
     }
 
     /// <summary>执行时重新检查权限和生命周期，将整机复位及开始路由到当前主模块。</summary>
-    private void ExecuteSpecialAction(object? parameter)
+    private async Task ExecuteSpecialActionAsync(object? parameter)
     {
         var action = parameter?.ToString() ?? "Unknown";
         if (!CanExecuteSpecialAction(parameter)) return;
         if (action == "Reset")
         {
-            RequestMainModuleState(action, ModuleState.Homing);
+            _resetTask = ResetMainModuleAsync();
+            await _resetTask;
             return;
         }
         if (action == "Start")
@@ -464,7 +479,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>仅请求主模块状态切换，动作由循环线程执行，不在界面线程直接调用设备动作。</summary>
-    private void RequestMainModuleState(string action, ModuleState state)
+    private bool RequestMainModuleState(string action, ModuleState state)
     {
         try
         {
@@ -475,6 +490,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _motionStartupKey = state == ModuleState.Homing ? "Module_HomeRequested" : "Module_RunRequested";
             _motionStartupDetail = string.Empty;
             OnPropertyChanged(nameof(MotionStartupMessage));
+            return true;
         }
         catch (InvalidOperationException error)
         {
@@ -484,13 +500,70 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _logService?.Alarm("主模块流程切换失败", "MainWindow",
                 new { Action = action, Module = ModuleNames.MainModule, State = state.ToString() }, error);
             RefreshSpecialActionAvailability();
+            return false;
         }
+    }
+
+    /// <summary>显示复位等待框，直到本次回零计数增加且状态完成；退出时取消等待并关闭弹窗。</summary>
+    private async Task ResetMainModuleAsync()
+    {
+        var main = (MainModule)Modules[ModuleNames.MainModule];
+        var previousCompletionCount = main.HomeCompletionCount;
+        using var cancellation = new CancellationTokenSource();
+        _resetWaitCancellation = cancellation;
+        Exception? failure = null;
+        try
+        {
+            if (!RequestMainModuleState("Reset", ModuleState.Homing)) return;
+            IsResetting = true;
+            RefreshSpecialActionAvailability();
+            while (true)
+            {
+                cancellation.Token.ThrowIfCancellationRequested();
+                // 再次复位时原状态可能仍是回零完成，必须确认本次流程确实执行过。
+                if (main.HomeCompletionCount > previousCompletionCount && main.State == ModuleState.HomingCompleted) break;
+                if (!main.IsRunning)
+                {
+                    throw new InvalidOperationException(LanguageManager.GetString("Module_ResetStopped"), main.LastException);
+                }
+                await Task.Delay(ResetStatePollInterval, cancellation.Token);
+            }
+            _motionStartupKey = "Module_ResetCompleted";
+            _motionStartupDetail = string.Empty;
+            OnPropertyChanged(nameof(MotionStartupMessage));
+            _logService?.Operation("主模块回零流程完成", "MainWindow");
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            // 关闭流程会取消界面等待，模块线程由统一关闭入口协作退出，不报告复位成功。
+        }
+        catch (Exception error)
+        {
+            // 在本次复位边界保留失败，关闭等待框后反馈，已处理的错误不再次破坏程序退出。
+            failure = error;
+        }
+        finally
+        {
+            _resetWaitCancellation = null;
+            IsResetting = false;
+            RefreshSpecialActionAvailability();
+        }
+        if (failure is not null) ReportSpecialActionError(failure);
+    }
+
+    /// <summary>异步按钮操作在命令边界反馈异常，等待框已由流程 finally 关闭。</summary>
+    private void ReportSpecialActionError(Exception error)
+    {
+        _motionStartupKey = "Module_CommandFailed";
+        _motionStartupDetail = error.Message;
+        OnPropertyChanged(nameof(MotionStartupMessage));
+        _logService?.Alarm("主界面模块操作失败", "MainWindow", exception: error);
     }
 
     /// <summary>初始化、关闭及已有时钟刷新时重新评估按钮，线程故障后也能更新可用状态。</summary>
     private void RefreshSpecialActionAvailability()
     {
-        (SpecialActionCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        (SpecialActionCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
     }
 
     /// <summary>权限变化时刷新页面访问状态，当前用户失效时仅触发一次重新登录。</summary>
