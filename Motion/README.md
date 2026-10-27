@@ -134,3 +134,9 @@ await module.ExitAsync();
 ```
 
 当前 25 个具体模块尚未实现设备阶段动作，因此需重写对应动作入口后才能推进完成状态；本次不自动下发回零或旋转指令。
+
+### MainModule 流程入口
+
+MainModule 显式重写 Initialize()、ExecuteHome(CancellationToken) 和 ExecuteRotation(CancellationToken)。Initialize 沿用基类启动本模块循环线程；回零及旋转中动作分别由 Homing、Rotating 状态自动分发，可通过 ChangeState 请求进入。初始化不自动回零或旋转，也不启动其他模块。
+
+当前未指定整机回零顺序、旋转轴及完成条件，两项动作仅检查取消并返回 false，保持当前执行状态；后续在对应方法中接入设备流程，确认实际完成后再返回 true。基类 Initialize 允许重写，通过 ModuleBase 引用初始化主模块时同样执行主模块入口。

@@ -71,7 +71,7 @@ public abstract class ModuleBase : IAsyncDisposable
     }
 
     /// <summary>初始化并启动本模块的独立循环线程，重复初始化不额外创建线程。</summary>
-    public void Initialize() => Start();
+    public virtual void Initialize() => Start();
 
     /// <summary>启动循环；退出完成后可以重新启动，已释放的模块不可再次启动。</summary>
     /// <exception cref="InvalidOperationException">上一次退出仍在等待业务或取消回调完成。</exception>
