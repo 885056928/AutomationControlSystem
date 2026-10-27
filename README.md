@@ -340,7 +340,7 @@ IO 监控表格的输入、输出序号分别从 1 开始，移除后连续重�
 
 Motion 新增 MainModules（主模块和保留的一级模块，共 10 个类）及 SubModules（子模块，共 15 个类；包括移入的 AlignerChipModule、FlipperToMainModule、SD5SModule，命名空间统一为 Motion.SubModules），每个模块独立同名文件并附中文用途注释。主模块为 MainModule，业务层级包含副塔、主塔、测高、吸嘴检测、上下料、交接、校正、SD5S、编带、清料、调试和硬件模块，完整清单见 [Motion/README.md](Motion/README.md#设备业务模块)。全部 25 个模块统一继承 `Motion/Abstractions/ModuleBase.cs` 中的抽象基类 `Motion.Abstractions.ModuleBase`。ModuleBase 提供独立后台循环线程：Initialize()/Start() 开启，await ExitAsync() 协作退出并等待真实完成，DisposeAsync() 释放资源。默认每轮完成后等待 10ms，重复启动不增加线程，退出超过 5 秒报错并允许重试。基类新增 ModuleState 的 10 个状态，通过 ChangeState 请求切换，循环线程分发回零、旋转前、旋转中、旋转后、空闲五类动作；动作返回 true 才进入对应完成状态，完成状态驻留。具体模块通过重写相应阶段动作方法实现业务，ExecuteCycle(CancellationToken) 保留为通用周期扩展；构造时不自动启动；Main 主窗口完成运控初始化确认后接入模块启动，设备阶段动作尚待实现。
 
-MainModule 现显式提供 Initialize、ExecuteHome、ExecuteRotation 三个入口，沿用基类线程和状态分发。尚未指定设备动作与完成条件，回零及旋转中函数检查取消后返回 false，不报告完成；初始化不自动触发设备运动，已登记的私有子模块先于当前模块初始化。详见 [Motion/README.md](Motion/README.md#mainmodule-流程入口)。
+MainModule 现显式提供 Initialize、ExecuteHome、ExecuteRotation 三个入口，沿用基类线程和状态分发。设备动作尚待补充；当前回零流程结束后返回 true 并进入 HomingCompleted，旋转中函数仍返回 false；初始化不自动触发设备运动，已登记的私有子模块先于当前模块初始化。详见 [Motion/README.md](Motion/README.md#mainmodule-流程入口)。
 
 MainModule 已重写循环单轮业务入口 ExecuteLoopAction：按 Homing 判断回零、按 Rotating 判断运行，其他状态等待；回零/运行判断沿用状态快照，线程生命周期和完成状态回填由基类管理，其他模块保留五阶段分发。
 
@@ -357,3 +357,5 @@ Main 程序现已自动初始化主模块：登录成功、主窗口首次显示
 关闭或重新登录时先停止接收界面运控操作，等待模块线程及取消回调退出，再释放控制器，并等待启动流程完成后退出。模块退出失败时保留窗口供排查及重试关闭；每次重新登录创建独立的模块集合。上述初始化不自动回零、运动或写 IO；具体行为见 [Motion/README.md](Motion/README.md#main-程序启动接入)。
 
 Main 主界面“整机复位”现请求当前 MainModule 的 Homing 状态，循环线程执行 ExecuteHome；“开始”请求 Rotating 状态，执行 ExecuteRotation。两按钮保留 Reset/Start 权限检查，并要求主模块已初始化、线程存活且会话未进入退出流程，初始化与关闭时同步刷新可用状态。状态冲突显示实际错误并写日志；当前回零和运行函数仍为设备流程入口，尚未增加实际轴动作。
+
+主模块 ExecuteHome 执行完当前回零流程后返回 true，由基类将状态从 Homing 切为 HomingCompleted，后续循环不重复进入回零；再次明确点击整机复位可启动新一轮。取消或异常不报告完成。当前实际设备回零动作尚未配置，完成状态仅表示现有代码流程结束。

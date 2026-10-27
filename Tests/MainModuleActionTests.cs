@@ -10,7 +10,7 @@ namespace Tests;
 public sealed class MainModuleActionTests
 {
     [Theory]
-    [InlineData("Reset", ModuleState.Homing)]
+    [InlineData("Reset", ModuleState.HomingCompleted)]
     [InlineData("Start", ModuleState.Rotating)]
     public async Task AuthorizedButton_RequestsMatchingMainModuleFlow(string action, ModuleState expected)
     {
@@ -30,7 +30,7 @@ public sealed class MainModuleActionTests
             await WaitForState(main, expected);
             // 重复点击同一流程不新增线程，也不会绕过主模块直接改变一级模块状态。
             vm.SpecialActionCommand.Execute(action);
-            Assert.Equal(expected, main.State);
+            await WaitForState(main, expected);
             Assert.All(main.Modules.Values, module => Assert.Equal(ModuleState.Idle, module.State));
         }
         finally

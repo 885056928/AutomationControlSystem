@@ -64,6 +64,49 @@ public sealed class MainModuleCycleTests
         Assert.Null(module.LastException);
     }
 
+    [Fact]
+    public async Task ActualHomeFlow_CompletesOnceAndOnlyReentersAfterAnotherRequest()
+    {
+        var firstCompleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var secondCompleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var firstParkedCycles = 0;
+        var secondParkedCycles = 0;
+        await using var module = new ObservedHomeModule();
+        module.CycleObserved = () =>
+        {
+            if (module.State != ModuleState.HomingCompleted) return;
+            if (module.HomeCalls == 1 && ++firstParkedCycles >= 3) firstCompleted.TrySetResult();
+            if (module.HomeCalls == 2 && ++secondParkedCycles >= 3) secondCompleted.TrySetResult();
+        };
+        module.ChangeState(ModuleState.Homing);
+        module.Initialize();
+        await firstCompleted.Task.WaitAsync(TestTimeout);
+        Assert.Equal(1, module.HomeCalls);
+        Assert.Equal(ModuleState.HomingCompleted, module.State);
+
+        module.ChangeState(ModuleState.Homing);
+        await secondCompleted.Task.WaitAsync(TestTimeout);
+        Assert.Equal(2, module.HomeCalls);
+        Assert.Equal(ModuleState.HomingCompleted, module.State);
+        Assert.True(module.IsRunning);
+    }
+
+    /// <summary>调用真实主模块回零实现，仅记录次数并观察后续循环是否保持完成状态。</summary>
+    private sealed class ObservedHomeModule : MainModule
+    {
+        private int _homeCalls;
+        public int HomeCalls => Volatile.Read(ref _homeCalls);
+        public Action? CycleObserved { get; set; }
+
+        protected override bool ExecuteHome(CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref _homeCalls);
+            return base.ExecuteHome(cancellationToken);
+        }
+
+        protected override void ExecuteCycle(CancellationToken cancellationToken) => CycleObserved?.Invoke();
+    }
+
     private sealed class TestMainModule : MainModule
     {
         public ConcurrentQueue<ModuleState> Actions { get; } = new();

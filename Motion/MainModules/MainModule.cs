@@ -53,13 +53,14 @@ public class MainModule : ModuleBase
         return false;
     }
 
-    /// <summary>执行主模块单轮回零流程；真实完成时返回 true，否则下轮继续执行。</summary>
+    /// <summary>执行主模块当前回零流程，结束后由基类切换到回零完成，等待下一次显式请求。</summary>
     protected override bool ExecuteHome(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        // 尚未指定整机回零顺序及完成条件，接入实际流程前保持回零中状态。
-        return false;
+        // 当前流程执行到末尾后标记完成，避免循环线程每轮重复进入回零。
+        // 后续设备回零动作需在此处执行并确认完成，取消或异常时不能报告完成。
+        return true;
     }
 
     /// <summary>执行主模块单轮旋转中流程；真实完成时返回 true，否则下轮继续执行。</summary>
