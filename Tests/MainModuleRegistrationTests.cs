@@ -9,7 +9,7 @@ namespace Tests;
 public sealed class MainModuleRegistrationTests
 {
     [Fact]
-    public async Task Initialize_RegistersOtherMainModulesWithoutStartingTheirThreads()
+    public async Task Initialize_RegistersAndStartsOtherMainModulesInBothCollections()
     {
         await using var modules = new ModuleCollection(Array.Empty<ModuleBase>());
         await using var main = new MainModule();
@@ -22,7 +22,9 @@ public sealed class MainModuleRegistrationTests
         Assert.Equal(9, modules.Count);
         Assert.Equal(expected, modules.Keys.Order());
         Assert.False(modules.ContainsKey(ModuleNames.MainModule));
-        Assert.All(modules.Values, module => Assert.False(module.IsRunning));
+        Assert.All(modules.Values, module => Assert.True(module.IsRunning));
+        Assert.Equal(9, main.Modules.Count);
+        Assert.All(main.Modules, pair => Assert.Same(modules[pair.Key], pair.Value));
         Assert.True(main.IsRunning);
 
         var previous = modules.ToDictionary(pair => pair.Key, pair => pair.Value);

@@ -117,13 +117,36 @@ public sealed class ModuleCollection : IReadOnlyDictionary<string, ModuleBase>, 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
     /// <summary>初始化时按名称补齐模块，重复初始化复用实例，释放开始后禁止新增。</summary>
-    internal void AddIfMissing<TModule>(string name) where TModule : ModuleBase, new()
+    internal TModule AddIfMissing<TModule>(string name) where TModule : ModuleBase, new()
     {
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_isDisposing, this);
-            if (_modules.ContainsKey(name)) return;
-            _modules.Add(name, new TModule());
+            if (_modules.TryGetValue(name, out var existing))
+            {
+                return existing as TModule ?? throw new InvalidOperationException($"模块 {name} 的已注册类型与 {typeof(TModule).Name} 不一致。");
+            }
+            var module = new TModule();
+            _modules.Add(name, module);
+            return module;
+        }
+    }
+
+    /// <summary>向模块私有集合登记公共集合中的同一个实例；同名的不同实例明确拒绝。</summary>
+    internal void AddReference(ModuleBase module)
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_isDisposing, this);
+            if (_modules.TryGetValue(module.Name, out var existing))
+            {
+                if (!ReferenceEquals(existing, module))
+                {
+                    throw new InvalidOperationException($"私有集合中的模块 {module.Name} 与公共集合不是同一个实例。");
+                }
+                return;
+            }
+            _modules.Add(module.Name, module);
         }
     }
 

@@ -340,12 +340,14 @@ IO 监控表格的输入、输出序号分别从 1 开始，移除后连续重�
 
 Motion 新增 MainModules（主模块和保留的一级模块，共 10 个类）及 SubModules（子模块，共 15 个类；包括移入的 AlignerChipModule、FlipperToMainModule、SD5SModule，命名空间统一为 Motion.SubModules），每个模块独立同名文件并附中文用途注释。主模块为 MainModule，业务层级包含副塔、主塔、测高、吸嘴检测、上下料、交接、校正、SD5S、编带、清料、调试和硬件模块，完整清单见 [Motion/README.md](Motion/README.md#设备业务模块)。全部 25 个模块统一继承 `Motion/Abstractions/ModuleBase.cs` 中的抽象基类 `Motion.Abstractions.ModuleBase`。ModuleBase 提供独立后台循环线程：Initialize()/Start() 开启，await ExitAsync() 协作退出并等待真实完成，DisposeAsync() 释放资源。默认每轮完成后等待 10ms，重复启动不增加线程，退出超过 5 秒报错并允许重试。基类新增 ModuleState 的 10 个状态，通过 ChangeState 请求切换，循环线程分发回零、旋转前、旋转中、旋转后、空闲五类动作；动作返回 true 才进入对应完成状态，完成状态驻留。具体模块通过重写相应阶段动作方法实现业务，ExecuteCycle(CancellationToken) 保留为通用周期扩展；构造时不自动启动，也未接入整机流程或设备动作。
 
-MainModule 现显式提供 Initialize、ExecuteHome、ExecuteRotation 三个入口，沿用基类线程和状态分发。尚未指定设备动作与完成条件，回零及旋转中函数检查取消后返回 false，不报告完成；初始化不自动触发运动或启动其他模块。详见 [Motion/README.md](Motion/README.md#mainmodule-流程入口)。
+MainModule 现显式提供 Initialize、ExecuteHome、ExecuteRotation 三个入口，沿用基类线程和状态分发。尚未指定设备动作与完成条件，回零及旋转中函数检查取消后返回 false，不报告完成；初始化不自动触发设备运动，已登记的私有子模块先于当前模块初始化。详见 [Motion/README.md](Motion/README.md#mainmodule-流程入口)。
 
 MainModule 已重写循环单轮业务入口 ExecuteLoopAction：按 Homing 判断回零、按 Rotating 判断运行，其他状态等待；回零/运行判断沿用状态快照，线程生命周期和完成状态回填由基类管理，其他模块保留五阶段分发。
 
-全部 25 个具体业务模块均显式重写 Initialize()，调用 base.Initialize() 启动自身循环线程，为后续各模块的初始化逻辑保留入口；重复初始化不额外创建线程。MainModule 原有初始化实现保留，初始化当前模块不会自动初始化其他模块或下发设备动作。
+全部 25 个具体业务模块均显式重写 Initialize()，调用 base.Initialize() 依次初始化自己集合中的模块，再启动自身循环线程；重复初始化不额外创建线程，初始化不自动下发设备动作。每个模块的 Modules 集合独立保存，默认均为空。
 
 Motion 新增 `ModuleNames` 名称常量类及 `ModuleCollection` 模块集合，全部模块通过只读 Name 暴露类名，可使用 `modules["MainModule"]` 或 `modules[ModuleNames.MainModule]` 查找同一实例，并支持 TryGetValue 和遍历。集合默认创建全部 25 个模块但不启动线程，使用 await using 统一等待模块退出并释放；用法见 [Motion/README.md](Motion/README.md#模块名称与集合)。
 
-MainModule 新增 `Initialize(ModuleCollection modules)`：向指定集合补齐 MainModules 中其余 9 个模块，复用已有实例后启动主模块线程；其他模块只注册、不自动启动。ModuleCollection 支持传入空集合或已有实例，无参构造仍保留全部 25 个默认模块；用法与资源归属见 [Motion/README.md](Motion/README.md#主模块初始化注册一级模块)。
+MainModule 新增 `Initialize(ModuleCollection modules)`：向公共集合补齐 MainModules 中其余 9 个模块，并将相同实例加入主模块的私有 Modules 集合，依次初始化这些模块后启动主模块线程。ModuleCollection 支持传入空集合或已有实例，无参构造仍保留全部 25 个默认模块；用法与资源归属见 [Motion/README.md](Motion/README.md#主模块初始化注册一级模块)。
+
+所有模块的 Modules 集合独立保存，公共集合和私有集合共享模块实例。base.Initialize() 递归初始化自己的子模块集合，随后启动自身线程；DisposeAsync 等待自身退出后递归释放子模块，同一实例被公共集合再次释放不会重复启动或泄漏资源。父模块退出超时保留子模块；子模块初始化失败则阻止父模块继续启动。

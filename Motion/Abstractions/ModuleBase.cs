@@ -1,5 +1,6 @@
 using System.Runtime.ExceptionServices;
 using Motion.Models;
+using Motion.Services;
 
 namespace Motion.Abstractions;
 
@@ -22,8 +23,19 @@ public abstract class ModuleBase : IAsyncDisposable
     private ModuleState _state = ModuleState.Idle;
     private ModuleState? _pendingState;
 
+    private bool ResourcesReleased
+    {
+        get
+        {
+            lock (_lifecycleGate) return _resourcesDisposed;
+        }
+    }
+
     /// <summary>模块名称，与具体类名一致，用于模块集合中的字符串查找。</summary>
     public string Name => GetType().Name;
+
+    /// <summary>当前模块独立的子模块集合，与公共集合共享实例；初始化及释放沿该集合递归执行。</summary>
+    public ModuleCollection Modules { get; } = new ModuleCollection(Array.Empty<ModuleBase>());
 
     /// <summary>当前执行或驻留的状态；运行中的切换请求在下一轮开始时生效。</summary>
     public ModuleState State
@@ -73,8 +85,40 @@ public abstract class ModuleBase : IAsyncDisposable
         }
     }
 
-    /// <summary>初始化并启动本模块的独立循环线程，重复初始化不额外创建线程。</summary>
-    public virtual void Initialize() => Start();
+    /// <summary>依次初始化私有集合中的模块，再启动本模块线程；重复初始化不额外创建线程。</summary>
+    public virtual void Initialize()
+    {
+        lock (_lifecycleGate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_stopping) throw new InvalidOperationException("模块正在退出，请等待退出完成后再初始化。");
+        }
+        foreach (var module in Modules.Values)
+        {
+            module.Initialize();
+        }
+        Start();
+    }
+
+    /// <summary>向公共集合与当前模块的私有集合登记同一个模块实例，已有实例复用。</summary>
+    /// <remarks>仅登记当前模块直接管理的子模块；公共集合与私有集合必须是不同集合。</remarks>
+    protected TModule RegisterModule<TModule>(ModuleCollection commonModules, string name) where TModule : ModuleBase, new()
+    {
+        ArgumentNullException.ThrowIfNull(commonModules);
+        if (ReferenceEquals(commonModules, Modules))
+        {
+            throw new ArgumentException("公共集合不能使用当前模块的私有集合。", nameof(commonModules));
+        }
+        lock (_lifecycleGate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_stopping) throw new InvalidOperationException("模块正在退出，不能登记子模块。");
+            var module = commonModules.AddIfMissing<TModule>(name);
+            if (ReferenceEquals(module, this)) throw new InvalidOperationException("模块不能将自身登记为子模块。");
+            Modules.AddReference(module);
+            return module;
+        }
+    }
 
     /// <summary>启动循环；退出完成后可以重新启动，已释放的模块不可再次启动。</summary>
     /// <exception cref="InvalidOperationException">上一次退出仍在等待业务或取消回调完成。</exception>
@@ -277,7 +321,7 @@ public abstract class ModuleBase : IAsyncDisposable
     {
     }
 
-    /// <summary>阻止后续启动，等待循环和取消回调结束后释放资源；退出超时后可再次调用重试。</summary>
+    /// <summary>阻止后续启动，等待自身循环与取消回调结束后递归释放子模块；超时后可重试。</summary>
     public async ValueTask DisposeAsync()
     {
         lock (_lifecycleGate)
@@ -285,21 +329,47 @@ public abstract class ModuleBase : IAsyncDisposable
             if (_resourcesDisposed) return;
             _disposed = true;
         }
+        Exception? exitError = null;
         try
         {
             await ExitAsync().ConfigureAwait(false);
         }
-        finally
+        catch (Exception error)
         {
-            lock (_lifecycleGate)
+            // 自身循环故障也必须回收子模块，清理完成后再保留原始异常向上传播。
+            exitError = error;
+        }
+
+        bool canReleaseChildren;
+        lock (_lifecycleGate)
+        {
+            canReleaseChildren = _thread is not { IsAlive: true } && _cancellationTask is not { IsCompleted: false };
+            if (canReleaseChildren)
             {
-                if (_thread is not { IsAlive: true } && _cancellationTask is not { IsCompleted: false })
+                _cancellation?.Dispose();
+                _cancellation = null;
+            }
+        }
+        // 自身线程或取消回调仍在运行时不能先释放其依赖的子模块。
+        if (canReleaseChildren)
+        {
+            try
+            {
+                await Modules.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception error) when (exitError is not null)
+            {
+                throw new AggregateException($"模块 {Name} 及其子模块释放失败。", exitError, error);
+            }
+            finally
+            {
+                // 子模块可能已释放完毕但仍报告循环故障，按真实资源状态记录，避免重复释放。
+                if (Modules.Values.All(module => module.ResourcesReleased))
                 {
-                    _cancellation?.Dispose();
-                    _cancellation = null;
-                    _resourcesDisposed = true;
+                    lock (_lifecycleGate) _resourcesDisposed = true;
                 }
             }
         }
+        if (exitError is not null) ExceptionDispatchInfo.Capture(exitError).Throw();
     }
 }

@@ -73,16 +73,16 @@ MainModule（主模块）
 └─ MonitorModule（硬件）
 ```
 
-当前提供模块类骨架、层级说明及按名称查找的模块集合，尚未实现业务父子模块组合、流程调度或设备动作；后续具体流程在相应模块中补充。现有控制器、轴/IO 路由和启动流程保持原有行为。
+当前提供模块类骨架、层级说明、公共集合和各模块的私有集合。MainModule 初始化时登记并初始化 9 个一级模块，其余模块的下级业务组合、流程调度及设备动作尚待补充。现有控制器、轴/IO 路由和启动流程保持原有行为。
 
 ## 模块循环线程
 
 每个 ModuleBase 实例在构造时不创建线程，调用 Initialize() 或 Start() 后创建一个具名后台 Thread。重复启动不会额外创建线程，正常退出后可通过 Start() 重新创建线程。所有 25 个业务模块继承这一能力；显式构造 ModuleCollection 会创建全部模块，但程序启动尚未接入集合，也不自动启动全部模块。
 
-- Initialize()：初始化并启动当前模块的循环线程。
+- Initialize()：先依次初始化私有 Modules 集合中的全部模块，再启动当前模块的循环线程。
 - Start()：启动；线程仍在运行时直接返回，退出等待期间拒绝重新启动。
 - ExitAsync()：请求协作取消并等待单轮业务、取消回调和线程实际结束，并发调用共用退出任务。默认最多等待 5 秒；超时报告 TimeoutException，保留未结束的线程及资源，可在业务解除阻塞后再次等待退出。
-- DisposeAsync()：阻止再次启动，等待退出后释放取消与等待资源；支持 await using。退出超时后仍可重试释放。
+- DisposeAsync()：阻止再次启动，等待自身线程及取消回调退出后，递归释放私有集合中的模块；支持 await using，超时后可重试。
 - IsRunning：线程是否仍存活；LastException 保存本次循环的最近异常。循环异常会停止线程，并由 ExitAsync 重新抛出，下一次启动时清空旧异常。
 
 循环每完成一轮业务后等待 10ms，该等待可被退出信号立即中断，不以延时猜测业务是否结束。子类通过状态对应的 ExecuteHome、ExecuteBeforeRotation、ExecuteRotation、ExecuteAfterRotation、ExecuteIdle 实现阶段业务；ExecuteCycle(CancellationToken cancellationToken) 保留为状态动作之后执行的通用周期扩展。上述方法均在专用线程中同步执行，应响应取消，并为设备阻塞调用设置超时。退出等待由模块线程外的调用方 await，不应在单轮业务中等待自身退出。UI 更新继续遵守 WPF 的线程约束。
@@ -137,13 +137,13 @@ await module.ExitAsync();
 
 ### MainModule 流程入口
 
-MainModule 显式重写 Initialize()、ExecuteLoopAction(ModuleState, CancellationToken)、ExecuteHome(CancellationToken) 和 ExecuteRotation(CancellationToken)。Initialize 沿用基类启动本模块循环线程；回零及旋转中动作分别由 Homing、Rotating 状态自动分发，可通过 ChangeState 请求进入。初始化不自动回零或旋转，也不启动其他模块。
+MainModule 显式重写 Initialize()、ExecuteLoopAction(ModuleState, CancellationToken)、ExecuteHome(CancellationToken) 和 ExecuteRotation(CancellationToken)。Initialize 沿用基类启动本模块循环线程；回零及旋转中动作分别由 Homing、Rotating 状态自动分发，可通过 ChangeState 请求进入。初始化不自动回零或旋转，私有集合中已登记的模块先于主模块线程启动。
 
 当前未指定整机回零顺序、旋转轴及完成条件，两项动作仅检查取消并返回 false，保持当前执行状态；后续在对应方法中接入设备流程，确认实际完成后再返回 true。基类 Initialize 允许重写，通过 ModuleBase 引用初始化主模块时同样执行主模块入口。
 
 MainModule 通过重写循环单轮业务入口 ExecuteLoopAction 判断是否回零（Homing）和是否运行（Rotating），分别执行 ExecuteHome 和 ExecuteRotation；其他状态保持等待，不自动执行旋转前、旋转后或空闲动作。判断依据为基类在每轮开始应用切换请求后的状态快照，不增加独立布尔标志；IsRunning 仍表示循环线程存活。完成状态不重复执行动作，线程取消、异常、10ms 周期间隔及状态完成回填仍由基类统一处理。其他模块沿用基类原有五阶段分发，ExecuteCycle 通用周期扩展仍在判断之后每轮执行。
 
-全部 25 个具体业务模块均显式重写 Initialize()，调用 base.Initialize() 启动自身循环线程，为后续各模块的初始化逻辑保留入口；重复初始化不额外创建线程。MainModule 原有初始化实现保留，初始化当前模块不会自动初始化其他模块或下发设备动作。
+全部 25 个具体业务模块均显式重写 Initialize()，调用 base.Initialize() 依次初始化自己集合中的模块，再启动自身循环线程；重复初始化不额外创建线程，初始化不自动下发设备动作。每个模块的 Modules 集合独立保存，默认均为空。
 
 ## 模块名称与集合
 
@@ -167,24 +167,33 @@ if (modules.TryGetValue("FlipperModule", out var flipper))
 // 离开作用域时 await DisposeAsync，等待集合内所有模块退出并释放。
 ```
 
-集合创建时不启动模块线程，调用方按需要初始化；当前未自动接入 Main 程序；主模块提供 Initialize(modules) 重载，在启动自身线程前补齐一级模块。集合负责其模块的资源释放：DisposeAsync 逐个等待模块退出，一个模块失败仍尝试其余模块，最后汇总带模块名称的异常；超时不强杀线程，可再次调用释放重试。已释放的模块不允许重新启动。
+集合创建时不启动模块线程，调用方按需要初始化；当前未自动接入 Main 程序。主模块的 Initialize(modules) 重载会同时登记公共及私有集合并初始化其下所有模块。集合负责其模块的资源释放：DisposeAsync 逐个等待模块退出，一个模块失败仍尝试其余模块，最后汇总带模块名称的异常；超时不强杀线程，可再次调用释放重试。已释放的模块不允许重新启动。
 
 ### 主模块初始化注册一级模块
 
-MainModule.Initialize(ModuleCollection modules) 接收调用方管理的集合，在启动主模块线程前补齐 MainModules 文件夹中的其他 9 个模块：FTMeasureHigh、MTMeasureHigh、FTNozzleCheck、MTNozzleCheck、WaferLoadUnLoad、FlipperModule、MainTowerModule、DebugModule、MonitorModule。已有实例及其状态保持不变，不重复创建，也不注册另一个 MainModule；不向空集合加入 SubModules 中的模块，不自动启动所注册模块的线程。
+每个 ModuleBase 实例均有独立的 `Modules` 私有模块集合，初始为空，不包含自身，也不与其他模块共用集合容器。私有集合只保存当前模块直接管理的模块；公共集合保存统一按名查找的实例。同一模块同时出现在两个集合时，引用的是同一个对象，不重复创建。
 
-ModuleCollection(IEnumerable<ModuleBase>) 支持显式提供初始实例，包括空集合；无参构造仍默认创建全部 25 个模块。集合补齐、查找及快照遍历受同步保护，释放开始后拒绝注册新模块。
+MainModule.Initialize(ModuleCollection modules) 接收调用方管理的公共集合，将 MainModules 文件夹中的其他 9 个模块同时登记到公共集合和主模块的 Modules：FTMeasureHigh、MTMeasureHigh、FTNozzleCheck、MTNozzleCheck、WaferLoadUnLoad、FlipperModule、MainTowerModule、DebugModule、MonitorModule。已有实例及其状态保持不变，不重复登记自己，也不自动为其他模块配置 SubModules 中的下级模块。
+
+登记完毕后调用 Initialize()，由基类依次初始化私有集合中的全部模块，再启动当前模块线程；各模块同样遵循这个规则，因此已配置的子模块集合会递归初始化。Start() 和 ExitAsync() 仍只管理当前模块线程。某个子模块初始化失败会立即抛出，当前模块不继续启动；此前已启动的子模块仍由 DisposeAsync 回收。
 
 ```csharp
 using Motion.Abstractions;
 using Motion.MainModules;
 using Motion.Services;
 
-await using var modules = new ModuleCollection(Array.Empty<ModuleBase>());
+await using var commonModules = new ModuleCollection(Array.Empty<ModuleBase>());
 await using var main = new MainModule();
-main.Initialize(modules); // 集合现有 9 个一级模块，主模块自身的线程启动。
-var flipper = modules["FlipperModule"];
-// 按需要单独调用 flipper.Initialize()；离开作用域先释放 main，再释放 modules。
+main.Initialize(commonModules);
+
+var flipper = main.Modules["FlipperModule"];
+var sameFlipper = commonModules["FlipperModule"]; // 同一个已初始化的实例。
+// main.Modules 有 9 个模块；flipper.Modules 是另一个独立集合，目前为空。
+// 离开作用域先释放 main 及其子模块，再释放公共集合。
 ```
 
-使用默认完整集合时，可通过 `((MainModule)modules["MainModule"]).Initialize(modules)` 初始化集合中的主模块，已有 25 个模块均复用。原无参 Initialize() 继续只启动当前模块线程；需要注册时使用接收集合的重载。集合及主模块实例的释放由各自调用方负责。
+ModuleCollection(IEnumerable<ModuleBase>) 支持显式提供初始实例或空集合；无参构造仍默认创建全部 25 个模块，各模块自身的 Modules 则全部为空。使用默认完整集合时，可通过 `((MainModule)commonModules["MainModule"]).Initialize(commonModules)` 初始化其中的主模块；它的私有集合只加入上述 9 个实例，其他 15 个 SubModules 模块不被自动启动。
+
+其他模块可在自己的初始化流程中使用基类 `RegisterModule<TModule>(commonModules, name)` 同时登记公共及私有集合，再调用 base.Initialize()。公共集合与私有集合必须不同；同名的不同类型或不同实例会明确报错，避免串用其他集合的模块。集合开始释放后不再接受新登记。
+
+父模块的 DisposeAsync 等待自身线程及取消回调结束后，再递归释放私有集合；自身退出超时时保留子模块，避免正在运行的父模块访问已释放对象。公共集合再次释放同一实例是安全的；模块循环故障仍会回收子模块并保留原始异常，多处故障汇总报告，资源尚未释放完毕时可重试。当前仍未将这些业务模块接入 Main 程序启动或实际设备动作。
