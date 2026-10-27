@@ -151,12 +151,5 @@
                     Text="{DynamicResource Login_DemoHint}" />
             </StackPanel>
         </Border>
-        <UI:MessageDialog
-            Grid.ColumnSpan="2"
-            Panel.ZIndex="100"
-            IsOpen="{Binding IsInitializing, Mode=OneWay}"
-            IsBusy="True"
-            Title="{DynamicResource App_Title}"
-            Message="{DynamicResource Login_InitializingMain}" />
     </Grid>
 </Window>

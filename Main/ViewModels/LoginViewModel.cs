@@ -98,7 +98,7 @@ public sealed class LoginViewModel : ObservableObject
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
-    /// <summary>登录成功后正在准备主界面，阻止重复认证并显示统一等待框。</summary>
+    /// <summary>登录成功后正在准备主界面，仅阻止重复认证，不显示初始化等待提示。</summary>
     public bool IsInitializing
     {
         get => _isInitializing;
