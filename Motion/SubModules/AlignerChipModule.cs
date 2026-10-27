@@ -1,8 +1,8 @@
 using Motion.Abstractions;
 
-namespace Motion.MainModules;
+namespace Motion.SubModules;
 
-/// <summary>校正一级模块。</summary>
+/// <summary>校正子模块。</summary>
 public class AlignerChipModule : ModuleBase
 {
 }

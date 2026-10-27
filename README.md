@@ -338,7 +338,7 @@ IO 监控表格的输入、输出序号分别从 1 开始，移除后连续重�
 
 ## Motion 设备业务模块目录
 
-Motion 新增 MainModules（主模块和一级模块，共 13 个类）及 SubModules（二级及以下模块，共 12 个类），每个模块独立同名文件并附中文用途注释。主模块为 MainModule，业务层级包含副塔、主塔、测高、吸嘴检测、上下料、交接、校正、SD5S、编带、清料、调试和硬件模块，完整清单见 [Motion/README.md](Motion/README.md#设备业务模块)。全部 25 个模块统一继承 `Motion/Abstractions/ModuleBase.cs` 中的抽象基类 `Motion.Abstractions.ModuleBase`。ModuleBase 提供独立后台循环线程：Initialize()/Start() 开启，await ExitAsync() 协作退出并等待真实完成，DisposeAsync() 释放资源。默认每轮完成后等待 10ms，重复启动不增加线程，退出超过 5 秒报错并允许重试。基类新增 ModuleState 的 10 个状态，通过 ChangeState 请求切换，循环线程分发回零、旋转前、旋转中、旋转后、空闲五类动作；动作返回 true 才进入对应完成状态，完成状态驻留。具体模块通过重写相应阶段动作方法实现业务，ExecuteCycle(CancellationToken) 保留为通用周期扩展；构造时不自动启动，也未接入整机流程或设备动作。
+Motion 新增 MainModules（主模块和保留的一级模块，共 10 个类）及 SubModules（子模块，共 15 个类；包括移入的 AlignerChipModule、FlipperToMainModule、SD5SModule，命名空间统一为 Motion.SubModules），每个模块独立同名文件并附中文用途注释。主模块为 MainModule，业务层级包含副塔、主塔、测高、吸嘴检测、上下料、交接、校正、SD5S、编带、清料、调试和硬件模块，完整清单见 [Motion/README.md](Motion/README.md#设备业务模块)。全部 25 个模块统一继承 `Motion/Abstractions/ModuleBase.cs` 中的抽象基类 `Motion.Abstractions.ModuleBase`。ModuleBase 提供独立后台循环线程：Initialize()/Start() 开启，await ExitAsync() 协作退出并等待真实完成，DisposeAsync() 释放资源。默认每轮完成后等待 10ms，重复启动不增加线程，退出超过 5 秒报错并允许重试。基类新增 ModuleState 的 10 个状态，通过 ChangeState 请求切换，循环线程分发回零、旋转前、旋转中、旋转后、空闲五类动作；动作返回 true 才进入对应完成状态，完成状态驻留。具体模块通过重写相应阶段动作方法实现业务，ExecuteCycle(CancellationToken) 保留为通用周期扩展；构造时不自动启动，也未接入整机流程或设备动作。
 
 MainModule 现显式提供 Initialize、ExecuteHome、ExecuteRotation 三个入口，沿用基类线程和状态分发。尚未指定设备动作与完成条件，回零及旋转中函数检查取消后返回 false，不报告完成；初始化不自动触发运动或启动其他模块。详见 [Motion/README.md](Motion/README.md#mainmodule-流程入口)。
 

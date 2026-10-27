@@ -39,7 +39,7 @@ ConfiguredMotionController 延迟创建启动注册表，依 ControllerId 串行
 
 ## 设备业务模块
 
-`MainModules` 存放主模块及一级模块，命名空间为 `Motion.MainModules`；`SubModules` 存放二级及以下模块，命名空间为 `Motion.SubModules`。每个模块独立一个同名 C# 文件，中文注释说明用途及所属层级，类名称沿用需求中的拼写。
+`MainModules` 存放主模块及保留的一级模块（共 10 个类），命名空间为 `Motion.MainModules`；`SubModules` 存放子模块（共 15 个类），命名空间为 `Motion.SubModules`。AlignerChipModule、FlipperToMainModule、SD5SModule 已从 MainModules 移入 SubModules，并同步修改命名空间；下方保留业务逻辑层级说明，不据文件位置另行指定上级模块。每个模块独立一个同名 C# 文件，中文注释说明用途及所属层级，类名称沿用需求中的拼写。
 
 公共基类位于 `Abstractions/ModuleBase.cs`，完整类型名为 `Motion.Abstractions.ModuleBase`。该类为抽象类，主模块及所有一级、二级和以下模块（共 25 个类）统一直接继承它。基类提供每个模块实例独立的循环线程及初始化、启动、协作退出和异步释放入口；构造时不启动线程。
 
