@@ -89,6 +89,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly MotionControlSessionViewModel _motionSession;
     private Task? _motionInitializationTask;
     private Task? _motionShutdownTask;
+    private bool _modulesInitialized;
     private bool _motionClosing;
     private string _motionStartupKey = "Motion_StartupPending";
     private string _motionStartupDetail = string.Empty;
@@ -333,9 +334,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             var main = (MainModule)Modules[ModuleNames.MainModule];
             main.Initialize(Modules);
             _logService?.Operation("主模块及一级模块初始化完成", "ModuleStartup", new { ModuleCount = main.Modules.Count });
+            _modulesInitialized = true;
+            RefreshSpecialActionAvailability();
         }
         catch (Exception error)
         {
+            _modulesInitialized = false;
+            RefreshSpecialActionAvailability();
             Exception failure = error;
             try
             {
@@ -360,6 +365,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public Task ShutdownMotionAsync()
     {
         _motionClosing = true;
+        _modulesInitialized = false;
+        RefreshSpecialActionAvailability();
         _motionSession.BeginShutdown();
         if (_motionShutdownTask is { IsFaulted: true } or { IsCanceled: true }) _motionShutdownTask = null;
         return _motionShutdownTask ??= ShutdownMotionCoreAsync();
@@ -389,6 +396,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// <summary>释放各页面模型、时钟和事件订阅，解除主界面对会话通知的监听。</summary>
     public void Dispose()
     {
+        _modulesInitialized = false;
+        _motionClosing = true;
+        RefreshSpecialActionAvailability();
         AxisControl.Dispose();
         IoControl.Dispose();
         _motionSession.DetachNotifications();
@@ -421,22 +431,66 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         if (!CanLeaveSession()) return;
         _sessionEnded = true;
+        RefreshSpecialActionAvailability();
         _logService?.Operation("触发重新登录", "MainWindow");
         ReloginRequested?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>根据命令参数对应的功能权限决定特殊功能命令是否可执行。</summary>
+    /// <summary>特殊功能保留权限检查；回零和开始还要求主模块初始化完成且线程仍存活。</summary>
     private bool CanExecuteSpecialAction(object? parameter)
     {
-        return CanAccess(parameter?.ToString() ?? string.Empty);
+        var action = parameter?.ToString() ?? string.Empty;
+        if (_motionClosing || _sessionEnded || !CanAccess(action)) return false;
+        return action is not ("Reset" or "Start") ||
+            (_modulesInitialized && Modules[ModuleNames.MainModule].IsRunning);
     }
 
-    /// <summary>再次核对特殊功能权限，并记录获准触发的操作。</summary>
+    /// <summary>执行时重新检查权限和生命周期，将整机复位及开始路由到当前主模块。</summary>
     private void ExecuteSpecialAction(object? parameter)
     {
         var action = parameter?.ToString() ?? "Unknown";
-        if (!CanAccess(action)) return;
+        if (!CanExecuteSpecialAction(parameter)) return;
+        if (action == "Reset")
+        {
+            RequestMainModuleState(action, ModuleState.Homing);
+            return;
+        }
+        if (action == "Start")
+        {
+            RequestMainModuleState(action, ModuleState.Rotating);
+            return;
+        }
         _logService?.Operation($"触发特殊功能：{action}", "MainWindow", new { Action = action });
+    }
+
+    /// <summary>仅请求主模块状态切换，动作由循环线程执行，不在界面线程直接调用设备动作。</summary>
+    private void RequestMainModuleState(string action, ModuleState state)
+    {
+        try
+        {
+            Modules[ModuleNames.MainModule].ChangeState(state);
+            _logService?.Operation($"触发特殊功能：{action}", "MainWindow",
+                new { Action = action, Module = ModuleNames.MainModule, State = state.ToString() });
+            // 状态切换在下一轮应用，提示请求已受理，不把设备动作报告为完成。
+            _motionStartupKey = state == ModuleState.Homing ? "Module_HomeRequested" : "Module_RunRequested";
+            _motionStartupDetail = string.Empty;
+            OnPropertyChanged(nameof(MotionStartupMessage));
+        }
+        catch (InvalidOperationException error)
+        {
+            _motionStartupKey = "Module_CommandFailed";
+            _motionStartupDetail = error.Message;
+            OnPropertyChanged(nameof(MotionStartupMessage));
+            _logService?.Alarm("主模块流程切换失败", "MainWindow",
+                new { Action = action, Module = ModuleNames.MainModule, State = state.ToString() }, error);
+            RefreshSpecialActionAvailability();
+        }
+    }
+
+    /// <summary>初始化、关闭及已有时钟刷新时重新评估按钮，线程故障后也能更新可用状态。</summary>
+    private void RefreshSpecialActionAvailability()
+    {
+        (SpecialActionCommand as RelayCommand)?.RaiseCanExecuteChanged();
     }
 
     /// <summary>权限变化时刷新页面访问状态，当前用户失效时仅触发一次重新登录。</summary>
@@ -470,7 +524,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(CanViewRecipeParameters));
         OnPropertyChanged(nameof(CanSwitchRecipe));
         OnPropertyChanged(nameof(HasAvailablePages));
-        (SpecialActionCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        RefreshSpecialActionAvailability();
         _motionSession.RefreshAccess();
         AxisControl.RefreshAccess();
         IoControl.RefreshAccess();
@@ -489,6 +543,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private void OnClockTick(object? sender, EventArgs eventArgs)
     {
         OnPropertyChanged(nameof(CurrentTime));
+        RefreshSpecialActionAvailability();
 
         _accessRefreshTicks++;
         if (_accessRefreshTicks < 5)

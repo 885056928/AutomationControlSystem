@@ -384,6 +384,9 @@
     <sys:String x:Key="Motion_StartupConnected">运控已连接：</sys:String>
     <sys:String x:Key="Motion_StartupFailed">运控初始化失败：</sys:String>
     <sys:String x:Key="Motion_StartupNoDevices">未配置需要连接的轴或 IO</sys:String>
+    <sys:String x:Key="Module_HomeRequested">已请求主模块回零</sys:String>
+    <sys:String x:Key="Module_RunRequested">已请求主模块运行</sys:String>
+    <sys:String x:Key="Module_CommandFailed">模块操作失败：</sys:String>
     <sys:String x:Key="Module_StartupFailed">模块初始化失败：</sys:String>
     <sys:String x:Key="Main_ShutdownFailed">程序退出失败：</sys:String>
     <sys:String x:Key="Main_ShutdownRetry">资源尚未释放，窗口保持打开。请排查后再次关闭。&#10;</sys:String>
