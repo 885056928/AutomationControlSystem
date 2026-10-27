@@ -73,11 +73,11 @@ MainModule（主模块）
 └─ MonitorModule（硬件）
 ```
 
-当前建立模块类骨架和层级说明，尚未实现模块实例组合、流程调度或设备动作；后续具体流程在相应模块中补充。现有控制器、轴/IO 路由和启动流程保持原有行为。
+当前提供模块类骨架、层级说明及按名称查找的模块集合，尚未实现业务父子模块组合、流程调度或设备动作；后续具体流程在相应模块中补充。现有控制器、轴/IO 路由和启动流程保持原有行为。
 
 ## 模块循环线程
 
-每个 ModuleBase 实例在构造时不创建线程，调用 Initialize() 或 Start() 后创建一个具名后台 Thread。重复启动不会额外创建线程，正常退出后可通过 Start() 重新创建线程。所有 25 个业务模块继承这一能力，当前没有自动实例化或启动全部模块。
+每个 ModuleBase 实例在构造时不创建线程，调用 Initialize() 或 Start() 后创建一个具名后台 Thread。重复启动不会额外创建线程，正常退出后可通过 Start() 重新创建线程。所有 25 个业务模块继承这一能力；显式构造 ModuleCollection 会创建全部模块，但程序启动尚未接入集合，也不自动启动全部模块。
 
 - Initialize()：初始化并启动当前模块的循环线程。
 - Start()：启动；线程仍在运行时直接返回，退出等待期间拒绝重新启动。
@@ -144,3 +144,27 @@ MainModule 显式重写 Initialize()、ExecuteLoopAction(ModuleState, Cancellati
 MainModule 通过重写循环单轮业务入口 ExecuteLoopAction 判断是否回零（Homing）和是否运行（Rotating），分别执行 ExecuteHome 和 ExecuteRotation；其他状态保持等待，不自动执行旋转前、旋转后或空闲动作。判断依据为基类在每轮开始应用切换请求后的状态快照，不增加独立布尔标志；IsRunning 仍表示循环线程存活。完成状态不重复执行动作，线程取消、异常、10ms 周期间隔及状态完成回填仍由基类统一处理。其他模块沿用基类原有五阶段分发，ExecuteCycle 通用周期扩展仍在判断之后每轮执行。
 
 全部 25 个具体业务模块均显式重写 Initialize()，调用 base.Initialize() 启动自身循环线程，为后续各模块的初始化逻辑保留入口；重复初始化不额外创建线程。MainModule 原有初始化实现保留，初始化当前模块不会自动初始化其他模块或下发设备动作。
+
+## 模块名称与集合
+
+`ModuleBase.Name` 为只读名称，取具体类名，例如 MainModule 的名称为 "MainModule"。`Models/ModuleNames.cs` 提供全部 25 个模块的同名字符串常量，使用 nameof 与对应类名保持一致。
+
+`Services/ModuleCollection.cs` 实现 IReadOnlyDictionary<string, ModuleBase>，构造时创建全部 25 个模块，支持字符串索引、ContainsKey、TryGetValue 及遍历。名称区分大小写；未知名称的索引访问抛出 KeyNotFoundException，TryGetValue 返回 false。集合注册项只读，同一集合重复查找返回同一实例，不同集合各自持有独立实例。
+
+```csharp
+using Motion.Models;
+using Motion.Services;
+
+await using var modules = new ModuleCollection();
+var main = modules[ModuleNames.MainModule];
+var sameMain = modules["MainModule"]; // 与 main 是同一实例。
+main.Initialize();
+
+if (modules.TryGetValue("FlipperModule", out var flipper))
+{
+    flipper.Initialize();
+}
+// 离开作用域时 await DisposeAsync，等待集合内所有模块退出并释放。
+```
+
+集合创建时不启动模块线程，调用方按需要初始化；当前未自动接入 Main 程序或业务模块的初始化方法。集合负责其模块的资源释放：DisposeAsync 逐个等待模块退出，一个模块失败仍尝试其余模块，最后汇总带模块名称的异常；超时不强杀线程，可再次调用释放重试。已释放的模块不允许重新启动。

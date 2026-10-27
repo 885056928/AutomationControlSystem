@@ -345,3 +345,5 @@ MainModule 现显式提供 Initialize、ExecuteHome、ExecuteRotation 三个入�
 MainModule 已重写循环单轮业务入口 ExecuteLoopAction：按 Homing 判断回零、按 Rotating 判断运行，其他状态等待；回零/运行判断沿用状态快照，线程生命周期和完成状态回填由基类管理，其他模块保留五阶段分发。
 
 全部 25 个具体业务模块均显式重写 Initialize()，调用 base.Initialize() 启动自身循环线程，为后续各模块的初始化逻辑保留入口；重复初始化不额外创建线程。MainModule 原有初始化实现保留，初始化当前模块不会自动初始化其他模块或下发设备动作。
+
+Motion 新增 `ModuleNames` 名称常量类及 `ModuleCollection` 模块集合，全部模块通过只读 Name 暴露类名，可使用 `modules["MainModule"]` 或 `modules[ModuleNames.MainModule]` 查找同一实例，并支持 TryGetValue 和遍历。集合默认创建全部 25 个模块但不启动线程，使用 await using 统一等待模块退出并释放；用法见 [Motion/README.md](Motion/README.md#模块名称与集合)。

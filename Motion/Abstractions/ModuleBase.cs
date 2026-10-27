@@ -22,6 +22,9 @@ public abstract class ModuleBase : IAsyncDisposable
     private ModuleState _state = ModuleState.Idle;
     private ModuleState? _pendingState;
 
+    /// <summary>模块名称，与具体类名一致，用于模块集合中的字符串查找。</summary>
+    public string Name => GetType().Name;
+
     /// <summary>当前执行或驻留的状态；运行中的切换请求在下一轮开始时生效。</summary>
     public ModuleState State
     {
