@@ -1,4 +1,5 @@
 using Main.ViewModels;
+using Motion.Models;
 using Motion.Services;
 using RunTimeData.Services;
 
@@ -11,20 +12,34 @@ public sealed class MainMotionInitializationTests
     [InlineData(true)]
     public async Task Main_InitializesOnlyWhenRequestedOnceAndShowsActualConnectionResult(bool rejected)
     {
-        await StaTestRunner.RunAsync(() =>
+        var controller = new ConfiguredMotionControllerTests.RecordingController("SelectedCard") { RejectConnect = rejected };
+        using var vm = new MainViewModel("operator", new FakeUserService(), null, null, null,
+            new MotionControlManager(controller, new RuntimeDataStore()));
+        try
         {
-            var controller = new ConfiguredMotionControllerTests.RecordingController("SelectedCard") { RejectConnect = rejected };
-            using var vm = new MainViewModel("operator", new FakeUserService(), null, null, null,
-                new MotionControlManager(controller, new RuntimeDataStore()));
             Assert.Equal(0, controller.Connects);
+            Assert.All(vm.Modules.Values, module => Assert.False(module.IsRunning));
             var task = vm.InitializeMotionAsync();
             Assert.True(task.IsCompletedSuccessfully);
             Assert.Same(task, vm.InitializeMotionAsync());
             Assert.Equal(1, controller.Connects);
             if (rejected) Assert.Contains("connect rejected", vm.MotionStartupMessage);
             else { Assert.Contains("SelectedCard", vm.MotionStartupMessage); Assert.True(vm.AxisControl.Session.IsStateConfirmed); }
-            Assert.True(vm.ShutdownMotionAsync().IsCompletedSuccessfully);
-            Assert.Equal(1, controller.Disposals);
-        });
+            var main = vm.Modules[ModuleNames.MainModule];
+            Assert.Equal(!rejected, main.IsRunning);
+            Assert.Equal(rejected ? 0 : 9, main.Modules.Count);
+            Assert.All(main.Modules, pair =>
+            {
+                Assert.Same(vm.Modules[pair.Key], pair.Value);
+                Assert.True(pair.Value.IsRunning);
+            });
+            Assert.Equal(0, controller.Commands);
+        }
+        finally
+        {
+            await vm.ShutdownMotionAsync();
+        }
+        Assert.Equal(1, controller.Disposals);
+        Assert.All(vm.Modules.Values, module => Assert.False(module.IsRunning));
     }
 }

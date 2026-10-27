@@ -71,6 +71,7 @@ public sealed class ConfiguredMotionControllerTests
         private MotionConnectionState _state;
         public int Connects, Commands, Disposals, Emergencies;
         public bool RejectConnect, BlockConnect, FailEmergency;
+        public Action? BeforeDispose;
         public TaskCompletionSource ConnectEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public override string ControllerName => id;
         public override MotionConnectionState ConnectionState => _state;
@@ -92,7 +93,12 @@ public sealed class ConfiguredMotionControllerTests
         protected override Task<MotionRuntimeSnapshot> ReadSnapshotCoreAsync(CancellationToken token) => Task.FromResult(new MotionRuntimeSnapshot { ConnectionState = _state, Axes = [new() { AxisId = id }] });
         protected override Task<DigitalIoSnapshot> ReadDigitalIoCoreAsync(CancellationToken token) => Task.FromResult(new DigitalIoSnapshot { IsSupported = true, Points = [new() { PointId = "Q" + id, Direction = DigitalIoDirection.Output }] });
         protected override Task<MotionOperationResult> WriteDigitalOutputCoreAsync(string point, bool value, CancellationToken token) { Commands++; return Ok(); }
-        protected override ValueTask DisposeResourcesCoreAsync() { Disposals++; return ValueTask.CompletedTask; }
+        protected override ValueTask DisposeResourcesCoreAsync()
+        {
+            BeforeDispose?.Invoke();
+            Disposals++;
+            return ValueTask.CompletedTask;
+        }
         private static Task<MotionOperationResult> Ok() => Task.FromResult(MotionOperationResult.Ok("ok"));
     }
 }

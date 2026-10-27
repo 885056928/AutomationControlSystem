@@ -8,6 +8,8 @@ using Main.ViewModels;
 using BasicConfig.Views;
 using RecipeConfig.Services;
 using Windows.Views;
+using WpfControlLibrary.Services;
+using Language.Services;
 
 namespace Main.Views;
 
@@ -45,8 +47,14 @@ public partial class MainWindow : Window
     {
         ContentRendered -= OnFirstContentRendered;
         if (_shutdownInProgress || DataContext is not MainViewModel viewModel) return;
-        try { await viewModel.InitializeMotionAsync(); }
-        catch (Exception error) { _logService.Alarm("主界面运控初始化异常", "MotionStartup", exception: error); }
+        try
+        {
+            await viewModel.InitializeMotionAsync();
+        }
+        catch (Exception error)
+        {
+            _logService.Alarm("主界面初始化异常", "MotionStartup", exception: error);
+        }
     }
 
     private void OnAccessChanged(object? sender, EventArgs args)
@@ -95,22 +103,27 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            _logService.Alarm("关闭运控资源失败", "MainWindow", exception: exception);
-        }
-        finally
-        {
-            _shutdownComplete = true;
-            if (_reloginAfterShutdown)
+            _logService.Alarm("关闭模块或运控资源失败", "MainWindow", exception: exception);
+            if (DataContext is MainViewModel viewModel && !viewModel.AreModulesReleased)
             {
-                _userService.SignOut();
-                _logService.SetCurrentUser("SYSTEM");
-                var loginView = new LoginView(_userService, _recipeConfigService, _basicConfigService, _logService, _appConfigService);
-                Application.Current.MainWindow = loginView;
-                loginView.Show();
+                _shutdownInProgress = false;
+                IsEnabled = true;
+                MessageDialogService.ShowError(LanguageManager.GetString("Main_ShutdownRetry") + exception.Message, owner: this);
+                return;
             }
-            // 在首次 Closing 事件返回后重新关闭，防止同步完成的清理造成重入。
-            _ = Dispatcher.BeginInvoke(new Action(Close));
         }
+        // 模块未退出时保留窗口；底层运控释放异常沿用既有记录后退出的处理，避免被已失败的会话任务困住。
+        _shutdownComplete = true;
+        if (_reloginAfterShutdown)
+        {
+            _userService.SignOut();
+            _logService.SetCurrentUser("SYSTEM");
+            var loginView = new LoginView(_userService, _recipeConfigService, _basicConfigService, _logService, _appConfigService);
+            Application.Current.MainWindow = loginView;
+            loginView.Show();
+        }
+        // 在首次 Closing 事件返回后重新关闭，防止同步完成的清理造成重入。
+        _ = Dispatcher.BeginInvoke(new Action(Close));
     }
 
     private void OnOpenDeviceParametersClick(object sender, RoutedEventArgs eventArgs) => OpenDeviceParameters();

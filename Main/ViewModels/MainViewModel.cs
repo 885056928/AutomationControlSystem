@@ -1,6 +1,8 @@
 ﻿using BasicConfig.Services;
 using Common.Models;
 using Motion.Services;
+using Motion.MainModules;
+using Motion.Models;
 using Main.Startup;
 using RunTimeData.Services;
 using Pages.ViewModels;
@@ -48,6 +50,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         // 配置先加载并校验，失败时不创建后续订阅和运控资源；菜单显示不能扩大用户权限。
         _allMenuItems = (menuConfigService ?? new AppMenuConfigService(defaultFactory: AppMenuDefaults.CreateMain)).Load().Menus;
+        Modules = new ModuleCollection();
         _logService = logService;
         _userService = userService;
         _motionSession = new MotionControlSessionViewModel(
@@ -85,10 +88,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private readonly MotionControlSessionViewModel _motionSession;
     private Task? _motionInitializationTask;
+    private Task? _motionShutdownTask;
     private bool _motionClosing;
     private string _motionStartupKey = "Motion_StartupPending";
     private string _motionStartupDetail = string.Empty;
     public string MotionStartupMessage => LanguageManager.GetString(_motionStartupKey) + _motionStartupDetail;
+    /// <summary>当前登录会话的公共模块集合，构造不启动线程，关闭时先于运控资源释放。</summary>
+    public ModuleCollection Modules { get; }
+    /// <summary>模块已完整释放；模块释放失败时窗口应保留，避免仍有业务线程依赖控制器。</summary>
+    public bool AreModulesReleased { get; private set; }
     private readonly DispatcherTimer _clockTimer;
     private readonly ILogService? _logService;
     private BasicConfigService? _basicConfigService;
@@ -293,7 +301,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>由主窗口首次完成显示后调用；复用同一任务，防止重复建立 Runtime 连接。</summary>
     public Task InitializeMotionAsync() => _motionInitializationTask ??= InitializeMotionCoreAsync();
-    /// <summary>初始化运控会话并显示连接结果；关闭流程开始后停止更新启动状态。</summary>
+    /// <summary>初始化运控并确认状态后启动主模块；关闭流程开始后不再启动业务线程。</summary>
     private async Task InitializeMotionCoreAsync()
     {
         if (_motionClosing) return;
@@ -309,12 +317,73 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _motionStartupDetail = ready ? _motionSession.ControllerName : _motionSession.InitializationError;
         OnPropertyChanged(nameof(MotionStartupMessage));
         if (ready) _logService?.Operation("主界面运控初始化完成", "MotionStartup", new { Controller = _motionSession.ControllerName });
+        if ((ready || noDevices) && _userService.CurrentUser is not null)
+        {
+            await InitializeModulesAsync();
+        }
     }
-    /// <summary>标记主界面运控进入关闭阶段，并返回运控会话的异步关闭任务。</summary>
+
+    /// <summary>登记并启动主模块与其私有模块；失败时回收已启动部分并显示真实原因。</summary>
+    private async Task InitializeModulesAsync()
+    {
+        if (_motionClosing) return;
+        try
+        {
+            _logService?.Operation("开始初始化主模块", "ModuleStartup");
+            var main = (MainModule)Modules[ModuleNames.MainModule];
+            main.Initialize(Modules);
+            _logService?.Operation("主模块及一级模块初始化完成", "ModuleStartup", new { ModuleCount = main.Modules.Count });
+        }
+        catch (Exception error)
+        {
+            Exception failure = error;
+            try
+            {
+                // 子模块可能已经启动，初始化失败后立即回收，不能仅改变界面提示。
+                await Modules.DisposeAsync();
+            }
+            catch (Exception cleanupError)
+            {
+                failure = new AggregateException("主模块初始化及回收失败。", error, cleanupError);
+            }
+            if (!_motionClosing)
+            {
+                _motionStartupKey = "Module_StartupFailed";
+                _motionStartupDetail = failure.Message;
+                OnPropertyChanged(nameof(MotionStartupMessage));
+            }
+            _logService?.Alarm("主模块初始化失败", "ModuleStartup", exception: failure);
+        }
+    }
+
+    /// <summary>阻止新操作，先等待模块退出，再释放运控；失败后再次调用可重试模块回收。</summary>
     public Task ShutdownMotionAsync()
     {
         _motionClosing = true;
-        return _motionSession.ShutdownAsync();
+        _motionSession.BeginShutdown();
+        if (_motionShutdownTask is { IsFaulted: true } or { IsCanceled: true }) _motionShutdownTask = null;
+        return _motionShutdownTask ??= ShutdownMotionCoreAsync();
+    }
+
+    /// <summary>依赖模块的线程及取消回调结束后，才允许释放底层控制器。</summary>
+    private async Task ShutdownMotionCoreAsync()
+    {
+        try
+        {
+            await Modules.DisposeAsync();
+            AreModulesReleased = true;
+            _logService?.Operation("主模块及业务模块退出完成", "ModuleStartup");
+            await _motionSession.ShutdownAsync();
+            // 会话关闭会取消并等待启动连接，再等主窗口启动流程完成反馈，避免关闭后继续更新界面或写日志。
+            if (_motionInitializationTask is not null) await _motionInitializationTask;
+        }
+        catch (Exception error)
+        {
+            _motionStartupKey = "Main_ShutdownFailed";
+            _motionStartupDetail = error.Message;
+            OnPropertyChanged(nameof(MotionStartupMessage));
+            throw;
+        }
     }
 
     /// <summary>释放各页面模型、时钟和事件订阅，解除主界面对会话通知的监听。</summary>

@@ -338,7 +338,7 @@ IO 监控表格的输入、输出序号分别从 1 开始，移除后连续重�
 
 ## Motion 设备业务模块目录
 
-Motion 新增 MainModules（主模块和保留的一级模块，共 10 个类）及 SubModules（子模块，共 15 个类；包括移入的 AlignerChipModule、FlipperToMainModule、SD5SModule，命名空间统一为 Motion.SubModules），每个模块独立同名文件并附中文用途注释。主模块为 MainModule，业务层级包含副塔、主塔、测高、吸嘴检测、上下料、交接、校正、SD5S、编带、清料、调试和硬件模块，完整清单见 [Motion/README.md](Motion/README.md#设备业务模块)。全部 25 个模块统一继承 `Motion/Abstractions/ModuleBase.cs` 中的抽象基类 `Motion.Abstractions.ModuleBase`。ModuleBase 提供独立后台循环线程：Initialize()/Start() 开启，await ExitAsync() 协作退出并等待真实完成，DisposeAsync() 释放资源。默认每轮完成后等待 10ms，重复启动不增加线程，退出超过 5 秒报错并允许重试。基类新增 ModuleState 的 10 个状态，通过 ChangeState 请求切换，循环线程分发回零、旋转前、旋转中、旋转后、空闲五类动作；动作返回 true 才进入对应完成状态，完成状态驻留。具体模块通过重写相应阶段动作方法实现业务，ExecuteCycle(CancellationToken) 保留为通用周期扩展；构造时不自动启动，也未接入整机流程或设备动作。
+Motion 新增 MainModules（主模块和保留的一级模块，共 10 个类）及 SubModules（子模块，共 15 个类；包括移入的 AlignerChipModule、FlipperToMainModule、SD5SModule，命名空间统一为 Motion.SubModules），每个模块独立同名文件并附中文用途注释。主模块为 MainModule，业务层级包含副塔、主塔、测高、吸嘴检测、上下料、交接、校正、SD5S、编带、清料、调试和硬件模块，完整清单见 [Motion/README.md](Motion/README.md#设备业务模块)。全部 25 个模块统一继承 `Motion/Abstractions/ModuleBase.cs` 中的抽象基类 `Motion.Abstractions.ModuleBase`。ModuleBase 提供独立后台循环线程：Initialize()/Start() 开启，await ExitAsync() 协作退出并等待真实完成，DisposeAsync() 释放资源。默认每轮完成后等待 10ms，重复启动不增加线程，退出超过 5 秒报错并允许重试。基类新增 ModuleState 的 10 个状态，通过 ChangeState 请求切换，循环线程分发回零、旋转前、旋转中、旋转后、空闲五类动作；动作返回 true 才进入对应完成状态，完成状态驻留。具体模块通过重写相应阶段动作方法实现业务，ExecuteCycle(CancellationToken) 保留为通用周期扩展；构造时不自动启动；Main 主窗口完成运控初始化确认后接入模块启动，设备阶段动作尚待实现。
 
 MainModule 现显式提供 Initialize、ExecuteHome、ExecuteRotation 三个入口，沿用基类线程和状态分发。尚未指定设备动作与完成条件，回零及旋转中函数检查取消后返回 false，不报告完成；初始化不自动触发设备运动，已登记的私有子模块先于当前模块初始化。详见 [Motion/README.md](Motion/README.md#mainmodule-流程入口)。
 
@@ -351,3 +351,7 @@ Motion 新增 `ModuleNames` 名称常量类及 `ModuleCollection` 模块集合�
 MainModule 新增 `Initialize(ModuleCollection modules)`：向公共集合补齐 MainModules 中其余 9 个模块，并将相同实例加入主模块的私有 Modules 集合，依次初始化这些模块后启动主模块线程。ModuleCollection 支持传入空集合或已有实例，无参构造仍保留全部 25 个默认模块；用法与资源归属见 [Motion/README.md](Motion/README.md#主模块初始化注册一级模块)。
 
 所有模块的 Modules 集合独立保存，公共集合和私有集合共享模块实例。base.Initialize() 递归初始化自己的子模块集合，随后启动自身线程；DisposeAsync 等待自身退出后递归释放子模块，同一实例被公共集合再次释放不会重复启动或泄漏资源。父模块退出超时保留子模块；子模块初始化失败则阻止父模块继续启动。
+
+Main 程序现已自动初始化主模块：登录成功、主窗口首次显示后，先初始化控制器和轴/IO，确认成功或无设备配置再初始化 MainModule 及其 9 个一级模块。连接失败或启动期间关闭则不启动模块；模块初始化失败会回收已启动部分并显示、记录错误。当前会话公共集合可通过 MainViewModel.Modules 按名访问。
+
+关闭或重新登录时先停止接收界面运控操作，等待模块线程及取消回调退出，再释放控制器，并等待启动流程完成后退出。模块退出失败时保留窗口供排查及重试关闭；每次重新登录创建独立的模块集合。上述初始化不自动回零、运动或写 IO；具体行为见 [Motion/README.md](Motion/README.md#main-程序启动接入)。

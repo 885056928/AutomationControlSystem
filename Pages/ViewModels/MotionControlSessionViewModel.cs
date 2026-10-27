@@ -199,6 +199,12 @@ public sealed class MotionControlSessionViewModel : ObservableObject
         _manager.RuntimeDataStore.SnapshotChanged -= OnSnapshotChanged;
         LanguageManager.LanguageChanged -= OnLanguageChanged;
     }
+    /// <summary>模块退出等待期间先停止接收界面操作，保留控制器供模块完成清理。</summary>
+    public void BeginShutdown()
+    {
+        _closing = true;
+        Notify();
+    }
     /// <summary>复用唯一的关闭任务，避免重复取消、释放管理器和会话资源。</summary>
     public Task ShutdownAsync() => _shutdownTask ??= ShutdownCoreAsync();
     /// <summary>阻止新操作并取消会话任务，等待全部任务结束后释放管理器、事件订阅及取消资源。</summary>

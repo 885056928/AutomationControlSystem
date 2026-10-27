@@ -382,6 +382,9 @@
     <sys:String x:Key="Motion_StartupConnected">Motion connected: </sys:String>
     <sys:String x:Key="Motion_StartupFailed">Motion initialization failed: </sys:String>
     <sys:String x:Key="Motion_StartupNoDevices">No configured axes or IO require a connection</sys:String>
+    <sys:String x:Key="Module_StartupFailed">Module initialization failed: </sys:String>
+    <sys:String x:Key="Main_ShutdownFailed">Shutdown failed: </sys:String>
+    <sys:String x:Key="Main_ShutdownRetry">Resources are not released. The window will remain open. Resolve the error and close again.&#10;</sys:String>
     <sys:String x:Key="Dialog_InformationTitle">Information</sys:String>
     <sys:String x:Key="Dialog_ErrorTitle">Error</sys:String>
     <sys:String x:Key="Dialog_ConfirmationTitle">Confirmation</sys:String>
