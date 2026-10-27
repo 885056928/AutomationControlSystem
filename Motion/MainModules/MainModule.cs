@@ -1,4 +1,5 @@
 using Motion.Abstractions;
+using Motion.Models;
 
 namespace Motion.MainModules;
 
@@ -10,6 +11,25 @@ public class MainModule : ModuleBase
     {
         // 沿用基类的线程生命周期，不在初始化时自动触发回零或旋转。
         base.Initialize();
+    }
+
+    /// <summary>重写主模块的循环业务，只判断是否回零及是否运行，其他状态保持等待。</summary>
+    protected override bool ExecuteLoopAction(ModuleState state, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // 使用基类传入的本轮状态，避免与待处理的状态请求形成两套控制标志。
+        if (state == ModuleState.Homing)
+        {
+            return ExecuteHome(cancellationToken);
+        }
+
+        if (state == ModuleState.Rotating)
+        {
+            return ExecuteRotation(cancellationToken);
+        }
+
+        return false;
     }
 
     /// <summary>执行主模块单轮回零流程；真实完成时返回 true，否则下轮继续执行。</summary>

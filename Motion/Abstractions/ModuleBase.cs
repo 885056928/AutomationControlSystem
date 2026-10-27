@@ -203,34 +203,28 @@ public abstract class ModuleBase : IAsyncDisposable
             state = _state;
         }
 
-        bool completed;
         ModuleState completedState;
         switch (state)
         {
             case ModuleState.Homing:
-                completed = ExecuteHome(cancellationToken);
                 completedState = ModuleState.HomingCompleted;
                 break;
             case ModuleState.BeforeRotation:
-                completed = ExecuteBeforeRotation(cancellationToken);
                 completedState = ModuleState.BeforeRotationCompleted;
                 break;
             case ModuleState.Rotating:
-                completed = ExecuteRotation(cancellationToken);
                 completedState = ModuleState.RotationCompleted;
                 break;
             case ModuleState.AfterRotation:
-                completed = ExecuteAfterRotation(cancellationToken);
                 completedState = ModuleState.AfterRotationCompleted;
                 break;
             case ModuleState.Idle:
-                completed = ExecuteIdle(cancellationToken);
                 completedState = ModuleState.IdleCompleted;
                 break;
             default:
                 return;
         }
-        if (!completed) return;
+        if (!ExecuteLoopAction(state, cancellationToken)) return;
 
         lock (_lifecycleGate)
         {
@@ -239,6 +233,24 @@ public abstract class ModuleBase : IAsyncDisposable
             _state = completedState;
             // 保留在途动作期间收到的切换请求，下一轮应用，旧结果不能覆盖新请求。
         }
+    }
+
+    /// <summary>循环线程的单轮业务入口，默认按当前阶段分发动作；允许模块重写自己的判断流程。</summary>
+    /// <param name="state">本轮已应用切换请求后的状态快照。</param>
+    /// <param name="cancellationToken">模块退出的取消信号。</param>
+    /// <returns>本轮阶段是否真实完成；返回 true 后由基类回填对应完成状态。</returns>
+    /// <remarks>切换请求的应用、完成状态及线程退出仍由基类统一处理，重写时无需另建循环线程。</remarks>
+    protected virtual bool ExecuteLoopAction(ModuleState state, CancellationToken cancellationToken)
+    {
+        return state switch
+        {
+            ModuleState.Homing => ExecuteHome(cancellationToken),
+            ModuleState.BeforeRotation => ExecuteBeforeRotation(cancellationToken),
+            ModuleState.Rotating => ExecuteRotation(cancellationToken),
+            ModuleState.AfterRotation => ExecuteAfterRotation(cancellationToken),
+            ModuleState.Idle => ExecuteIdle(cancellationToken),
+            _ => false
+        };
     }
 
     /// <summary>回零动作。真实完成返回 true；未完成返回 false，下轮继续调用，默认不报告完成。</summary>
