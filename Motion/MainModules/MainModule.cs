@@ -1,5 +1,6 @@
 using Motion.Abstractions;
 using Motion.Models;
+using Motion.Services;
 
 namespace Motion.MainModules;
 
@@ -11,6 +12,26 @@ public class MainModule : ModuleBase
     {
         // 沿用基类的线程生命周期，不在初始化时自动触发回零或旋转。
         base.Initialize();
+    }
+
+    /// <summary>向指定集合补齐 MainModules 中的其他模块，然后初始化当前主模块。</summary>
+    /// <remarks>已有实例保持原有状态；只注册模块，不启动其线程。集合由调用方负责释放。</remarks>
+    public void Initialize(ModuleCollection modules)
+    {
+        ArgumentNullException.ThrowIfNull(modules);
+
+        // 主模块不向集合注册自身，避免误创建另一个主模块或递归初始化。
+        modules.AddIfMissing<FTMeasureHigh>(ModuleNames.FTMeasureHigh);
+        modules.AddIfMissing<MTMeasureHigh>(ModuleNames.MTMeasureHigh);
+        modules.AddIfMissing<FTNozzleCheck>(ModuleNames.FTNozzleCheck);
+        modules.AddIfMissing<MTNozzleCheck>(ModuleNames.MTNozzleCheck);
+        modules.AddIfMissing<WaferLoadUnLoad>(ModuleNames.WaferLoadUnLoad);
+        modules.AddIfMissing<FlipperModule>(ModuleNames.FlipperModule);
+        modules.AddIfMissing<MainTowerModule>(ModuleNames.MainTowerModule);
+        modules.AddIfMissing<DebugModule>(ModuleNames.DebugModule);
+        modules.AddIfMissing<MonitorModule>(ModuleNames.MonitorModule);
+
+        Initialize();
     }
 
     /// <summary>重写主模块的循环业务，只判断是否回零及是否运行，其他状态保持等待。</summary>

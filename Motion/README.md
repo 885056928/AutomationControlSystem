@@ -149,7 +149,7 @@ MainModule 通过重写循环单轮业务入口 ExecuteLoopAction 判断是否�
 
 `ModuleBase.Name` 为只读名称，取具体类名，例如 MainModule 的名称为 "MainModule"。`Models/ModuleNames.cs` 提供全部 25 个模块的同名字符串常量，使用 nameof 与对应类名保持一致。
 
-`Services/ModuleCollection.cs` 实现 IReadOnlyDictionary<string, ModuleBase>，构造时创建全部 25 个模块，支持字符串索引、ContainsKey、TryGetValue 及遍历。名称区分大小写；未知名称的索引访问抛出 KeyNotFoundException，TryGetValue 返回 false。集合注册项只读，同一集合重复查找返回同一实例，不同集合各自持有独立实例。
+`Services/ModuleCollection.cs` 实现 IReadOnlyDictionary<string, ModuleBase>，构造时创建全部 25 个模块，支持字符串索引、ContainsKey、TryGetValue 及遍历。名称区分大小写；未知名称的索引访问抛出 KeyNotFoundException，TryGetValue 返回 false。调用方通过只读字典访问注册项，主模块初始化时可补齐缺少的一级模块；同一集合重复查找返回同一实例，不同集合各自持有独立实例。
 
 ```csharp
 using Motion.Models;
@@ -167,4 +167,24 @@ if (modules.TryGetValue("FlipperModule", out var flipper))
 // 离开作用域时 await DisposeAsync，等待集合内所有模块退出并释放。
 ```
 
-集合创建时不启动模块线程，调用方按需要初始化；当前未自动接入 Main 程序或业务模块的初始化方法。集合负责其模块的资源释放：DisposeAsync 逐个等待模块退出，一个模块失败仍尝试其余模块，最后汇总带模块名称的异常；超时不强杀线程，可再次调用释放重试。已释放的模块不允许重新启动。
+集合创建时不启动模块线程，调用方按需要初始化；当前未自动接入 Main 程序；主模块提供 Initialize(modules) 重载，在启动自身线程前补齐一级模块。集合负责其模块的资源释放：DisposeAsync 逐个等待模块退出，一个模块失败仍尝试其余模块，最后汇总带模块名称的异常；超时不强杀线程，可再次调用释放重试。已释放的模块不允许重新启动。
+
+### 主模块初始化注册一级模块
+
+MainModule.Initialize(ModuleCollection modules) 接收调用方管理的集合，在启动主模块线程前补齐 MainModules 文件夹中的其他 9 个模块：FTMeasureHigh、MTMeasureHigh、FTNozzleCheck、MTNozzleCheck、WaferLoadUnLoad、FlipperModule、MainTowerModule、DebugModule、MonitorModule。已有实例及其状态保持不变，不重复创建，也不注册另一个 MainModule；不向空集合加入 SubModules 中的模块，不自动启动所注册模块的线程。
+
+ModuleCollection(IEnumerable<ModuleBase>) 支持显式提供初始实例，包括空集合；无参构造仍默认创建全部 25 个模块。集合补齐、查找及快照遍历受同步保护，释放开始后拒绝注册新模块。
+
+```csharp
+using Motion.Abstractions;
+using Motion.MainModules;
+using Motion.Services;
+
+await using var modules = new ModuleCollection(Array.Empty<ModuleBase>());
+await using var main = new MainModule();
+main.Initialize(modules); // 集合现有 9 个一级模块，主模块自身的线程启动。
+var flipper = modules["FlipperModule"];
+// 按需要单独调用 flipper.Initialize()；离开作用域先释放 main，再释放 modules。
+```
+
+使用默认完整集合时，可通过 `((MainModule)modules["MainModule"]).Initialize(modules)` 初始化集合中的主模块，已有 25 个模块均复用。原无参 Initialize() 继续只启动当前模块线程；需要注册时使用接收集合的重载。集合及主模块实例的释放由各自调用方负责。

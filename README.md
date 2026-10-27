@@ -347,3 +347,5 @@ MainModule 已重写循环单轮业务入口 ExecuteLoopAction：按 Homing 判�
 全部 25 个具体业务模块均显式重写 Initialize()，调用 base.Initialize() 启动自身循环线程，为后续各模块的初始化逻辑保留入口；重复初始化不额外创建线程。MainModule 原有初始化实现保留，初始化当前模块不会自动初始化其他模块或下发设备动作。
 
 Motion 新增 `ModuleNames` 名称常量类及 `ModuleCollection` 模块集合，全部模块通过只读 Name 暴露类名，可使用 `modules["MainModule"]` 或 `modules[ModuleNames.MainModule]` 查找同一实例，并支持 TryGetValue 和遍历。集合默认创建全部 25 个模块但不启动线程，使用 await using 统一等待模块退出并释放；用法见 [Motion/README.md](Motion/README.md#模块名称与集合)。
+
+MainModule 新增 `Initialize(ModuleCollection modules)`：向指定集合补齐 MainModules 中其余 9 个模块，复用已有实例后启动主模块线程；其他模块只注册、不自动启动。ModuleCollection 支持传入空集合或已有实例，无参构造仍保留全部 25 个默认模块；用法与资源归属见 [Motion/README.md](Motion/README.md#主模块初始化注册一级模块)。
