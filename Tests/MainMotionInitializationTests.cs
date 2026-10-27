@@ -23,6 +23,7 @@ public sealed class MainMotionInitializationTests
             Assert.True(task.IsCompletedSuccessfully);
             Assert.Same(task, vm.InitializeMotionAsync());
             Assert.Equal(1, controller.Connects);
+            Assert.Equal(!rejected, vm.IsStartupReady);
             if (rejected) Assert.Contains("connect rejected", vm.MotionStartupMessage);
             else { Assert.Contains("SelectedCard", vm.MotionStartupMessage); Assert.True(vm.AxisControl.Session.IsStateConfirmed); }
             var main = vm.Modules[ModuleNames.MainModule];

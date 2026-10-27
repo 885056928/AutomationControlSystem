@@ -384,6 +384,7 @@
     <sys:String x:Key="Motion_StartupConnected">运控已连接：</sys:String>
     <sys:String x:Key="Motion_StartupFailed">运控初始化失败：</sys:String>
     <sys:String x:Key="Motion_StartupNoDevices">未配置需要连接的轴或 IO</sys:String>
+    <sys:String x:Key="Login_InitializingMain">正在初始化主界面…</sys:String>
     <sys:String x:Key="Module_ResetInProgress">正在复位…</sys:String>
     <sys:String x:Key="Module_ResetCompleted">整机复位完成</sys:String>
     <sys:String x:Key="Module_ResetStopped">主模块在复位完成前已停止。</sys:String>

@@ -77,7 +77,7 @@ MainModule（主模块）
 
 ## 模块循环线程
 
-每个 ModuleBase 实例在构造时不创建线程，调用 Initialize() 或 Start() 后创建一个具名后台 Thread。重复启动不会额外创建线程，正常退出后可通过 Start() 重新创建线程。所有 25 个业务模块继承这一能力；显式构造 ModuleCollection 会创建全部模块，Main 程序登录后首次显示主窗口，待运控初始化成功或确认无设备配置后，自动初始化主模块及其私有的 9 个一级模块；15 个 SubModules 模块不被自动启动。
+每个 ModuleBase 实例在构造时不创建线程，调用 Initialize() 或 Start() 后创建一个具名后台 Thread。重复启动不会额外创建线程，正常退出后可通过 Start() 重新创建线程。所有 25 个业务模块继承这一能力；显式构造 ModuleCollection 会创建全部模块，Main 程序登录后、显示主窗口前，待运控初始化成功或确认无设备配置后，自动初始化主模块及其私有的 9 个一级模块；15 个 SubModules 模块不被自动启动。
 
 - Initialize()：先依次初始化私有 Modules 集合中的全部模块，再启动当前模块的循环线程。
 - Start()：启动；线程仍在运行时直接返回，退出等待期间拒绝重新启动。
@@ -200,9 +200,9 @@ ModuleCollection(IEnumerable<ModuleBase>) 支持显式提供初始实例或空�
 
 ## Main 程序启动接入
 
-主窗口首次显示时调用 MainViewModel.InitializeMotionAsync，先完成轴、IO、控制器连接及状态回读，再使用当前会话公共集合中的 MainModule 调用 Initialize(Modules)。未配置需要连接的设备也允许初始化业务模块；连接失败、用户已退出登录或关闭已开始时不启动业务线程。初始化复用同一任务，不重复连接或创建模块线程，也不自动回零或运动。
+登录成功后、显示主窗口前调用 MainViewModel.InitializeMotionAsync，先完成轴、IO、控制器连接及状态回读，再使用当前会话公共集合中的 MainModule 调用 Initialize(Modules)。未配置需要连接的设备也允许初始化业务模块；连接失败、用户已退出登录或关闭已开始时不启动业务线程。初始化复用同一任务，不重复连接或创建模块线程，也不自动回零或运动。
 
-主模块初始化失败时立即回收此前已启动的模块，在主界面底部显示模块失败原因，并将详情写入 ModuleStartup 日志。MainViewModel.Modules 提供公共模块按名查找；其中 MainModule.Modules 仅保存自己管理的 9 个一级模块，并与公共集合共享实例。
+主模块初始化失败时立即回收此前已启动的模块，将模块失败原因交给登录页显示，并将详情写入 ModuleStartup 日志，不显示未就绪的主窗口。MainViewModel.Modules 提供公共模块按名查找；其中 MainModule.Modules 仅保存自己管理的 9 个一级模块，并与公共集合共享实例。
 
 窗口关闭及重新登录先阻止新的界面运控操作，等待全部业务模块及其取消回调退出，再关闭运控会话与控制器，并等待启动流程结束后允许窗口退出。模块退出失败或超时时，窗口保留并显示错误，允许再次关闭以重试；底层运控释放失败仍沿用已有记录错误后退出的行为。每次重新登录使用新的 MainViewModel 与模块集合。同步 Dispose 只解除界面订阅，调用方仍须先 await ShutdownMotionAsync。
 
@@ -221,3 +221,5 @@ Main 主界面右侧“整机复位”（Reset）和“开始”（Start）继�
 MainModule.ExecuteHome 在本模块线程中使用可取消等待停留 5 秒，取消后立即退出且不增加 HomeCompletionCount。流程执行结束后增加完成计数并返回 true，基类再转入 HomingCompleted。等待是当前需求指定的流程间隔，不作为未来设备回零完成判断的替代。
 
 MainViewModel 的 SpecialActionCommand 改为 AsyncRelayCommand，复位请求成功后通过 IsResetting 打开主窗口的 ResetProgressDialog。界面每 50ms 检查本次完成计数及状态，实际完成才关闭，不独立按界面计时关闭；旧 HomingCompleted 状态不能提前结束新一轮等待。等待使用 async/await，不阻塞界面。复位期间禁用重复提交，成功在底部显示整机复位完成；模块停止或异常关闭等待框并反馈真实原因。退出先取消界面等待及模块线程，等待跟踪任务完成后再关闭窗口。
+
+MainViewModel.IsStartupReady 表示运行资源已准备就绪，登录流程 await InitializeMotionAsync 后检查该状态，再创建并 Show 主窗口；原 ContentRendered 初始化入口已移除。该状态与角色权限分开，具备 Reset/Start 权限的用户首次看到窗口即可操作；无权限用户正常进入但按钮保持禁用。失败后释放当前模型并留在登录页，重新登录创建新会话；登录窗口在准备期间关闭时会取消连接并等待正在准备的模型与任务退出。

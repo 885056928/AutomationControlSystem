@@ -103,6 +103,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ModuleCollection Modules { get; }
     /// <summary>模块已完整释放；模块释放失败时窗口应保留，避免仍有业务线程依赖控制器。</summary>
     public bool AreModulesReleased { get; private set; }
+    /// <summary>主界面可显示的运行就绪状态，与当前角色是否具有复位/开始权限分开判断。</summary>
+    public bool IsStartupReady => _modulesInitialized && !_motionClosing && !_sessionEnded
+        && Modules[ModuleNames.MainModule].IsRunning;
     /// <summary>本次整机复位尚未结束，绑定统一等待弹窗。</summary>
     public bool IsResetting
     {
@@ -311,7 +314,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _logService?.Process("追溯编号更新", "MainWindow", new { BatchNumber, WaferNumber, TapeNumber });
     }
 
-    /// <summary>由主窗口首次完成显示后调用；复用同一任务，防止重复建立 Runtime 连接。</summary>
+    /// <summary>登录成功后、显示主窗口前调用；复用同一任务，防止重复建立 Runtime 连接。</summary>
     public Task InitializeMotionAsync() => _motionInitializationTask ??= InitializeMotionCoreAsync();
     /// <summary>初始化运控并确认状态后启动主模块；关闭流程开始后不再启动业务线程。</summary>
     private async Task InitializeMotionCoreAsync()
@@ -456,7 +459,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         var action = parameter?.ToString() ?? string.Empty;
         if (_motionClosing || _sessionEnded || !CanAccess(action)) return false;
         return action is not ("Reset" or "Start") ||
-            (_modulesInitialized && !IsResetting && Modules[ModuleNames.MainModule].IsRunning);
+            (IsStartupReady && !IsResetting);
     }
 
     /// <summary>执行时重新检查权限和生命周期，将整机复位及开始路由到当前主模块。</summary>

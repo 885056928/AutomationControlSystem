@@ -72,6 +72,7 @@ public sealed class ConfiguredMotionControllerTests
         public int Connects, Commands, Disposals, Emergencies;
         public bool RejectConnect, BlockConnect, FailEmergency;
         public Action? BeforeDispose;
+        public TaskCompletionSource? ConnectRelease;
         public TaskCompletionSource ConnectEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public override string ControllerName => id;
         public override MotionConnectionState ConnectionState => _state;
@@ -79,6 +80,7 @@ public sealed class ConfiguredMotionControllerTests
         protected override async Task<MotionOperationResult> ConnectCoreAsync(CancellationToken token)
         {
             Connects++; ConnectEntered.TrySetResult();
+            if (ConnectRelease is not null) await ConnectRelease.Task.WaitAsync(token);
             if (BlockConnect) await Task.Delay(Timeout.Infinite, token);
             if (RejectConnect) return MotionOperationResult.Failed("connect rejected");
             _state = MotionConnectionState.Connected; return MotionOperationResult.Ok("connected");

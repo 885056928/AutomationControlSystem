@@ -15,6 +15,21 @@ namespace Main.Views;
 
 public partial class MainWindow : Window
 {
+    public MainWindow(IUserService userService, RecipeConfigService recipeConfigService, BasicConfigService basicConfigService, ILogService logService, AppConfigService appConfigService)
+    {
+        _userService = userService;
+        _recipeConfigService = recipeConfigService;
+        _basicConfigService = basicConfigService;
+        _logService = logService;
+        _appConfigService = appConfigService;
+        InitializeComponent();
+        Closing += OnClosingRequested;
+        StateChanged += OnWindowStateChanged;
+        SourceInitialized += OnSourceInitialized;
+        DataContextChanged += OnDataContextChanged;
+        _userService.AccessChanged += OnAccessChanged;
+    }
+
     private const int WmGetMinMaxInfo = 0x0024;
     private const uint MonitorDefaultToNearest = 0x00000002;
     private readonly IUserService _userService;
@@ -27,35 +42,6 @@ public partial class MainWindow : Window
     private bool _reloginAfterShutdown;
     private HwndSource? _windowSource;
 
-    public MainWindow(IUserService userService, RecipeConfigService recipeConfigService, BasicConfigService basicConfigService, ILogService logService, AppConfigService appConfigService)
-    {
-        _userService = userService;
-        _recipeConfigService = recipeConfigService;
-        _basicConfigService = basicConfigService;
-        _logService = logService;
-        _appConfigService = appConfigService;
-        InitializeComponent();
-        Closing += OnClosingRequested;
-        ContentRendered += OnFirstContentRendered;
-        StateChanged += OnWindowStateChanged;
-        SourceInitialized += OnSourceInitialized;
-        DataContextChanged += OnDataContextChanged;
-        _userService.AccessChanged += OnAccessChanged;
-    }
-
-    private async void OnFirstContentRendered(object? sender, EventArgs args)
-    {
-        ContentRendered -= OnFirstContentRendered;
-        if (_shutdownInProgress || DataContext is not MainViewModel viewModel) return;
-        try
-        {
-            await viewModel.InitializeMotionAsync();
-        }
-        catch (Exception error)
-        {
-            _logService.Alarm("主界面初始化异常", "MotionStartup", exception: error);
-        }
-    }
 
     private void OnAccessChanged(object? sender, EventArgs args)
     {
@@ -254,7 +240,6 @@ public partial class MainWindow : Window
         }
 
         Closing -= OnClosingRequested;
-        ContentRendered -= OnFirstContentRendered;
         DataContextChanged -= OnDataContextChanged;
         _userService.AccessChanged -= OnAccessChanged;
 

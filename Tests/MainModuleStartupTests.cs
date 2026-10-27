@@ -8,6 +8,37 @@ namespace Tests;
 /// <summary>验证主窗口启动、关闭及无设备场景中的业务模块生命周期，不连接真实设备。</summary>
 public sealed class MainModuleStartupTests
 {
+    [Theory]
+    [InlineData("engineer", true)]
+    [InlineData("operator", false)]
+    public async Task DisplayReadiness_WaitsForInitializationAndPreservesRolePermissions(string user, bool canOperate)
+    {
+        var users = new FakeUserService();
+        Assert.True(users.Authenticate(user, "123456"));
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var controller = new ConfiguredMotionControllerTests.RecordingController("Offline") { ConnectRelease = release };
+        using var vm = new MainViewModel(user, users, null, null, null,
+            new MotionControlManager(controller, new RuntimeDataStore()));
+        try
+        {
+            var initialization = vm.InitializeMotionAsync();
+            await controller.ConnectEntered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            Assert.False(vm.IsStartupReady);
+            Assert.False(vm.SpecialActionCommand.CanExecute("Reset"));
+            Assert.False(vm.SpecialActionCommand.CanExecute("Start"));
+            release.TrySetResult();
+            await initialization;
+            Assert.True(vm.IsStartupReady);
+            Assert.Equal(canOperate, vm.SpecialActionCommand.CanExecute("Reset"));
+            Assert.Equal(canOperate, vm.SpecialActionCommand.CanExecute("Start"));
+        }
+        finally
+        {
+            await vm.ShutdownMotionAsync();
+        }
+        Assert.False(vm.IsStartupReady);
+    }
+
     [Fact]
     public async Task ClosingDuringConnect_DoesNotStartModulesOrReconnect()
     {
@@ -76,6 +107,7 @@ public sealed class MainModuleStartupTests
             await vm.Modules[ModuleNames.MTMeasureHigh].DisposeAsync();
             await vm.InitializeMotionAsync();
             Assert.Contains("MTMeasureHigh", vm.MotionStartupMessage);
+            Assert.False(vm.IsStartupReady);
             Assert.All(vm.Modules.Values, module => Assert.False(module.IsRunning));
         }
         finally

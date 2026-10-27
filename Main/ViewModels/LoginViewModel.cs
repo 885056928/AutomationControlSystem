@@ -34,7 +34,8 @@ public sealed class LoginViewModel : ObservableObject
         _authenticationService = authenticationService ?? throw new ArgumentNullException(nameof(authenticationService));
         _userService = userService ?? throw new ArgumentNullException(nameof(userService));
         LoginCommand = new RelayCommand(
-            ExecuteLogin);
+            ExecuteLogin,
+            CanExecuteLogin);
         LoadUsers();
     }
 
@@ -46,6 +47,7 @@ public sealed class LoginViewModel : ObservableObject
     private UserAccount? _selectedUser;
     private string _password = string.Empty;
     private string _errorMessage = string.Empty;
+    private bool _isInitializing;
 
     public event EventHandler<LoginSucceededEventArgs>? LoginSucceeded;
 
@@ -96,6 +98,19 @@ public sealed class LoginViewModel : ObservableObject
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
+    /// <summary>登录成功后正在准备主界面，阻止重复认证并显示统一等待框。</summary>
+    public bool IsInitializing
+    {
+        get => _isInitializing;
+        set
+        {
+            if (SetProperty(ref _isInitializing, value))
+            {
+                (LoginCommand as RelayCommand)?.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
     #endregion
 
     #region 命令
@@ -129,6 +144,7 @@ public sealed class LoginViewModel : ObservableObject
     /// <summary>校验所选账户和密码，通过认证后记录当前用户并通知登录成功。</summary>
     private void ExecuteLogin(object? parameter)
     {
+        if (!CanExecuteLogin(parameter)) return;
         ErrorMessage = string.Empty;
 
         if (SelectedUser is null || string.IsNullOrWhiteSpace(Password))
@@ -151,7 +167,10 @@ public sealed class LoginViewModel : ObservableObject
         LoginSucceeded?.Invoke(this, new LoginSucceededEventArgs(SelectedUser.LoginName));
     }
 
-    /// <summary>主界面配置无法加载时保持登录页可恢复，并显示配置错误原因。</summary>
+    /// <summary>准备主界面期间不接受重复登录，直接调用命令同样受此限制。</summary>
+    private bool CanExecuteLogin(object? parameter) => !IsInitializing;
+
+    /// <summary>主界面配置或初始化失败时保持登录页可恢复，并显示实际错误原因。</summary>
     public void ShowConfigurationError(string message) => ErrorMessage = message;
 
     /// <summary>用户修改登录信息时清除已有错误提示。</summary>

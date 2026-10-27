@@ -6,6 +6,24 @@ namespace Tests;
 public sealed class LoginViewModelTests
 {
     [Fact]
+    public void InitializingMain_DisablesLoginAndRejectsDirectRepeatedAuthentication()
+    {
+        var users = new FakeUserService();
+        users.SignOut();
+        var vm = new LoginViewModel(users) { Username = "admin", Password = "123456", IsInitializing = true };
+        var successes = 0;
+        vm.LoginSucceeded += (_, _) => successes++;
+        Assert.False(vm.LoginCommand.CanExecute(null));
+        vm.LoginCommand.Execute(null);
+        Assert.Null(users.CurrentUser);
+        Assert.Equal(0, successes);
+        vm.IsInitializing = false;
+        Assert.True(vm.LoginCommand.CanExecute(null));
+        vm.LoginCommand.Execute(null);
+        Assert.Equal(1, successes);
+    }
+
+    [Fact]
     public void LoginCommand_WithValidCredentials_RaisesLoginSucceeded()
     {
         var viewModel = new LoginViewModel(new FakeUserService())
