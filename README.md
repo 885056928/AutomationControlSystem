@@ -343,3 +343,5 @@ Motion 新增 MainModules（主模块和保留的一级模块，共 10 个类）
 MainModule 现显式提供 Initialize、ExecuteHome、ExecuteRotation 三个入口，沿用基类线程和状态分发。尚未指定设备动作与完成条件，回零及旋转中函数检查取消后返回 false，不报告完成；初始化不自动触发运动或启动其他模块。详见 [Motion/README.md](Motion/README.md#mainmodule-流程入口)。
 
 MainModule 已重写循环单轮业务入口 ExecuteLoopAction：按 Homing 判断回零、按 Rotating 判断运行，其他状态等待；回零/运行判断沿用状态快照，线程生命周期和完成状态回填由基类管理，其他模块保留五阶段分发。
+
+全部 25 个具体业务模块均显式重写 Initialize()，调用 base.Initialize() 启动自身循环线程，为后续各模块的初始化逻辑保留入口；重复初始化不额外创建线程。MainModule 原有初始化实现保留，初始化当前模块不会自动初始化其他模块或下发设备动作。

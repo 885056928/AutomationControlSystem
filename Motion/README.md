@@ -142,3 +142,5 @@ MainModule 显式重写 Initialize()、ExecuteLoopAction(ModuleState, Cancellati
 当前未指定整机回零顺序、旋转轴及完成条件，两项动作仅检查取消并返回 false，保持当前执行状态；后续在对应方法中接入设备流程，确认实际完成后再返回 true。基类 Initialize 允许重写，通过 ModuleBase 引用初始化主模块时同样执行主模块入口。
 
 MainModule 通过重写循环单轮业务入口 ExecuteLoopAction 判断是否回零（Homing）和是否运行（Rotating），分别执行 ExecuteHome 和 ExecuteRotation；其他状态保持等待，不自动执行旋转前、旋转后或空闲动作。判断依据为基类在每轮开始应用切换请求后的状态快照，不增加独立布尔标志；IsRunning 仍表示循环线程存活。完成状态不重复执行动作，线程取消、异常、10ms 周期间隔及状态完成回填仍由基类统一处理。其他模块沿用基类原有五阶段分发，ExecuteCycle 通用周期扩展仍在判断之后每轮执行。
+
+全部 25 个具体业务模块均显式重写 Initialize()，调用 base.Initialize() 启动自身循环线程，为后续各模块的初始化逻辑保留入口；重复初始化不额外创建线程。MainModule 原有初始化实现保留，初始化当前模块不会自动初始化其他模块或下发设备动作。
