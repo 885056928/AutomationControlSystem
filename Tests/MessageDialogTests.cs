@@ -281,6 +281,64 @@ public sealed class MessageDialogTests
         });
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BusyWindows_ProgressClosesBeforeDistinctCompletionWindowOpens(bool light)
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var owner = new Window { Width = 680, Height = 360, Content = new Grid() };
+            owner.Resources.MergedDictionaries.Add(new ResourceDictionary
+            {
+                Source = new Uri(light ? "/WpfControlLibrary;component/Themes/IndustrialLightTheme.xaml" : "/WpfControlLibrary;component/Themes/IndustrialTheme.xaml", UriKind.Relative)
+            });
+            Exception? failure = null;
+            owner.ContentRendered += (_, _) =>
+            {
+                Window? progress = null;
+                Window? completed = null;
+                try
+                {
+                    progress = MessageDialogService.CreateBusyWindow("正在复位…", "整机复位", owner);
+                    var progressClosed = false;
+                    progress.Closed += (_, _) => progressClosed = true;
+                    progress.Show();
+                    var progressDialog = Assert.IsType<MessageDialog>(progress.Content);
+                    Assert.True(progressDialog.IsBusy);
+                    Assert.True(progressDialog.IsVisible);
+                    Assert.True(Assert.IsType<ProgressBar>(progressDialog.FindName("BusyProgress")).IsVisible);
+                    Assert.Same(owner, progress.Owner);
+                    progress.Close();
+                    Assert.True(progressClosed);
+                    Assert.False(progress.IsVisible);
+
+                    completed = MessageDialogService.CreateBusyWindow("整机复位完成", "整机复位完成", owner, showProgress: false);
+                    completed.Show();
+                    Assert.NotSame(progress, completed);
+                    Assert.Same(owner, completed.Owner);
+                    Assert.Same(completed, Assert.Single(owner.OwnedWindows.Cast<Window>()));
+                    Assert.Equal("整机复位完成", Assert.IsType<MessageDialog>(completed.Content).Message);
+                    Assert.True(completed.IsVisible);
+                    Assert.False(Assert.IsType<ProgressBar>(((MessageDialog)completed.Content).FindName("BusyProgress")).IsVisible);
+                    Capture(completed, light ? "reset-completed-window-light.png" : "reset-completed-window-dark.png");
+                }
+                catch (Exception error)
+                {
+                    failure = error;
+                }
+                finally
+                {
+                    completed?.Close();
+                    if (progress?.IsVisible == true) progress.Close();
+                    owner.Close();
+                }
+            };
+            owner.ShowDialog();
+            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        });
+    }
+
     private static void Capture(Window window, string fileName)
     {
         var bitmap = new RenderTargetBitmap((int)window.ActualWidth, (int)window.ActualHeight, 96, 96, PixelFormats.Pbgra32);

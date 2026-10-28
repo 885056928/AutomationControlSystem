@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -41,6 +42,9 @@ public partial class MainWindow : Window
     private bool _shutdownInProgress;
     private bool _reloginAfterShutdown;
     private HwndSource? _windowSource;
+    private Window? _resetDialogWindow;
+    private bool _resetDialogShowsCompletion;
+    private bool _closingResetDialog;
 
 
     private void OnAccessChanged(object? sender, EventArgs args)
@@ -58,12 +62,77 @@ public partial class MainWindow : Window
         if (eventArgs.OldValue is MainViewModel oldViewModel)
         {
             oldViewModel.ReloginRequested -= OnReloginRequested;
+            oldViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            CloseResetDialogWindow();
         }
 
         if (eventArgs.NewValue is MainViewModel newViewModel)
         {
             newViewModel.RefreshTraceabilityNumbers(_basicConfigService);
             newViewModel.ReloginRequested += OnReloginRequested;
+            newViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        }
+    }
+
+    /// <summary>窗口显示属于纯视图行为，回零状态及三秒停留仍由 ViewModel 管理。</summary>
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName is nameof(MainViewModel.IsResetInProgress) or nameof(MainViewModel.IsResetCompleted))
+            Dispatcher.BeginInvoke(new Action(UpdateResetDialogWindow));
+    }
+
+    /// <summary>在调度回调中显示模态窗口，避免阻塞触发状态变化的异步流程。</summary>
+    private void UpdateResetDialogWindow()
+    {
+        var viewModel = DataContext as MainViewModel;
+        var showProgress = viewModel?.IsResetInProgress == true;
+        var showCompleted = viewModel?.IsResetCompleted == true;
+        if (_resetDialogWindow is not null)
+        {
+            if (_shutdownInProgress || !IsVisible || !showProgress && !showCompleted ||
+                _resetDialogShowsCompletion != showCompleted)
+                CloseResetDialogWindow();
+            return;
+        }
+        if (_shutdownInProgress || !IsVisible || !showProgress && !showCompleted) return;
+        var messageKey = showCompleted ? "Module_ResetCompleted" : "Module_ResetInProgress";
+        var titleKey = showCompleted ? "Module_ResetCompleted" : "Right_FullReset";
+        var window = MessageDialogService.CreateBusyWindow(
+            LanguageManager.GetString(messageKey), LanguageManager.GetString(titleKey), this, showProgress: !showCompleted);
+        _resetDialogWindow = window;
+        _resetDialogShowsCompletion = showCompleted;
+        window.Closing += OnResetDialogClosing;
+        try
+        {
+            window.ShowDialog();
+        }
+        finally
+        {
+            window.Closing -= OnResetDialogClosing;
+            _resetDialogWindow = null;
+            // 旧窗口的模态循环完全返回后再打开新窗口，确保进度和完成窗口不会重叠。
+            Dispatcher.BeginInvoke(new Action(UpdateResetDialogWindow));
+            if (viewModel?.IsResetting == false && FullResetButton.IsEnabled) FullResetButton.Focus();
+        }
+    }
+
+    private void OnResetDialogClosing(object? sender, CancelEventArgs args)
+    {
+        // 用户关闭提示不代表取消设备回零，只允许状态转换或所属窗口退出时关闭。
+        if (!_closingResetDialog) args.Cancel = true;
+    }
+
+    private void CloseResetDialogWindow()
+    {
+        if (_resetDialogWindow is null) return;
+        _closingResetDialog = true;
+        try
+        {
+            _resetDialogWindow.Close();
+        }
+        finally
+        {
+            _closingResetDialog = false;
         }
     }
 
@@ -80,6 +149,7 @@ public partial class MainWindow : Window
         args.Cancel = true;
         if (_shutdownInProgress) return;
         _shutdownInProgress = true;
+        CloseResetDialogWindow();
         // 离开检查通过后冻结编辑，避免清理等待期间新增草稿绕过第二次关闭保护。
         IsEnabled = false;
         try
@@ -236,6 +306,7 @@ public partial class MainWindow : Window
         if (DataContext is MainViewModel viewModel)
         {
             viewModel.ReloginRequested -= OnReloginRequested;
+            viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             viewModel.Dispose();
         }
 

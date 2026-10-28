@@ -29,6 +29,17 @@ public static class MessageDialogService
         return Show(message, title, MessageDialogKind.Confirmation, true, yesText, cancelText, owner, true, noText);
     }
 
+    /// <summary>创建由调用方管理显示和关闭的独立等待窗口，业务完成条件由 ViewModel 控制。</summary>
+    public static Window CreateBusyWindow(string message, string title, Window owner, bool showProgress = true)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        var dialog = new MessageDialog { Message = message, Title = title, IsBusy = true, ShowBusyProgress = showProgress, IsOpen = true };
+        var window = CreateWindow(dialog, owner);
+        // 独立窗口不在主界面的逻辑树中，显式沿用所属窗口的主题资源。
+        window.Resources.MergedDictionaries.Add(owner.Resources);
+        return window;
+    }
+
     private static MessageDialogResult Show(string message, string? title, MessageDialogKind kind, bool showCancel, string? confirmText, string? cancelText, Window? owner, bool showNo = false, string? noText = null)
     {
         var dialog = new MessageDialog { Message = message, Kind = kind, ShowCancelButton = showCancel, ShowNoButton = showNo };
@@ -42,16 +53,7 @@ public static class MessageDialogService
         if (cancelText is not null) dialog.CancelText = cancelText;
         if (noText is not null) dialog.NoText = noText;
         owner ??= Application.Current?.Windows.OfType<Window>().FirstOrDefault(window => window.IsActive && window.IsVisible);
-        var window = new Window
-        {
-            Title = title ?? (kind == MessageDialogKind.Error ? "错误" : "提示"), Content = dialog,
-            Width = Math.Min(560, SystemParameters.WorkArea.Width - 32), SizeToContent = SizeToContent.Height,
-            MaxHeight = SystemParameters.WorkArea.Height - 32, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize,
-            AllowsTransparency = true, Background = System.Windows.Media.Brushes.Transparent,
-            ShowInTaskbar = owner is null, WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner
-        };
-        if (owner is { IsVisible: true }) window.Owner = owner;
-        window.SetBinding(Window.TitleProperty, new Binding(nameof(MessageDialog.Title)) { Source = dialog });
+        var window = CreateWindow(dialog, owner);
         var result = MessageDialogResult.Cancel;
         dialog.Confirmed += (_, _) => { result = MessageDialogResult.Yes; window.DialogResult = true; };
         dialog.Declined += (_, _) => { result = MessageDialogResult.No; window.DialogResult = false; };
@@ -59,6 +61,22 @@ public static class MessageDialogService
         dialog.IsOpen = true;
         window.ShowDialog();
         return result;
+    }
+
+    /// <summary>复用统一窗口外观，普通确认和等待窗口保持相同的尺寸及所属关系。</summary>
+    private static Window CreateWindow(MessageDialog dialog, Window? owner)
+    {
+        var window = new Window
+        {
+            Content = dialog,
+            Width = Math.Min(560, SystemParameters.WorkArea.Width - 32), SizeToContent = SizeToContent.Height,
+            MaxHeight = SystemParameters.WorkArea.Height - 32, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize,
+            AllowsTransparency = true, Background = System.Windows.Media.Brushes.Transparent,
+            ShowInTaskbar = owner is null, WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner
+        };
+        if (owner is { IsVisible: true }) window.Owner = owner;
+        window.SetBinding(Window.TitleProperty, new Binding(nameof(MessageDialog.Title)) { Source = dialog });
+        return window;
     }
 }
 

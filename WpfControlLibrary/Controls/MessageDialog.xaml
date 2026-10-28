@@ -62,7 +62,7 @@
                              IsIndeterminate="{Binding IsBusy, ElementName=DialogRoot}" Focusable="False"
                              Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource SurfaceRaisedBrush}"
                              AutomationProperties.Name="{Binding Message, ElementName=DialogRoot}">
-                    <ProgressBar.Visibility><Binding Path="IsBusy" ElementName="DialogRoot"><Binding.Converter><BooleanToVisibilityConverter /></Binding.Converter></Binding></ProgressBar.Visibility>
+                    <ProgressBar.Visibility><Binding Path="IsBusyProgressVisible" ElementName="DialogRoot"><Binding.Converter><BooleanToVisibilityConverter /></Binding.Converter></Binding></ProgressBar.Visibility>
                 </ProgressBar>
                 <WrapPanel Grid.Row="3" HorizontalAlignment="Right" Margin="0,24,0,0">
                     <WrapPanel.Style>

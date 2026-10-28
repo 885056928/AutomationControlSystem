@@ -740,22 +740,5 @@
                     Text="{Binding CurrentTime}" />
             </Grid>
         </Border>
-        <UI:MessageDialog
-            x:Name="ResetProgressDialog"
-            Grid.RowSpan="3"
-            Panel.ZIndex="100"
-            IsOpen="{Binding IsResetInProgress, Mode=OneWay}"
-            IsBusy="True"
-            Title="{DynamicResource Right_FullReset}"
-            Message="{Binding ResetDialogMessage}" />
-        <UI:MessageDialog
-            x:Name="ResetCompletedDialog"
-            Grid.RowSpan="3"
-            Panel.ZIndex="100"
-            IsOpen="{Binding IsResetCompleted, Mode=OneWay}"
-            FocusReturnTarget="{Binding ElementName=FullResetButton}"
-            IsBusy="True"
-            Title="{DynamicResource Module_ResetCompleted}"
-            Message="{DynamicResource Module_ResetCompleted}" />
     </Grid>
 </Window>

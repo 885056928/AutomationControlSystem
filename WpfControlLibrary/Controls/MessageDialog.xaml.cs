@@ -28,6 +28,7 @@ public partial class MessageDialog : UserControl, INotifyPropertyChanged
 
     public static readonly DependencyProperty IsOpenProperty = DependencyProperty.Register(nameof(IsOpen), typeof(bool), typeof(MessageDialog), new PropertyMetadata(false, OnOpenChanged));
     public static readonly DependencyProperty FocusReturnTargetProperty = DependencyProperty.Register(nameof(FocusReturnTarget), typeof(UIElement), typeof(MessageDialog), new PropertyMetadata(null));
+    public static readonly DependencyProperty ShowBusyProgressProperty = DependencyProperty.Register(nameof(ShowBusyProgress), typeof(bool), typeof(MessageDialog), new PropertyMetadata(true, OnBusyChanged));
     public static readonly DependencyProperty IsBusyProperty = DependencyProperty.Register(nameof(IsBusy), typeof(bool), typeof(MessageDialog), new PropertyMetadata(false, OnBusyChanged));
     public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(nameof(Title), typeof(string), typeof(MessageDialog), new PropertyMetadata("提示"));
     public static readonly DependencyProperty MessageProperty = DependencyProperty.Register(nameof(Message), typeof(string), typeof(MessageDialog), new PropertyMetadata(""));
@@ -44,6 +45,9 @@ public partial class MessageDialog : UserControl, INotifyPropertyChanged
     /// <summary>连续弹窗切换时指定最终恢复焦点的控件；未指定时沿用打开前的焦点。</summary>
     public UIElement? FocusReturnTarget { get => (UIElement?)GetValue(FocusReturnTargetProperty); set => SetValue(FocusReturnTargetProperty, value); }
     public bool IsOpen { get => (bool)GetValue(IsOpenProperty); set => SetValue(IsOpenProperty, value); }
+    /// <summary>等待模式是否显示进度条，自动关闭的完成提示可关闭此项而继续阻止手动确认。</summary>
+    public bool ShowBusyProgress { get => (bool)GetValue(ShowBusyProgressProperty); set => SetValue(ShowBusyProgressProperty, value); }
+    public bool IsBusyProgressVisible => IsBusy && ShowBusyProgress;
     /// <summary>等待业务完成的模式，隐藏操作按钮并阻止手动关闭，由业务状态自动关闭。</summary>
     public bool IsBusy { get => (bool)GetValue(IsBusyProperty); set => SetValue(IsBusyProperty, value); }
     public string Title { get => (string)GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
@@ -65,6 +69,7 @@ public partial class MessageDialog : UserControl, INotifyPropertyChanged
     {
         var dialog = (MessageDialog)source;
         dialog.OnCanExecuteChanged(dialog, EventArgs.Empty);
+        dialog.PropertyChanged?.Invoke(dialog, new PropertyChangedEventArgs(nameof(IsBusyProgressVisible)));
         if (dialog.IsOpen) dialog.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(dialog.FocusDefaultButton));
     }
 
