@@ -191,7 +191,7 @@ public sealed class MessageDialogTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ResetProgress_BlocksDismissalAndClosesWithTheActualFlow(bool light)
+    public async Task ResetProgress_BlocksDismissalAndClosesWhenPendingChildFlowIsCancelled(bool light)
     {
         await StaTestRunner.RunAsync(() =>
         {
@@ -233,11 +233,13 @@ public sealed class MessageDialogTests
                     { RoutedEvent = Keyboard.PreviewKeyDownEvent });
                     Assert.True(dialog.IsOpen);
                     Capture(window, light ? "reset-progress-light.png" : "reset-progress-dark.png");
-                    await Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand).ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(8));
+                    // 子模块动作尚未实现，退出取消真实等待后应自动关闭弹窗。
+                    await vm.ShutdownMotionAsync();
+                    await Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand).ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(3));
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     Assert.False(vm.IsResetting);
                     Assert.False(dialog.IsOpen);
-                    Assert.True(source.IsKeyboardFocused);
+                    Assert.False(source.IsEnabled);
                 }
                 catch (Exception error)
                 {

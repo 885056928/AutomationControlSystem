@@ -8,10 +8,7 @@ namespace Motion.MainModules;
 public class MainModule : ModuleBase
 {
     private static readonly TimeSpan HomeDelay = TimeSpan.FromSeconds(5);
-    private long _homeCompletionCount;
-
-    /// <summary>已完成的回零流程次数，用于区分上一次完成状态与本次复位请求。</summary>
-    public long HomeCompletionCount => Interlocked.Read(ref _homeCompletionCount);
+    private static readonly TimeSpan HomePollInterval = TimeSpan.FromMilliseconds(10);
 
     /// <summary>初始化私有集合中的所有模块，再启动主模块线程，重复调用不额外创建线程。</summary>
     public override void Initialize()
@@ -64,13 +61,48 @@ public class MainModule : ModuleBase
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        // 按要求在模块线程中等待 5 秒，退出信号可立即中断，避免阻塞界面或拖延关闭。
+        // 只操作本模块私有集合，避免触发公共集合中尚未归属、未初始化的模块。
+        var children = Modules.Values.ToArray();
+        var previousCompletions = children.Select(module => module.HomeCompletionCount).ToArray();
+        foreach (var module in children)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            EnsureChildRunning(module);
+            module.ChangeState(ModuleState.Homing);
+        }
+
+        // 保留要求的 5 秒流程间隔；该间隔结束不代表附属模块已回零完成。
         cancellationToken.WaitHandle.WaitOne(HomeDelay);
         cancellationToken.ThrowIfCancellationRequested();
-        // 当前流程执行到末尾后标记完成，避免循环线程每轮重复进入回零。
-        // 后续设备回零动作需在此处执行并确认完成，取消或异常时不能报告完成。
-        Interlocked.Increment(ref _homeCompletionCount);
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var allCompleted = true;
+            for (var index = 0; index < children.Length; index++)
+            {
+                var module = children[index];
+                EnsureChildRunning(module);
+                if (module.HomeCompletionCount <= previousCompletions[index] ||
+                    module.State != ModuleState.HomingCompleted)
+                {
+                    allCompleted = false;
+                }
+            }
+            if (allCompleted) break;
+            // 在已有模块线程内等待，退出信号立即唤醒，不创建额外线程或阻塞 UI。
+            cancellationToken.WaitHandle.WaitOne(HomePollInterval);
+        }
+        // 基类仅在本方法成功返回后提交主模块完成状态及次数。
         return true;
+    }
+
+    /// <summary>附属模块停止或故障时终止整机回零，并保留具体模块名及原始异常。</summary>
+    private static void EnsureChildRunning(ModuleBase module)
+    {
+        if (!module.IsRunning)
+        {
+            throw new InvalidOperationException($"附属模块 {module.Name} 已停止，整机回零无法完成。", module.LastException);
+        }
     }
 
     /// <summary>执行主模块单轮旋转中流程；真实完成时返回 true，否则下轮继续执行。</summary>

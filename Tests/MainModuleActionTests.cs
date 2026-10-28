@@ -27,12 +27,27 @@ public sealed class MainModuleActionTests
             await vm.InitializeMotionAsync();
 
             Assert.True(vm.SpecialActionCommand.CanExecute(action));
-            await Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand).ExecuteAsync(action);
-            await WaitForState(main, expected);
-            // 重复点击同一流程不新增线程，也不会绕过主模块直接改变一级模块状态。
-            await Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand).ExecuteAsync(action);
-            await WaitForState(main, expected);
-            Assert.All(main.Modules.Values, module => Assert.Equal(ModuleState.Idle, module.State));
+            var request = Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand).ExecuteAsync(action);
+            if (action == "Reset")
+            {
+                await WaitForState(main, ModuleState.Homing);
+                foreach (var child in main.Modules.Values)
+                {
+                    await WaitForState(child, ModuleState.Homing);
+                }
+                // 空实现的子模块尚未报告完成，整机应持续等待；关闭可取消该请求。
+                Assert.False(request.IsCompleted);
+                await vm.ShutdownMotionAsync();
+                await request;
+            }
+            else
+            {
+                await request;
+                await WaitForState(main, expected);
+                await Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand).ExecuteAsync(action);
+                await WaitForState(main, expected);
+                Assert.All(main.Modules.Values, module => Assert.Equal(ModuleState.Idle, module.State));
+            }
         }
         finally
         {

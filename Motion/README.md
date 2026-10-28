@@ -218,8 +218,15 @@ Main 主界面右侧“整机复位”（Reset）和“开始”（Start）继�
 
 ## 复位等待与进度弹窗
 
-MainModule.ExecuteHome 在本模块线程中使用可取消等待停留 5 秒，取消后立即退出且不增加 HomeCompletionCount。流程执行结束后增加完成计数并返回 true，基类再转入 HomingCompleted。等待是当前需求指定的流程间隔，不作为未来设备回零完成判断的替代。
+MainModule.ExecuteHome 在本模块线程中使用可取消等待停留 5 秒，取消后立即退出且不增加 HomeCompletionCount。附属模块全部完成本轮回零后返回 true，基类统一增加完成计数并转入 HomingCompleted。等待是当前需求指定的流程间隔，不作为未来设备回零完成判断的替代。
 
 MainViewModel 的 SpecialActionCommand 改为 AsyncRelayCommand，复位请求成功后通过 IsResetting 打开主窗口的 ResetProgressDialog。界面每 50ms 检查本次完成计数及状态，实际完成才关闭，不独立按界面计时关闭；旧 HomingCompleted 状态不能提前结束新一轮等待。等待使用 async/await，不阻塞界面。复位期间禁用重复提交，成功在底部显示整机复位完成；模块停止或异常关闭等待框并反馈真实原因。退出先取消界面等待及模块线程，等待跟踪任务完成后再关闭窗口。
 
 登录页静默等待，不显示初始化提示，等待期间仍禁止重复登录。MainViewModel.IsStartupReady 表示运行资源已准备就绪，登录流程 await InitializeMotionAsync 后检查该状态，再创建并 Show 主窗口；原 ContentRendered 初始化入口已移除。该状态与角色权限分开，具备 Reset/Start 权限的用户首次看到窗口即可操作；无权限用户正常进入但按钮保持禁用。失败后释放当前模型并留在登录页，重新登录创建新会话；登录窗口在准备期间关闭时会取消连接并等待正在准备的模型与任务退出。
+
+
+## 附属模块回零联动
+
+主模块回零按私有 Modules 集合向已初始化的直属附属模块请求 Homing，各模块在自己的循环线程执行回零；保留原有可取消的 5 秒流程间隔，再等待所有附属模块本轮完成计数增加且状态为 HomingCompleted，才报告主模块完成。完成计数现由 ModuleBase 统一在成功提交回零完成状态时更新，重复复位不会误用上次完成结果。公共集合中不归属主模块的模块不被触发。
+
+附属模块停止或故障会使整机回零失败，保留模块名和原始异常；退出程序可以取消等待，取消不报告完成。当前九个附属模块尚未实现设备回零动作，沿用基类返回 false 的行为，因此整机复位将持续显示“正在复位”，直到各模块的 ExecuteHome 实现并真实返回 true。此次只增加调度及完成等待，不虚构轴号、设备动作或空流程成功。

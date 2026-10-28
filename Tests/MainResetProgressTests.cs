@@ -11,7 +11,7 @@ namespace Tests;
 public sealed class MainResetProgressTests
 {
     [Fact]
-    public async Task Reset_ShowsProgressUntilActualCompletionAndDoesNotAcceptDuplicateRequests()
+    public async Task Reset_KeepsProgressOpenWhileChildHomeIsNotImplemented()
     {
         using var vm = Create();
         try
@@ -19,26 +19,21 @@ public sealed class MainResetProgressTests
             await vm.InitializeMotionAsync();
             var main = (MainModule)vm.Modules[ModuleNames.MainModule];
             var command = Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand);
-            var elapsed = System.Diagnostics.Stopwatch.StartNew();
             var reset = command.ExecuteAsync("Reset");
             Assert.True(vm.IsResetting);
-            Assert.False(reset.IsCompleted);
             Assert.False(command.CanExecute("Reset"));
             Assert.False(command.CanExecute("Start"));
             await command.ExecuteAsync("Reset");
-            await reset.WaitAsync(TimeSpan.FromSeconds(8));
-
-            Assert.False(vm.IsResetting);
-            Assert.Equal(1, main.HomeCompletionCount);
-            Assert.Equal(ModuleState.HomingCompleted, main.State);
-            Assert.True(elapsed.Elapsed >= TimeSpan.FromSeconds(4.9));
-
-            var second = command.ExecuteAsync("Reset");
+            // 超过原有 5 秒仍需等待真实的子模块完成，不能按计时误报复位成功。
+            await Task.Delay(TimeSpan.FromSeconds(5.2));
+            Assert.False(reset.IsCompleted);
             Assert.True(vm.IsResetting);
-            Assert.False(second.IsCompleted); // 旧 HomingCompleted 不能关闭本次等待框。
-            await second.WaitAsync(TimeSpan.FromSeconds(8));
+            Assert.Equal(0, main.HomeCompletionCount);
+            Assert.Equal(ModuleState.Homing, main.State);
+            Assert.All(main.Modules.Values, module => Assert.Equal(ModuleState.Homing, module.State));
+            await vm.ShutdownMotionAsync().WaitAsync(TimeSpan.FromSeconds(3));
+            await reset;
             Assert.False(vm.IsResetting);
-            Assert.Equal(2, main.HomeCompletionCount);
         }
         finally
         {

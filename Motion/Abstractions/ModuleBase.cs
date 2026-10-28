@@ -20,6 +20,7 @@ public abstract class ModuleBase : IAsyncDisposable
     private bool _stopping;
     private bool _disposed;
     private bool _resourcesDisposed;
+    private long _homeCompletionCount;
     private ModuleState _state = ModuleState.Idle;
     private ModuleState? _pendingState;
 
@@ -36,6 +37,9 @@ public abstract class ModuleBase : IAsyncDisposable
 
     /// <summary>当前模块独立的子模块集合，与公共集合共享实例；初始化及释放沿该集合递归执行。</summary>
     public ModuleCollection Modules { get; } = new ModuleCollection(Array.Empty<ModuleBase>());
+
+    /// <summary>已完成的回零次数，用于区分本轮请求与上一次回零完成状态。</summary>
+    public long HomeCompletionCount => Interlocked.Read(ref _homeCompletionCount);
 
     /// <summary>当前执行或驻留的状态；运行中的切换请求在下一轮开始时生效。</summary>
     public ModuleState State
@@ -277,6 +281,11 @@ public abstract class ModuleBase : IAsyncDisposable
         {
             // 退出请求与完成回填使用同一把锁；已取消的动作不能被标记为完成。
             cancellationToken.ThrowIfCancellationRequested();
+            if (completedState == ModuleState.HomingCompleted)
+            {
+                // 与完成状态在同一临界区提交，取消或异常不能增加完成次数。
+                Interlocked.Increment(ref _homeCompletionCount);
+            }
             _state = completedState;
             // 保留在途动作期间收到的切换请求，下一轮应用，旧结果不能覆盖新请求。
         }
