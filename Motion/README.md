@@ -111,7 +111,7 @@ await module.ExitAsync();
 | AfterRotation | 旋转后 | ExecuteAfterRotation | AfterRotationCompleted（旋转后完成） |
 | Idle | 空闲 | ExecuteIdle | IdleCompleted（空闲完成） |
 
-五个动作方法均接受 CancellationToken，返回 true 表示阶段真实完成并进入对应完成状态，返回 false 表示未完成、下一轮继续调用。子类需自行区分首次下发和后续状态回读，避免每轮重复下发同一设备指令。基类默认返回 false，不将尚未实现的回零或旋转动作报告为完成；完成状态只驻留，不重复动作，也不自动串联下一阶段。
+五个动作方法均接受 CancellationToken，返回 true 表示阶段真实完成并进入对应完成状态，返回 false 表示未完成、下一轮继续调用。子类需自行区分首次下发和后续状态回读，避免每轮重复下发同一设备指令。基类回零默认为空流程完成并返回 true，具体设备回零由子类重写；其余四类动作默认返回 false；完成状态只驻留，不重复动作，也不自动串联下一阶段。
 
 通过 ChangeState(ModuleState) 请求切换。未启动时直接设置初始状态；运行时在当前单轮动作返回后的下一轮开始处理，State 在生效前仍显示原阶段。相同当前状态或相同待处理请求合并；已有不同待处理请求时再次请求其他状态会明确报错，避免阶段被悄悄替换。上层通常检查对应完成状态后再请求下一阶段；该入口不替代设备取消或业务互锁。
 
@@ -133,7 +133,7 @@ if (module.State == ModuleState.HomingCompleted)
 await module.ExitAsync();
 ```
 
-当前具体模块尚未实现实际设备阶段动作。MainModule 当前回零代码执行到末尾后转入 HomingCompleted，其余未实现的动作仍沿用返回 false 的等待行为，不自动下发设备回零或旋转指令。
+当前具体模块尚未实现实际设备阶段动作。MainModule 当前回零代码执行到末尾后转入 HomingCompleted，附属模块未重写的回零动作默认完成，其他阶段动作仍返回 false 等待，不自动下发设备回零或旋转指令。
 
 ### MainModule 流程入口
 
@@ -229,4 +229,4 @@ MainViewModel 的 SpecialActionCommand 改为 AsyncRelayCommand，复位请求�
 
 主模块回零按私有 Modules 集合向已初始化的直属附属模块请求 Homing，各模块在自己的循环线程执行回零；保留原有可取消的 5 秒流程间隔，再等待所有附属模块本轮完成计数增加且状态为 HomingCompleted，才报告主模块完成。完成计数现由 ModuleBase 统一在成功提交回零完成状态时更新，重复复位不会误用上次完成结果。公共集合中不归属主模块的模块不被触发。
 
-附属模块停止或故障会使整机回零失败，保留模块名和原始异常；退出程序可以取消等待，取消不报告完成。当前九个附属模块尚未实现设备回零动作，沿用基类返回 false 的行为，因此整机复位将持续显示“正在复位”，直到各模块的 ExecuteHome 实现并真实返回 true。此次只增加调度及完成等待，不虚构轴号、设备动作或空流程成功。
+附属模块停止或故障会使整机回零失败，保留模块名和原始异常；退出程序可以取消等待。ModuleBase.ExecuteHome 默认检查取消后返回 true，由循环统一切换至 HomingCompleted 并增加完成次数，因此没有专用回零动作的模块自动完成，不再阻塞整机复位。需要实际设备回零的模块重写 ExecuteHome，未完成返回 false，确认完成后返回 true；默认完成只代表空流程结束，不代表物理轴已经回零。旋转前、旋转中、旋转后及空闲动作默认仍返回 false。

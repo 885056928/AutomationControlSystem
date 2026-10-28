@@ -27,27 +27,11 @@ public sealed class MainModuleActionTests
             await vm.InitializeMotionAsync();
 
             Assert.True(vm.SpecialActionCommand.CanExecute(action));
-            var request = Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand).ExecuteAsync(action);
-            if (action == "Reset")
-            {
-                await WaitForState(main, ModuleState.Homing);
-                foreach (var child in main.Modules.Values)
-                {
-                    await WaitForState(child, ModuleState.Homing);
-                }
-                // 空实现的子模块尚未报告完成，整机应持续等待；关闭可取消该请求。
-                Assert.False(request.IsCompleted);
-                await vm.ShutdownMotionAsync();
-                await request;
-            }
-            else
-            {
-                await request;
-                await WaitForState(main, expected);
-                await Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand).ExecuteAsync(action);
-                await WaitForState(main, expected);
-                Assert.All(main.Modules.Values, module => Assert.Equal(ModuleState.Idle, module.State));
-            }
+            await Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand).ExecuteAsync(action)
+                .WaitAsync(TimeSpan.FromSeconds(10));
+            await WaitForState(main, expected);
+            var expectedChildState = action == "Reset" ? ModuleState.HomingCompleted : ModuleState.Idle;
+            Assert.All(main.Modules.Values, module => Assert.Equal(expectedChildState, module.State));
         }
         finally
         {

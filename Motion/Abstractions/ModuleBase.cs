@@ -309,8 +309,13 @@ public abstract class ModuleBase : IAsyncDisposable
         };
     }
 
-    /// <summary>回零动作。真实完成返回 true；未完成返回 false，下轮继续调用，默认不报告完成。</summary>
-    protected virtual bool ExecuteHome(CancellationToken cancellationToken) => false;
+    /// <summary>回零动作默认直接完成；需要设备回零的模块应重写，未完成返回 false，完成返回 true。</summary>
+    protected virtual bool ExecuteHome(CancellationToken cancellationToken)
+    {
+        // 默认空流程不等待设备；取消时仍须退出，完成状态和次数由循环统一提交。
+        cancellationToken.ThrowIfCancellationRequested();
+        return true;
+    }
 
     /// <summary>旋转前动作。真实完成返回 true；未完成返回 false，下轮继续调用，默认不报告完成。</summary>
     protected virtual bool ExecuteBeforeRotation(CancellationToken cancellationToken) => false;

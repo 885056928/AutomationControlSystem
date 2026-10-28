@@ -189,9 +189,11 @@ public sealed class MessageDialogTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ResetProgress_BlocksDismissalAndClosesWhenPendingChildFlowIsCancelled(bool light)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task ResetProgress_BlocksDismissalAndClosesAfterCompletionOrCancellation(bool light, bool cancel)
     {
         await StaTestRunner.RunAsync(() =>
         {
@@ -235,13 +237,26 @@ public sealed class MessageDialogTests
                     { RoutedEvent = Keyboard.PreviewKeyDownEvent });
                     Assert.True(dialog.IsOpen);
                     Capture(window, light ? "reset-progress-light.png" : "reset-progress-dark.png");
-                    // 子模块动作尚未实现，退出取消真实等待后应自动关闭弹窗。
-                    await vm.ShutdownMotionAsync();
-                    await Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand).ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(3));
+                    var execution = Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand).ExecutionTask!;
+                    if (cancel)
+                    {
+                        await vm.ShutdownMotionAsync();
+                    }
+                    else
+                    {
+                        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+                        while (dialog.Message != Language.Services.LanguageManager.GetString("Module_ResetCompleted"))
+                            await Task.Delay(20, timeout.Token);
+                        Assert.True(dialog.IsOpen);
+                        Assert.False(execution.IsCompleted);
+                        Capture(window, light ? "reset-completed-light.png" : "reset-completed-dark.png");
+                    }
+                    await execution.WaitAsync(TimeSpan.FromSeconds(5));
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     Assert.False(vm.IsResetting);
                     Assert.False(dialog.IsOpen);
-                    Assert.False(source.IsEnabled);
+                    Assert.Equal(!cancel, source.IsEnabled);
+                    if (!cancel) Assert.True(source.IsKeyboardFocused);
                 }
                 catch (Exception error)
                 {

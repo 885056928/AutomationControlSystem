@@ -37,13 +37,13 @@ public sealed class MainModuleRegistrationTests
     public async Task Initialize_ReusesExistingModuleWithItsCurrentState()
     {
         var flipper = new FlipperModule();
-        flipper.ChangeState(ModuleState.Homing);
+        flipper.ChangeState(ModuleState.BeforeRotation);
         await using var modules = new ModuleCollection(new ModuleBase[] { flipper });
         await using var main = new MainModule();
         main.Initialize(modules);
 
         Assert.Same(flipper, modules[ModuleNames.FlipperModule]);
-        Assert.Equal(ModuleState.Homing, flipper.State);
+        Assert.Equal(ModuleState.BeforeRotation, flipper.State);
         Assert.Equal(9, modules.Count);
     }
 

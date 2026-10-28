@@ -203,8 +203,13 @@ public sealed class ModuleBaseStateTests
         Assert.Throws<ObjectDisposedException>(() => module.ChangeState(ModuleState.Homing));
     }
 
-    [Fact]
-    public async Task UnimplementedAction_DoesNotPretendItHasCompleted()
+    [Theory]
+    [InlineData(ModuleState.Homing, ModuleState.HomingCompleted, 1)]
+    [InlineData(ModuleState.BeforeRotation, ModuleState.BeforeRotation, 0)]
+    [InlineData(ModuleState.Rotating, ModuleState.Rotating, 0)]
+    [InlineData(ModuleState.AfterRotation, ModuleState.AfterRotation, 0)]
+    [InlineData(ModuleState.Idle, ModuleState.Idle, 0)]
+    public async Task DefaultActions_OnlyHomeCompletesAutomatically(ModuleState active, ModuleState expected, long completionCount)
     {
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var ticks = 0;
@@ -212,10 +217,11 @@ public sealed class ModuleBaseStateTests
         {
             if (Interlocked.Increment(ref ticks) >= 3) ready.TrySetResult();
         });
-        module.ChangeState(ModuleState.Homing);
+        module.ChangeState(active);
         module.Start();
         await ready.Task.WaitAsync(TestTimeout);
-        Assert.Equal(ModuleState.Homing, module.State);
+        Assert.Equal(expected, module.State);
+        Assert.Equal(completionCount, module.HomeCompletionCount);
         Assert.Null(module.LastException);
     }
 
