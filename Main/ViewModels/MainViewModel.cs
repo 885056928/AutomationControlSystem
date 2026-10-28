@@ -92,9 +92,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private Task? _motionShutdownTask;
     private bool _modulesInitialized;
     private bool _isResetting;
+    private bool _resetCompleted;
     private Task? _resetTask;
     private CancellationTokenSource? _resetWaitCancellation;
     private static readonly TimeSpan ResetStatePollInterval = TimeSpan.FromMilliseconds(50);
+    private static readonly TimeSpan ResetCompletionDisplayDuration = TimeSpan.FromSeconds(3);
     private bool _motionClosing;
     private string _motionStartupKey = "Motion_StartupPending";
     private string _motionStartupDetail = string.Empty;
@@ -106,12 +108,16 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// <summary>主界面可显示的运行就绪状态，与当前角色是否具有复位/开始权限分开判断。</summary>
     public bool IsStartupReady => _modulesInitialized && !_motionClosing && !_sessionEnded
         && Modules[ModuleNames.MainModule].IsRunning;
-    /// <summary>本次整机复位尚未结束，绑定统一等待弹窗。</summary>
+    /// <summary>复位及完成提示期间保持弹窗打开，避免重复操作。</summary>
     public bool IsResetting
     {
         get => _isResetting;
         private set => SetProperty(ref _isResetting, value);
     }
+    /// <summary>统一复位弹窗正文，完成后切换为结果提示并保留三秒。</summary>
+    public string ResetDialogMessage => LanguageManager.GetString(
+        _resetCompleted ? "Module_ResetCompleted" : "Module_ResetInProgress");
+
     private readonly DispatcherTimer _clockTimer;
     private readonly ILogService? _logService;
     private BasicConfigService? _basicConfigService;
@@ -507,7 +513,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>显示复位等待框，直到本次回零计数增加且状态完成；退出时取消等待并关闭弹窗。</summary>
+    /// <summary>等待本次回零完成，成功提示显示三秒后自动关闭；退出可取消等待。</summary>
     private async Task ResetMainModuleAsync()
     {
         var main = (MainModule)Modules[ModuleNames.MainModule];
@@ -518,6 +524,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         try
         {
             if (!RequestMainModuleState("Reset", ModuleState.Homing)) return;
+            _resetCompleted = false;
+            OnPropertyChanged(nameof(ResetDialogMessage));
             IsResetting = true;
             RefreshSpecialActionAvailability();
             while (true)
@@ -535,10 +543,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _motionStartupDetail = string.Empty;
             OnPropertyChanged(nameof(MotionStartupMessage));
             _logService?.Operation("主模块回零流程完成", "MainWindow");
+            _resetCompleted = true;
+            OnPropertyChanged(nameof(ResetDialogMessage));
+            // 三秒仅用于展示成功结果，不参与回零完成判断；退出时立即取消，避免拖延关闭。
+            await Task.Delay(ResetCompletionDisplayDuration, cancellation.Token);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
-            // 关闭流程会取消界面等待，模块线程由统一关闭入口协作退出，不报告复位成功。
+            // 关闭时取消回零等待或成功提示停留；仅真实完成的回零才会在此前记录成功。
         }
         catch (Exception error)
         {
@@ -643,6 +655,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(nameof(RecipeStatusMessage));
         OnPropertyChanged(nameof(MotionStartupMessage));
+        OnPropertyChanged(nameof(ResetDialogMessage));
         foreach (var menuItem in MenuItems)
         {
             menuItem.RefreshLocalization();

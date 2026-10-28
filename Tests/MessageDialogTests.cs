@@ -202,6 +202,7 @@ public sealed class MessageDialogTests
             var source = new Button { Content = "整机复位", Command = vm.SpecialActionCommand, CommandParameter = "Reset", Width = 120, Height = 40 };
             var dialog = new MessageDialog { Title = "整机复位", Message = "正在复位…", IsBusy = true };
             dialog.SetBinding(MessageDialog.IsOpenProperty, new Binding(nameof(vm.IsResetting)) { Source = vm, Mode = BindingMode.OneWay });
+            dialog.SetBinding(MessageDialog.MessageProperty, new Binding(nameof(vm.ResetDialogMessage)) { Source = vm });
             var grid = new Grid();
             grid.Children.Add(source);
             grid.Children.Add(dialog);
@@ -221,6 +222,7 @@ public sealed class MessageDialogTests
                     Assert.True(vm.IsResetting);
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     Assert.True(dialog.IsOpen);
+                    Assert.Equal(Language.Services.LanguageManager.GetString("Module_ResetInProgress"), dialog.Message);
                     Assert.True(dialog.IsKeyboardFocused);
                     Assert.False(source.Focus());
                     var progress = Assert.IsType<ProgressBar>(dialog.FindName("BusyProgress"));

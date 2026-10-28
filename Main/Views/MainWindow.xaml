@@ -746,6 +746,6 @@
             IsOpen="{Binding IsResetting, Mode=OneWay}"
             IsBusy="True"
             Title="{DynamicResource Right_FullReset}"
-            Message="{DynamicResource Module_ResetInProgress}" />
+            Message="{Binding ResetDialogMessage}" />
     </Grid>
 </Window>
