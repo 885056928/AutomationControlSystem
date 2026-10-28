@@ -112,8 +112,16 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public bool IsResetting
     {
         get => _isResetting;
-        private set => SetProperty(ref _isResetting, value);
+        private set
+        {
+            if (SetProperty(ref _isResetting, value)) NotifyResetDialogState();
+        }
     }
+    /// <summary>回零尚未完成时显示等待弹窗。</summary>
+    public bool IsResetInProgress => IsResetting && !_resetCompleted;
+    /// <summary>本轮回零已完成，显示独立完成弹窗至三秒停留结束。</summary>
+    public bool IsResetCompleted => IsResetting && _resetCompleted;
+
     /// <summary>统一复位弹窗正文，完成后切换为结果提示并保留三秒。</summary>
     public string ResetDialogMessage => LanguageManager.GetString(
         _resetCompleted ? "Module_ResetCompleted" : "Module_ResetInProgress");
@@ -525,7 +533,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             if (!RequestMainModuleState("Reset", ModuleState.Homing)) return;
             _resetCompleted = false;
-            OnPropertyChanged(nameof(ResetDialogMessage));
+            NotifyResetDialogState();
             IsResetting = true;
             RefreshSpecialActionAvailability();
             while (true)
@@ -544,7 +552,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(MotionStartupMessage));
             _logService?.Operation("主模块回零流程完成", "MainWindow");
             _resetCompleted = true;
-            OnPropertyChanged(nameof(ResetDialogMessage));
+            NotifyResetDialogState();
             // 三秒仅用于展示成功结果，不参与回零完成判断；退出时立即取消，避免拖延关闭。
             await Task.Delay(ResetCompletionDisplayDuration, cancellation.Token);
         }
@@ -564,6 +572,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             RefreshSpecialActionAvailability();
         }
         if (failure is not null) ReportSpecialActionError(failure);
+    }
+
+    /// <summary>先关闭等待弹窗再显示完成弹窗，避免两个模态层同时拦截输入。</summary>
+    private void NotifyResetDialogState()
+    {
+        OnPropertyChanged(nameof(ResetDialogMessage));
+        OnPropertyChanged(nameof(IsResetInProgress));
+        OnPropertyChanged(nameof(IsResetCompleted));
     }
 
     /// <summary>异步按钮操作在命令边界反馈异常，等待框已由流程 finally 关闭。</summary>

@@ -27,6 +27,7 @@ public partial class MessageDialog : UserControl, INotifyPropertyChanged
     public event EventHandler? Declined;
 
     public static readonly DependencyProperty IsOpenProperty = DependencyProperty.Register(nameof(IsOpen), typeof(bool), typeof(MessageDialog), new PropertyMetadata(false, OnOpenChanged));
+    public static readonly DependencyProperty FocusReturnTargetProperty = DependencyProperty.Register(nameof(FocusReturnTarget), typeof(UIElement), typeof(MessageDialog), new PropertyMetadata(null));
     public static readonly DependencyProperty IsBusyProperty = DependencyProperty.Register(nameof(IsBusy), typeof(bool), typeof(MessageDialog), new PropertyMetadata(false, OnBusyChanged));
     public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(nameof(Title), typeof(string), typeof(MessageDialog), new PropertyMetadata("提示"));
     public static readonly DependencyProperty MessageProperty = DependencyProperty.Register(nameof(Message), typeof(string), typeof(MessageDialog), new PropertyMetadata(""));
@@ -40,6 +41,8 @@ public partial class MessageDialog : UserControl, INotifyPropertyChanged
     public static readonly DependencyProperty NoTextProperty = DependencyProperty.Register(nameof(NoText), typeof(string), typeof(MessageDialog), new PropertyMetadata("否"));
     public static readonly DependencyProperty NoCommandProperty = DependencyProperty.Register(nameof(NoCommand), typeof(ICommand), typeof(MessageDialog), new PropertyMetadata(null, OnConfirmCommandChanged));
 
+    /// <summary>连续弹窗切换时指定最终恢复焦点的控件；未指定时沿用打开前的焦点。</summary>
+    public UIElement? FocusReturnTarget { get => (UIElement?)GetValue(FocusReturnTargetProperty); set => SetValue(FocusReturnTargetProperty, value); }
     public bool IsOpen { get => (bool)GetValue(IsOpenProperty); set => SetValue(IsOpenProperty, value); }
     /// <summary>等待业务完成的模式，隐藏操作按钮并阻止手动关闭，由业务状态自动关闭。</summary>
     public bool IsBusy { get => (bool)GetValue(IsBusyProperty); set => SetValue(IsBusyProperty, value); }
@@ -117,7 +120,9 @@ public partial class MessageDialog : UserControl, INotifyPropertyChanged
         _host.PreviewGotKeyboardFocus -= OnHostPreviewGotKeyboardFocus;
         _host.PreviewMouseDown -= OnHostPreviewMouseDown;
         _host = null;
-        if (restoreFocus && _previousFocus is UIElement { IsVisible: true } previous)
+        // 后续弹窗打开前的焦点可能属于已关闭的等待框，允许视图指定真正的来源控件。
+        var returnTarget = FocusReturnTarget ?? _previousFocus as UIElement;
+        if (restoreFocus && returnTarget is { IsVisible: true } previous)
         {
             if (previous.IsEnabled) previous.Focus();
             else if (IsBusy)

@@ -203,12 +203,16 @@ public sealed class MessageDialogTests
                 new MotionControlManager(new ConfiguredMotionControllerTests.RecordingController("Offline"), new RuntimeDataStore()));
             var source = new Button { Content = "整机复位", Command = vm.SpecialActionCommand, CommandParameter = "Reset", Width = 120, Height = 40 };
             var dialog = new MessageDialog { Title = "整机复位", Message = "正在复位…", IsBusy = true };
-            dialog.SetBinding(MessageDialog.IsOpenProperty, new Binding(nameof(vm.IsResetting)) { Source = vm, Mode = BindingMode.OneWay });
-            dialog.SetBinding(MessageDialog.MessageProperty, new Binding(nameof(vm.ResetDialogMessage)) { Source = vm });
+            dialog.SetBinding(MessageDialog.IsOpenProperty, new Binding("IsResetInProgress") { Mode = BindingMode.OneWay });
+            dialog.SetBinding(MessageDialog.MessageProperty, new Binding(nameof(vm.ResetDialogMessage)));
             var grid = new Grid();
             grid.Children.Add(source);
             grid.Children.Add(dialog);
-            var window = new Window { Width = 680, Height = 360, Content = grid };
+            var completedDialog = new MessageDialog { Title = "整机回零完成", IsBusy = true, FocusReturnTarget = source };
+            completedDialog.SetBinding(MessageDialog.IsOpenProperty, new Binding("IsResetCompleted") { Mode = BindingMode.OneWay });
+            completedDialog.SetBinding(MessageDialog.MessageProperty, new Binding(nameof(vm.ResetDialogMessage)));
+            grid.Children.Add(completedDialog);
+            var window = new Window { Width = 680, Height = 360, Content = grid, DataContext = vm };
             window.Resources.MergedDictionaries.Add(new ResourceDictionary
             {
                 Source = new Uri(light ? "/WpfControlLibrary;component/Themes/IndustrialLightTheme.xaml" : "/WpfControlLibrary;component/Themes/IndustrialTheme.xaml", UriKind.Relative)
@@ -245,9 +249,12 @@ public sealed class MessageDialogTests
                     else
                     {
                         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
-                        while (dialog.Message != Language.Services.LanguageManager.GetString("Module_ResetCompleted"))
+                        while (!completedDialog.IsOpen)
                             await Task.Delay(20, timeout.Token);
-                        Assert.True(dialog.IsOpen);
+                        await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                        Assert.False(dialog.IsOpen);
+                        Assert.True(completedDialog.IsVisible);
+                        Assert.Equal(Language.Services.LanguageManager.GetString("Module_ResetCompleted"), completedDialog.Message);
                         Assert.False(execution.IsCompleted);
                         Capture(window, light ? "reset-completed-light.png" : "reset-completed-dark.png");
                     }
@@ -255,6 +262,7 @@ public sealed class MessageDialogTests
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     Assert.False(vm.IsResetting);
                     Assert.False(dialog.IsOpen);
+                    Assert.False(completedDialog.IsOpen);
                     Assert.Equal(!cancel, source.IsEnabled);
                     if (!cancel) Assert.True(source.IsKeyboardFocused);
                 }

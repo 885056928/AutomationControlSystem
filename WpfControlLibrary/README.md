@@ -27,3 +27,5 @@ bool accepted = MessageDialogService.Confirm("是否继续？", "操作确认", 
 ## 业务等待弹窗
 
 MessageDialog.IsBusy 默认为 false；设置 true 时显示主题色不确定进度条，隐藏确认/否/取消按钮，拦截 Enter、Escape 和按钮关闭，由绑定的 IsOpen 在业务完成或失败后关闭。等待模式将焦点留在弹窗自身，关闭后恢复来源；异步命令仍暂时禁用来源按钮时，等下一次界面空闲再恢复焦点。Main 整机复位以 IsResetting 单向绑定 IsOpen，显示“正在复位…”，复用现有圆角、边框、主题及背景输入拦截行为。
+
+连续弹窗切换时，后一个 MessageDialog 可通过 FocusReturnTarget 指定最终恢复焦点的来源控件，避免打开前焦点指向已经关闭的等待弹窗。未设置时沿用原有焦点恢复方式。Main 的独立复位完成弹窗使用此属性，显示三秒后关闭并恢复整机复位按钮焦点。

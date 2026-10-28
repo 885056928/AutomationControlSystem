@@ -662,6 +662,7 @@
                             Text="{DynamicResource Right_SpecialFunctions}" />
                         <StackPanel x:Name="SpecialActionsPanel">
                             <Button
+                                x:Name="FullResetButton"
                                 Command="{Binding SpecialActionCommand}"
                                 CommandParameter="Reset"
                                 Content="{DynamicResource Right_FullReset}"
@@ -743,9 +744,18 @@
             x:Name="ResetProgressDialog"
             Grid.RowSpan="3"
             Panel.ZIndex="100"
-            IsOpen="{Binding IsResetting, Mode=OneWay}"
+            IsOpen="{Binding IsResetInProgress, Mode=OneWay}"
             IsBusy="True"
             Title="{DynamicResource Right_FullReset}"
             Message="{Binding ResetDialogMessage}" />
+        <UI:MessageDialog
+            x:Name="ResetCompletedDialog"
+            Grid.RowSpan="3"
+            Panel.ZIndex="100"
+            IsOpen="{Binding IsResetCompleted, Mode=OneWay}"
+            FocusReturnTarget="{Binding ElementName=FullResetButton}"
+            IsBusy="True"
+            Title="{DynamicResource Module_ResetCompleted}"
+            Message="{DynamicResource Module_ResetCompleted}" />
     </Grid>
 </Window>
