@@ -96,7 +96,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private Task? _resetTask;
     private CancellationTokenSource? _resetWaitCancellation;
     private static readonly TimeSpan ResetStatePollInterval = TimeSpan.FromMilliseconds(50);
-    private static readonly TimeSpan ResetCompletionDisplayDuration = TimeSpan.FromSeconds(3);
+    private TaskCompletionSource? _resetCompletionDismissed;
     private bool _motionClosing;
     private string _motionStartupKey = "Motion_StartupPending";
     private string _motionStartupDetail = string.Empty;
@@ -551,10 +551,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _motionStartupDetail = string.Empty;
             OnPropertyChanged(nameof(MotionStartupMessage));
             _logService?.Operation("主模块回零流程完成", "MainWindow");
+            _resetCompletionDismissed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             _resetCompleted = true;
             NotifyResetDialogState();
-            // 三秒仅用于展示成功结果，不参与回零完成判断；退出时立即取消，避免拖延关闭。
-            await Task.Delay(ResetCompletionDisplayDuration, cancellation.Token);
+            // 展示时长交给定时控件，从实际显示开始计时；手动关闭及退出均可及时结束等待。
+            await _resetCompletionDismissed.Task.WaitAsync(cancellation.Token);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
@@ -568,10 +569,17 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         finally
         {
             _resetWaitCancellation = null;
+            _resetCompletionDismissed = null;
             IsResetting = false;
             RefreshSpecialActionAvailability();
         }
         if (failure is not null) ReportSpecialActionError(failure);
+    }
+
+    /// <summary>完成提示自动或手动关闭后结束提示等待；回零尚未完成时不会中断设备流程。</summary>
+    public void DismissResetCompletion()
+    {
+        if (IsResetCompleted) _resetCompletionDismissed?.TrySetResult();
     }
 
     /// <summary>先关闭等待弹窗再显示完成弹窗，避免两个模态层同时拦截输入。</summary>

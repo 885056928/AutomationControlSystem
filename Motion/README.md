@@ -220,7 +220,7 @@ Main 主界面右侧“整机复位”（Reset）和“开始”（Start）继�
 
 MainModule.ExecuteHome 在本模块线程中使用可取消等待停留 5 秒，取消后立即退出且不增加 HomeCompletionCount。附属模块全部完成本轮回零后返回 true，基类统一增加完成计数并转入 HomingCompleted。等待是当前需求指定的流程间隔，不作为未来设备回零完成判断的替代。
 
-MainViewModel 的 SpecialActionCommand 改为 AsyncRelayCommand，复位请求成功后通过 IsResetInProgress 请求主界面打开独立进度窗口。界面每 50ms 检查本次完成计数及状态，实际完成后关闭进度窗口，待该窗口退出模态循环后再打开另一个独立完成窗口，停留 3 秒自动关闭，显示间隔不参与完成判断；旧 HomingCompleted 状态不能提前结束新一轮等待。等待使用 async/await，不阻塞界面。复位期间禁用重复提交，成功在底部显示整机复位完成；模块停止或异常关闭等待框并反馈真实原因。退出先取消界面等待及模块线程，等待跟踪任务完成后再关闭窗口。
+MainViewModel 的 SpecialActionCommand 改为 AsyncRelayCommand，复位请求成功后通过 IsResetInProgress 请求主界面打开独立进度窗口。界面每 50ms 检查本次完成计数及状态，实际完成后关闭进度窗口，待该窗口退出模态循环后再打开另一个独立 TimedMessageDialog 完成窗口，由控件显示 3 秒后自动关闭或手动提前关闭，显示间隔不参与完成判断；旧 HomingCompleted 状态不能提前结束新一轮等待。等待使用 async/await，不阻塞界面。复位期间禁用重复提交，成功在底部显示整机复位完成；模块停止或异常关闭等待框并反馈真实原因。退出先取消界面等待及模块线程，等待跟踪任务完成后再关闭窗口。
 
 登录页静默等待，不显示初始化提示，等待期间仍禁止重复登录。MainViewModel.IsStartupReady 表示运行资源已准备就绪，登录流程 await InitializeMotionAsync 后检查该状态，再创建并 Show 主窗口；原 ContentRendered 初始化入口已移除。该状态与角色权限分开，具备 Reset/Start 权限的用户首次看到窗口即可操作；无权限用户正常进入但按钮保持禁用。失败后释放当前模型并留在登录页，重新登录创建新会话；登录窗口在准备期间关闭时会取消连接并等待正在准备的模型与任务退出。
 

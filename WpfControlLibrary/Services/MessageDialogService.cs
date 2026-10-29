@@ -15,6 +15,21 @@ public static class MessageDialogService
     /// <summary>显示可手动关闭的定时信息窗口，显示指定时长后自动返回；须在 UI 线程调用。</summary>
     public static void ShowTimedInformation(string message, TimeSpan autoCloseDelay, string? title = null, string? closeText = null, Window? owner = null)
     {
+        var window = CreateTimedInformationWindow(message, autoCloseDelay, title, closeText, owner);
+        try
+        {
+            window.ShowDialog();
+        }
+        finally
+        {
+            // ShowDialog 异常返回时同样停止控件计时，工厂注册的关闭事件负责回收窗口。
+            ((TimedMessageDialog)window.Content).IsOpen = false;
+        }
+    }
+
+    /// <summary>创建可跟踪生命周期的独立定时信息窗口，供视图协调进度及完成窗口的切换。</summary>
+    public static Window CreateTimedInformationWindow(string message, TimeSpan autoCloseDelay, string? title = null, string? closeText = null, Window? owner = null)
+    {
         var dialog = new TimedMessageDialog { Message = message, AutoCloseDelay = autoCloseDelay };
         if (title is not null) dialog.Title = title;
         if (closeText is not null) dialog.ConfirmText = closeText;
@@ -22,21 +37,21 @@ public static class MessageDialogService
         var window = CreateWindow(dialog, owner);
         if (owner is not null) window.Resources.MergedDictionaries.Add(owner.Resources);
         dialog.Closed += OnTimedDialogClosed;
-        try
-        {
-            dialog.IsOpen = true;
-            window.ShowDialog();
-        }
-        finally
-        {
-            // 所属窗口退出或 Alt+F4 也要停止计时；先解除事件，避免再次关闭已退出的窗口。
-            dialog.Closed -= OnTimedDialogClosed;
-            dialog.IsOpen = false;
-        }
+        window.Closed += OnTimedWindowClosed;
+        dialog.IsOpen = true;
+        return window;
 
         void OnTimedDialogClosed(object? sender, EventArgs args)
         {
             window.Close();
+        }
+
+        void OnTimedWindowClosed(object? sender, EventArgs args)
+        {
+            // 原生关闭及所属窗口退出也结束控件状态；先解除事件，防止关闭递归。
+            dialog.Closed -= OnTimedDialogClosed;
+            window.Closed -= OnTimedWindowClosed;
+            dialog.IsOpen = false;
         }
     }
 

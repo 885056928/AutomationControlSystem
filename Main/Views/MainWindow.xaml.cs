@@ -31,6 +31,7 @@ public partial class MainWindow : Window
         _userService.AccessChanged += OnAccessChanged;
     }
 
+    private static readonly TimeSpan ResetCompletionDisplayDuration = TimeSpan.FromSeconds(3);
     private const int WmGetMinMaxInfo = 0x0024;
     private const uint MonitorDefaultToNearest = 0x00000002;
     private readonly IUserService _userService;
@@ -74,7 +75,7 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>窗口显示属于纯视图行为，回零状态及三秒停留仍由 ViewModel 管理。</summary>
+    /// <summary>窗口显示属于纯视图行为，回零状态由 ViewModel 管理，完成提示的显示时长由定时控件管理。</summary>
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs args)
     {
         if (args.PropertyName is nameof(MainViewModel.IsResetInProgress) or nameof(MainViewModel.IsResetCompleted))
@@ -97,11 +98,15 @@ public partial class MainWindow : Window
         if (_shutdownInProgress || !IsVisible || !showProgress && !showCompleted) return;
         var messageKey = showCompleted ? "Module_ResetCompleted" : "Module_ResetInProgress";
         var titleKey = showCompleted ? "Module_ResetCompleted" : "Right_FullReset";
-        var window = MessageDialogService.CreateBusyWindow(
-            LanguageManager.GetString(messageKey), LanguageManager.GetString(titleKey), this, showProgress: !showCompleted);
+        var window = showCompleted
+            ? MessageDialogService.CreateTimedInformationWindow(
+                LanguageManager.GetString(messageKey), ResetCompletionDisplayDuration, LanguageManager.GetString(titleKey), owner: this)
+            : MessageDialogService.CreateBusyWindow(
+                LanguageManager.GetString(messageKey), LanguageManager.GetString(titleKey), this);
         _resetDialogWindow = window;
         _resetDialogShowsCompletion = showCompleted;
         window.Closing += OnResetDialogClosing;
+        if (showCompleted) window.Closed += OnResetCompletionClosed;
         try
         {
             window.ShowDialog();
@@ -109,17 +114,30 @@ public partial class MainWindow : Window
         finally
         {
             window.Closing -= OnResetDialogClosing;
+            window.Closed -= OnResetCompletionClosed;
             _resetDialogWindow = null;
             // 旧窗口的模态循环完全返回后再打开新窗口，确保进度和完成窗口不会重叠。
             Dispatcher.BeginInvoke(new Action(UpdateResetDialogWindow));
-            if (viewModel?.IsResetting == false && FullResetButton.IsEnabled) FullResetButton.Focus();
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(RestoreResetButtonFocus));
         }
+    }
+
+    /// <summary>完成提示关闭后等待异步命令恢复可用，再恢复来源按钮焦点。</summary>
+    private void RestoreResetButtonFocus()
+    {
+        if (!_shutdownInProgress && DataContext is MainViewModel { IsResetting: false } && FullResetButton.IsEnabled)
+            FullResetButton.Focus();
     }
 
     private void OnResetDialogClosing(object? sender, CancelEventArgs args)
     {
-        // 用户关闭提示不代表取消设备回零，只允许状态转换或所属窗口退出时关闭。
-        if (!_closingResetDialog) args.Cancel = true;
+        // 回零进度不能手动关闭；完成信息允许点击关闭、Escape 或定时关闭。
+        if (!_closingResetDialog && !_resetDialogShowsCompletion) args.Cancel = true;
+    }
+
+    private void OnResetCompletionClosed(object? sender, EventArgs args)
+    {
+        if (DataContext is MainViewModel viewModel) viewModel.DismissResetCompletion();
     }
 
     private void CloseResetDialogWindow()

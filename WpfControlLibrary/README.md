@@ -30,9 +30,9 @@ MessageDialog.IsBusy 默认为 false；设置 true 时显示主题色不确定�
 
 连续弹窗切换时，后一个 MessageDialog 可通过 FocusReturnTarget 指定最终恢复焦点的来源控件，避免打开前焦点指向已经关闭的等待弹窗。未设置时沿用原有焦点恢复方式。Main 的复位提示现在使用两个独立窗口，窗口关闭后由主视图恢复整机复位按钮焦点。
 
-MessageDialogService.CreateBusyWindow(message, title, owner, showProgress: true) 创建复用统一控件的独立等待窗口，调用方在 UI 调度回调内使用 ShowDialog 并按 ViewModel 的真实状态关闭；工厂本身不启动计时或执行设备业务。Main 分别创建进度和完成窗口，旧窗口的 ShowDialog 返回后才允许打开新窗口；三秒显示时间沿用原 ViewModel，退出时关闭活动窗口并取消等待。
+MessageDialogService.CreateBusyWindow(message, title, owner, showProgress: true) 创建复用统一控件的独立等待窗口，调用方在 UI 调度回调内使用 ShowDialog 并按 ViewModel 的真实状态关闭；工厂本身不启动计时或执行设备业务。Main 的进度窗口使用此入口；完成窗口改用 CreateTimedInformationWindow，旧窗口的 ShowDialog 返回后才允许打开新窗口。三秒时间由 TimedMessageDialog 从实际显示时开始计时，关闭后通知 ViewModel 结束提示等待，退出时关闭活动窗口并取消等待。
 
-完成提示窗口使用 showProgress: false（对应 MessageDialog.ShowBusyProgress = false），只显示完成信息，不再显示进度条；IsBusy 仍阻止确认或 Escape 提前关闭，自动关闭由业务状态控制。
+一般业务等待窗口可设置 showProgress: false 隐藏进度条，IsBusy 仍阻止手动关闭。Main 的复位完成提示不再使用业务等待模式，而使用有关闭按钮的 TimedMessageDialog。
 
 
 ## 定时信息弹窗
@@ -57,3 +57,5 @@ MessageDialogService.ShowTimedInformation(
 ```
 
 控件加载且打开后才开始计时；手动关闭、自动关闭或卸载时停止 DispatcherTimer，不创建后台线程。重新打开/重新加载，以及显示期间修改 AutoCloseDelay，均重新使用完整时长。`Closed` 事件在 IsOpen 从 true 变为 false 时触发一次，可用于页面的收尾处理。独立窗口正常关闭及所属窗口退出也会清理计时，不修改设备或保存业务。
+
+需要由视图跟踪独立窗口时，可调用 `CreateTimedInformationWindow(message, autoCloseDelay, title, closeText, owner)` 再 `ShowDialog()`。窗口工厂自动连接控件关闭和窗口关闭，并在原生窗口关闭时清理计时。Main 的完成窗口通过 Closed 通知 MainViewModel.DismissResetCompletion，不再由 ViewModel 另外计时；手动关闭可立即恢复操作，回零过程中调用此通知不影响设备流程。

@@ -18,6 +18,7 @@ public sealed class MainModuleActionTests
         var users = new FakeUserService();
         Assert.True(users.Authenticate("engineer", "123456"));
         using var vm = Create(users);
+        vm.PropertyChanged += OnResetStateChanged;
         try
         {
             Assert.False(vm.SpecialActionCommand.CanExecute(action));
@@ -35,7 +36,12 @@ public sealed class MainModuleActionTests
         }
         finally
         {
+            vm.PropertyChanged -= OnResetStateChanged;
             await vm.ShutdownMotionAsync();
+        }
+        void OnResetStateChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+        {
+            if (args.PropertyName == nameof(vm.IsResetCompleted) && vm.IsResetCompleted) vm.DismissResetCompletion();
         }
     }
 

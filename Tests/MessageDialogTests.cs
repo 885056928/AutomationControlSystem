@@ -189,11 +189,13 @@ public sealed class MessageDialogTests
     }
 
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    public async Task ResetProgress_BlocksDismissalAndClosesAfterCompletionOrCancellation(bool light, bool cancel)
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, true)]
+    public async Task ResetProgress_BlocksDismissalAndClosesAfterCompletionOrCancellation(bool light, bool cancel, bool manual)
     {
         await StaTestRunner.RunAsync(() =>
         {
@@ -208,7 +210,8 @@ public sealed class MessageDialogTests
             var grid = new Grid();
             grid.Children.Add(source);
             grid.Children.Add(dialog);
-            var completedDialog = new MessageDialog { Title = "整机回零完成", IsBusy = true, FocusReturnTarget = source };
+            var completedDialog = new TimedMessageDialog { Title = "整机回零完成", AutoCloseDelay = TimeSpan.FromSeconds(3), FocusReturnTarget = source };
+            completedDialog.Closed += (_, _) => vm.DismissResetCompletion();
             completedDialog.SetBinding(MessageDialog.IsOpenProperty, new Binding("IsResetCompleted") { Mode = BindingMode.OneWay });
             completedDialog.SetBinding(MessageDialog.MessageProperty, new Binding(nameof(vm.ResetDialogMessage)));
             grid.Children.Add(completedDialog);
@@ -257,8 +260,11 @@ public sealed class MessageDialogTests
                         Assert.Equal(Language.Services.LanguageManager.GetString("Module_ResetCompleted"), completedDialog.Message);
                         Assert.False(execution.IsCompleted);
                         Capture(window, light ? "reset-completed-light.png" : "reset-completed-dark.png");
+                        var close = Assert.IsType<Button>(completedDialog.FindName("ConfirmButton"));
+                        Assert.True(close.IsVisible);
+                        if (manual) close.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     }
-                    await execution.WaitAsync(TimeSpan.FromSeconds(5));
+                    await execution.WaitAsync(TimeSpan.FromSeconds(manual ? 1 : 5));
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     Assert.False(vm.IsResetting);
                     Assert.False(dialog.IsOpen);

@@ -11,7 +11,7 @@ namespace Tests;
 public sealed class MainResetProgressTests
 {
     [Fact]
-    public async Task Reset_DefaultChildrenCompleteAndSuccessClosesAfterThreeSecondsForEachRequest()
+    public async Task Reset_DefaultChildrenCompleteAndDismissalFinishesEachRequest()
     {
         using var vm = Create();
         try
@@ -22,13 +22,11 @@ public sealed class MainResetProgressTests
             for (var cycle = 1; cycle <= 2; cycle++)
             {
                 var shown = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                var elapsed = new System.Diagnostics.Stopwatch();
                 void OnMessageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
                 {
                     if (args.PropertyName == nameof(vm.ResetDialogMessage) &&
                         vm.ResetDialogMessage == Language.Services.LanguageManager.GetString("Module_ResetCompleted"))
                     {
-                        elapsed.Start();
                         shown.TrySetResult();
                     }
                 }
@@ -50,8 +48,8 @@ public sealed class MainResetProgressTests
                         Assert.Equal(ModuleState.HomingCompleted, module.State);
                         Assert.Equal(cycle, module.HomeCompletionCount);
                     });
-                    await reset.WaitAsync(TimeSpan.FromSeconds(5));
-                    Assert.True(elapsed.Elapsed >= TimeSpan.FromSeconds(2.9));
+                    vm.DismissResetCompletion();
+                    await reset.WaitAsync(TimeSpan.FromSeconds(1));
                     Assert.False(vm.IsResetting);
                     Assert.True(command.CanExecute("Reset"));
                 }
@@ -138,6 +136,39 @@ public sealed class MainResetProgressTests
             await reset.WaitAsync(TimeSpan.FromSeconds(3));
             Assert.False(vm.IsResetting);
             Assert.Contains(Language.Services.LanguageManager.GetString("Module_ResetStopped"), vm.MotionStartupMessage);
+        }
+        finally
+        {
+            await vm.ShutdownMotionAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Completion_WaitsForDialogClosureInsteadOfAnIndependentTimer()
+    {
+        using var vm = Create();
+        try
+        {
+            await vm.InitializeMotionAsync();
+            var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            vm.PropertyChanged += OnStateChanged;
+            try
+            {
+                var reset = Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand).ExecuteAsync("Reset");
+                await completed.Task.WaitAsync(TimeSpan.FromSeconds(8));
+                // 窗口尚未显示时不应在 ViewModel 内提前倒计时关闭。
+                await Task.Delay(TimeSpan.FromSeconds(3.2));
+                Assert.True(vm.IsResetCompleted);
+                Assert.False(reset.IsCompleted);
+            }
+            finally
+            {
+                vm.PropertyChanged -= OnStateChanged;
+            }
+            void OnStateChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+            {
+                if (args.PropertyName == nameof(vm.IsResetCompleted) && vm.IsResetCompleted) completed.TrySetResult();
+            }
         }
         finally
         {

@@ -130,7 +130,7 @@ public partial class MessageDialog : UserControl, INotifyPropertyChanged
         if (restoreFocus && returnTarget is { IsVisible: true } previous)
         {
             if (previous.IsEnabled) previous.Focus();
-            else if (IsBusy)
+            else if (IsBusy || FocusReturnTarget is not null)
             {
                 // 等异步命令恢复按钮可用后再恢复焦点，避免停留在隐藏的等待框。
                 Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
