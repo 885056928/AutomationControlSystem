@@ -231,3 +231,11 @@ Main 运控页面与优易控工具 IO 页面共用 `WpfControlLibrary/Themes/Mo
 ## 主窗口显示前准备
 
 登录页等待初始化期间不显示提示或弹窗，IsInitializing 仅用于阻止重复登录。MainViewModel.IsStartupReady 确认运行就绪后才创建并显示主窗口；权限继续独立生效，不能用角色无权操作导致按钮禁用来无限等待。连接或模块初始化失败时清理本次资源，留在登录页显示实际原因；关闭准备中的登录窗口先取消并等待清理，不后台打开主窗口。
+
+
+## 定时信息弹窗
+
+- Canonical owner：WpfControlLibrary.Controls.TimedMessageDialog，继承现有 MessageDialog，服务入口为 MessageDialogService.ShowTimedInformation。
+- 加载且 IsOpen 为 true 时开始自动关闭计时，默认三秒，AutoCloseDelay 必须大于零。显示期间修改时长会重新计时；重新打开或卸载后重新加载也使用完整时长。
+- 点击关闭、Enter/Escape 和自动到时均关闭提示；自动关闭不执行业务确认命令。关闭或卸载停止计时，独立窗口退出解除关闭事件；原信息/错误/确认和业务等待控件行为保持。
+- 验证覆盖深浅主题、自动/手动关闭、重复打开、卸载重载、显示期间修改时长、无效时长和独立窗口关闭清理。

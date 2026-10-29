@@ -394,6 +394,7 @@
     <sys:String x:Key="Dialog_InformationTitle">Information</sys:String>
     <sys:String x:Key="Dialog_ErrorTitle">Error</sys:String>
     <sys:String x:Key="Dialog_ConfirmationTitle">Confirmation</sys:String>
+    <sys:String x:Key="Dialog_Close">Close</sys:String>
     <sys:String x:Key="Dialog_Confirm">OK</sys:String>
     <sys:String x:Key="Dialog_Cancel">Cancel</sys:String>
     <sys:String x:Key="Dialog_Yes">Yes</sys:String>

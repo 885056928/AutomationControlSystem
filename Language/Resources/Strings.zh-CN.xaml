@@ -396,6 +396,7 @@
     <sys:String x:Key="Dialog_InformationTitle">提示</sys:String>
     <sys:String x:Key="Dialog_ErrorTitle">错误</sys:String>
     <sys:String x:Key="Dialog_ConfirmationTitle">操作确认</sys:String>
+    <sys:String x:Key="Dialog_Close">关闭</sys:String>
     <sys:String x:Key="Dialog_Confirm">确定</sys:String>
     <sys:String x:Key="Dialog_Cancel">取消</sys:String>
     <sys:String x:Key="Dialog_Yes">是</sys:String>

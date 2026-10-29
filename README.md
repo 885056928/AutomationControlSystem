@@ -372,3 +372,6 @@ Main 主界面“整机复位”现请求当前 MainModule 的 Homing 状态，�
 附属模块停止或故障会使整机回零失败，保留模块名和原始异常；退出程序可以取消等待。ModuleBase.ExecuteHome 默认检查取消后返回 true，由循环统一切换至 HomingCompleted 并增加完成次数，因此没有专用回零动作的模块自动完成，不再阻塞整机复位。需要实际设备回零的模块重写 ExecuteHome，未完成返回 false，确认完成后返回 true；默认完成只代表空流程结束，不代表物理轴已经回零。旋转前、旋转中、旋转后及空闲动作默认仍返回 false。
 
 整机复位进度和完成提示使用两个独立窗口：进度窗口关闭并退出其模态循环后，再打开另一个“整机复位完成”窗口，停留 3 秒自动关闭，焦点返回整机复位按钮；成功显示期间阻止重复复位和启动，退出程序可立即取消显示等待。附属模块未完成或流程失败时不显示成功提示。
+
+
+WpfControlLibrary 新增 TimedMessageDialog 定时信息控件，支持设置显示内容及 AutoCloseDelay（默认 3 秒），到时自动关闭，也可点击关闭按钮或按 Enter/Escape 提前关闭。独立窗口使用 MessageDialogService.ShowTimedInformation；计时从加载并打开后开始，关闭或卸载时停止，复用现有主题及焦点处理，不改变 Main 当前复位提示流程。使用示例见 [WpfControlLibrary/README.md](WpfControlLibrary/README.md#定时信息弹窗)。

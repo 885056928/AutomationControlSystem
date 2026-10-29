@@ -33,3 +33,27 @@ MessageDialog.IsBusy 默认为 false；设置 true 时显示主题色不确定�
 MessageDialogService.CreateBusyWindow(message, title, owner, showProgress: true) 创建复用统一控件的独立等待窗口，调用方在 UI 调度回调内使用 ShowDialog 并按 ViewModel 的真实状态关闭；工厂本身不启动计时或执行设备业务。Main 分别创建进度和完成窗口，旧窗口的 ShowDialog 返回后才允许打开新窗口；三秒显示时间沿用原 ViewModel，退出时关闭活动窗口并取消等待。
 
 完成提示窗口使用 showProgress: false（对应 MessageDialog.ShowBusyProgress = false），只显示完成信息，不再显示进度条；IsBusy 仍阻止确认或 Escape 提前关闭，自动关闭由业务状态控制。
+
+
+## 定时信息弹窗
+
+新增 `Controls.TimedMessageDialog`，继承并复用 `MessageDialog` 的圆角外观、主题、焦点管理和信息显示，默认显示 3 秒。`AutoCloseDelay` 为大于零的 `TimeSpan`，可按需设置显示时长；用户可点击“关闭”、按 Enter 或 Escape 提前关闭。自动关闭不执行业务确认命令。
+
+页面使用示例（放在根 Grid 最后，按页面需要跨行/列）：
+
+```xml
+<UI:TimedMessageDialog
+    IsOpen="{Binding IsNoticeOpen, Mode=TwoWay}"
+    Title="提示"
+    Message="参数已保存。"
+    AutoCloseDelay="0:0:3" />
+```
+
+独立窗口入口在 UI 线程调用：
+
+```csharp
+MessageDialogService.ShowTimedInformation(
+    "参数已保存。", TimeSpan.FromSeconds(3), "提示", "关闭", owner: this);
+```
+
+控件加载且打开后才开始计时；手动关闭、自动关闭或卸载时停止 DispatcherTimer，不创建后台线程。重新打开/重新加载，以及显示期间修改 AutoCloseDelay，均重新使用完整时长。`Closed` 事件在 IsOpen 从 true 变为 false 时触发一次，可用于页面的收尾处理。独立窗口正常关闭及所属窗口退出也会清理计时，不修改设备或保存业务。

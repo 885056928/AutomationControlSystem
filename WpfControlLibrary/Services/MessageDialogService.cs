@@ -12,6 +12,34 @@ public static class MessageDialogService
         Show(message, title, MessageDialogKind.Information, false, confirmText, null, owner);
     }
 
+    /// <summary>显示可手动关闭的定时信息窗口，显示指定时长后自动返回；须在 UI 线程调用。</summary>
+    public static void ShowTimedInformation(string message, TimeSpan autoCloseDelay, string? title = null, string? closeText = null, Window? owner = null)
+    {
+        var dialog = new TimedMessageDialog { Message = message, AutoCloseDelay = autoCloseDelay };
+        if (title is not null) dialog.Title = title;
+        if (closeText is not null) dialog.ConfirmText = closeText;
+        owner ??= Application.Current?.Windows.OfType<Window>().FirstOrDefault(window => window.IsActive && window.IsVisible);
+        var window = CreateWindow(dialog, owner);
+        if (owner is not null) window.Resources.MergedDictionaries.Add(owner.Resources);
+        dialog.Closed += OnTimedDialogClosed;
+        try
+        {
+            dialog.IsOpen = true;
+            window.ShowDialog();
+        }
+        finally
+        {
+            // 所属窗口退出或 Alt+F4 也要停止计时；先解除事件，避免再次关闭已退出的窗口。
+            dialog.Closed -= OnTimedDialogClosed;
+            dialog.IsOpen = false;
+        }
+
+        void OnTimedDialogClosed(object? sender, EventArgs args)
+        {
+            window.Close();
+        }
+    }
+
     public static void ShowError(string message, string? title = null, string? confirmText = null, Window? owner = null)
     {
         Show(message, title, MessageDialogKind.Error, false, confirmText, null, owner);
