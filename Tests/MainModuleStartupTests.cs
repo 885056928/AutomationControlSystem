@@ -30,7 +30,7 @@ public sealed class MainModuleStartupTests
             await initialization;
             Assert.True(vm.IsStartupReady);
             Assert.Equal(canOperate, vm.SpecialActionCommand.CanExecute("Reset"));
-            Assert.Equal(canOperate, vm.SpecialActionCommand.CanExecute("Start"));
+            Assert.False(vm.SpecialActionCommand.CanExecute("Start"));
         }
         finally
         {

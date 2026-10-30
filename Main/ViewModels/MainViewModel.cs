@@ -98,6 +98,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private Task? _motionShutdownTask;
     private bool _modulesInitialized;
     private bool _isResetting;
+    private bool _hasCompletedReset;
     private bool _isRunActive;
     private bool _isEndFeedingConfirmationOpen;
     private bool _isEndingProduction;
@@ -517,7 +518,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (action == "SingleStep") return IsStartupReady && !IsResetting && IsRunActive
             && ((MainModule)Modules[ModuleNames.MainModule]).IsRunPaused
             && !((MainModule)Modules[ModuleNames.MainModule]).IsSingleCyclePending;
-        return action != "Start" || IsStartupReady && !IsResetting;
+        return action != "Start" || IsStartupReady && !IsResetting && _hasCompletedReset;
     }
 
     /// <summary>执行时重新检查权限和生命周期，将整机复位及开始路由到当前主模块。</summary>
@@ -717,6 +718,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         Exception? failure = null;
         try
         {
+            // 每次复位重新取得运行资格，失败不能沿用之前的成功记录；该标记不持久化。
+            _hasCompletedReset = false;
             if (!RequestMainModuleState("Reset", ModuleState.Homing)) return;
             _resetCompleted = false;
             NotifyResetDialogState();
@@ -733,6 +736,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 }
                 await Task.Delay(ResetStatePollInterval, cancellation.Token);
             }
+            _hasCompletedReset = true;
             _motionStartupKey = "Module_ResetCompleted";
             _motionStartupDetail = string.Empty;
             OnPropertyChanged(nameof(MotionStartupMessage));

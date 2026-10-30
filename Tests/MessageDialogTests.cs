@@ -37,6 +37,7 @@ public sealed class MessageDialogTests
                 try
                 {
                     await vm.InitializeMotionAsync();
+                    await MainResetTestHelper.CompleteResetAsync(vm);
                     var command = Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand);
                     await command.ExecuteAsync("Start");
                     await command.ExecuteAsync("Start");

@@ -25,6 +25,7 @@ public sealed class MainRunStateTests
         {
             var command = Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand);
             await vm.InitializeMotionAsync();
+            await MainResetTestHelper.CompleteResetAsync(vm);
             Assert.False(command.CanExecute("StopFeeding"));
             await command.ExecuteAsync("Start");
             Assert.False(command.CanExecute("StopFeeding"));
@@ -113,6 +114,7 @@ public sealed class MainRunStateTests
                 try
                 {
                     await vm.InitializeMotionAsync();
+                    await MainResetTestHelper.CompleteResetAsync(vm);
                     var command = Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand);
                     var main = vm.Modules[ModuleNames.MainModule];
                     var child = main.Modules.Values.First();
@@ -168,6 +170,7 @@ public sealed class MainRunStateTests
                 try
                 {
                     await vm.InitializeMotionAsync();
+                    await MainResetTestHelper.CompleteResetAsync(vm);
                     var command = Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand);
                     var main = (MainModule)vm.Modules[ModuleNames.MainModule];
                     var child = main.Modules.Values.First();

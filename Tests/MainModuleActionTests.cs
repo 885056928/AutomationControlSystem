@@ -26,6 +26,7 @@ public sealed class MainModuleActionTests
             var main = vm.Modules[ModuleNames.MainModule];
             Assert.Equal(ModuleState.Idle, main.State);
             await vm.InitializeMotionAsync();
+            if (action == "Start") await MainResetTestHelper.CompleteResetAsync(vm);
 
             Assert.True(vm.SpecialActionCommand.CanExecute(action));
             await Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand).ExecuteAsync(action)
@@ -76,16 +77,18 @@ public sealed class MainModuleActionTests
         try
         {
             await vm.InitializeMotionAsync();
+            if (action == "Start") await MainResetTestHelper.CompleteResetAsync(vm);
+            var previousState = vm.Modules[ModuleNames.MainModule].State;
             Assert.True(vm.SpecialActionCommand.CanExecute(action));
             users.SignOut();
             Assert.False(vm.SpecialActionCommand.CanExecute(action));
             vm.SpecialActionCommand.Execute(action);
-            Assert.Equal(ModuleState.Idle, vm.Modules[ModuleNames.MainModule].State);
+            Assert.Equal(previousState, vm.Modules[ModuleNames.MainModule].State);
             await vm.ShutdownMotionAsync();
             Assert.True(users.Authenticate("engineer", "123456"));
             Assert.False(vm.SpecialActionCommand.CanExecute(action));
             vm.SpecialActionCommand.Execute(action);
-            Assert.Equal(ModuleState.Idle, vm.Modules[ModuleNames.MainModule].State);
+            Assert.Equal(previousState, vm.Modules[ModuleNames.MainModule].State);
         }
         finally
         {
@@ -126,6 +129,8 @@ public sealed class MainModuleActionTests
         try
         {
             await vm.InitializeMotionAsync();
+            Assert.DoesNotContain(true, availability);
+            await MainResetTestHelper.CompleteResetAsync(vm);
             Assert.Contains(true, availability);
             availability.Clear();
             await vm.ShutdownMotionAsync();
