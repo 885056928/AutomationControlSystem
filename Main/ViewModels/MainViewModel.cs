@@ -101,6 +101,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private bool _isRunActive;
     private bool _isEndFeedingConfirmationOpen;
     private bool _isEndingProduction;
+    private bool _endFeedingRequested;
     public bool IsEndFeedingConfirmationOpen
     {
         get => _isEndFeedingConfirmationOpen;
@@ -507,6 +508,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             && ((MainModule)Modules[ModuleNames.MainModule]).IsRunPaused;
         if (action == "Reset") return IsStartupReady && !IsResetting && !IsRunActive;
         if (action == "SingleStep") return IsStartupReady && !IsResetting && IsRunActive
+            && ((MainModule)Modules[ModuleNames.MainModule]).IsRunPaused
             && !((MainModule)Modules[ModuleNames.MainModule]).IsSingleCyclePending;
         return action != "Start" || IsStartupReady && !IsResetting;
     }
@@ -529,7 +531,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
         if (action == "Start")
         {
-            ExecuteStartOrPause();
+            await ExecuteStartOrPauseAsync();
             return;
         }
         if (action == "SingleStep")
@@ -547,14 +549,29 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private void ExecuteCancelEndFeeding(object? parameter)
     {
+        _endFeedingRequested = false;
         IsEndFeedingConfirmationOpen = false;
+        _motionStartupKey = "Module_RunPaused";
+        _motionStartupDetail = string.Empty;
+        OnPropertyChanged(nameof(MotionStartupMessage));
     }
 
-    /// <summary>确认后结束暂停流程，等待各模块真实进入空闲才允许下一次开始，避免旧阶段残留。</summary>
-    private async Task ExecuteConfirmEndFeedingAsync(object? parameter)
+    /// <summary>确认只记录结束意图，维持暂停，必须再次点击继续才真正结束生产。</summary>
+    private Task ExecuteConfirmEndFeedingAsync(object? parameter)
     {
-        if (!CanConfirmEndFeeding(parameter)) return;
+        if (!CanConfirmEndFeeding(parameter)) return Task.CompletedTask;
+        _endFeedingRequested = true;
         IsEndFeedingConfirmationOpen = false;
+        _motionStartupKey = "Module_EndFeedingRequested";
+        _motionStartupDetail = string.Empty;
+        OnPropertyChanged(nameof(MotionStartupMessage));
+        _logService?.Operation("已确认结束上料，等待点击继续结束生产流程", "MainWindow");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>继续时消费结束请求，等待全部模块空闲后才恢复开始按钮。</summary>
+    private async Task EndProductionAsync()
+    {
         var main = (MainModule)Modules[ModuleNames.MainModule];
         if (!main.EndProduction()) return;
         _isEndingProduction = true;
@@ -564,6 +581,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             await WaitForIdleAsync(main, timeout.Token);
             IsRunActive = false;
+            _endFeedingRequested = false;
             _motionStartupKey = "Module_ProductionEnded";
             _motionStartupDetail = string.Empty;
             OnPropertyChanged(nameof(MotionStartupMessage));
@@ -601,13 +619,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>开始后改为暂停；暂停只阻止下一轮动作，恢复时保留当前阶段。</summary>
-    private void ExecuteStartOrPause()
+    private async Task ExecuteStartOrPauseAsync()
     {
         // 此次旧“暂停”点击若遇到已完成流程，仅同步状态，不误启动下一轮。
         if (SynchronizeRunState()) return;
         var main = (MainModule)Modules[ModuleNames.MainModule];
         if (IsRunActive)
         {
+            // 结束请求不恢复任何旋转动作，继续按钮在此分流为结束本轮生产。
+            if (main.IsRunPaused && _endFeedingRequested)
+            {
+                await EndProductionAsync();
+                return;
+            }
             main.SetRunPaused(!main.IsRunPaused);
             OnPropertyChanged(nameof(StartButtonText));
             _motionStartupKey = main.IsRunPaused ? "Module_RunPaused" : "Module_RunResumed";
@@ -617,6 +641,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             RefreshSpecialActionAvailability();
             return;
         }
+        _endFeedingRequested = false;
         _runCompletionBaseline = main.RotationCompletionCount;
         main.SetRunPaused(false);
         if (RequestMainModuleState("Start", ModuleState.Rotating))

@@ -15,7 +15,7 @@ namespace Tests;
 public sealed class MainRunStateTests
 {
     [Fact]
-    public async Task EndFeeding_RequiresPauseAndConfirmationThenAllowsFreshStart()
+    public async Task EndFeeding_YesWaitsForContinueAndNoContinuesProduction()
     {
         var users = new FakeUserService();
         Assert.True(users.Authenticate("engineer", "123456"));
@@ -35,13 +35,22 @@ public sealed class MainRunStateTests
             vm.CancelEndFeedingCommand.Execute(null);
             Assert.False(vm.IsEndFeedingConfirmationOpen);
             Assert.True(vm.IsRunActive);
-            Assert.True(((MainModule)vm.Modules[ModuleNames.MainModule]).IsRunPaused);
+            var main = (MainModule)vm.Modules[ModuleNames.MainModule];
+            Assert.True(main.IsRunPaused);
+            await command.ExecuteAsync("Start");
+            Assert.True(vm.IsRunActive);
+            Assert.False(main.IsRunPaused);
+            await command.ExecuteAsync("Start");
             await command.ExecuteAsync("StopFeeding");
             await Assert.IsType<AsyncRelayCommand>(vm.ConfirmEndFeedingCommand).ExecuteAsync(null);
+            Assert.True(vm.IsRunActive);
+            Assert.True(main.IsRunPaused);
+            Assert.Equal(LanguageManager.GetString("Right_Continue"), vm.StartButtonText);
+            await command.ExecuteAsync("Start");
             Assert.False(vm.IsRunActive);
             Assert.False(vm.IsEndFeedingConfirmationOpen);
             Assert.False(command.CanExecute("StopFeeding"));
-            var main = (MainModule)vm.Modules[ModuleNames.MainModule];
+            Assert.Equal(LanguageManager.GetString("Right_Start"), vm.StartButtonText);
             Assert.Equal(ModuleState.Idle, main.State);
             Assert.All(main.Modules.Values, child => Assert.Equal(ModuleState.Idle, child.State));
             await command.ExecuteAsync("Start");
@@ -51,6 +60,10 @@ public sealed class MainRunStateTests
             await command.ExecuteAsync("Start");
             await command.ExecuteAsync("StopFeeding");
             await Assert.IsType<AsyncRelayCommand>(vm.ConfirmEndFeedingCommand).ExecuteAsync(null);
+            Assert.True(vm.IsRunActive);
+            Assert.True(main.IsRunPaused);
+            Assert.Equal(LanguageManager.GetString("Right_Continue"), vm.StartButtonText);
+            await command.ExecuteAsync("Start");
             Assert.False(vm.IsRunActive);
             Assert.True(main.IsIdle);
             Assert.All(main.Modules.Values, child => Assert.True(child.IsIdle));
@@ -159,6 +172,10 @@ public sealed class MainRunStateTests
                     var main = (MainModule)vm.Modules[ModuleNames.MainModule];
                     var child = main.Modules.Values.First();
                     Assert.False(command.CanExecute("SingleStep"));
+                    await command.ExecuteAsync("Start");
+                    Assert.False(command.CanExecute("SingleStep"));
+                    await command.ExecuteAsync("SingleStep");
+                    Assert.False(main.IsSingleCyclePending);
                     await command.ExecuteAsync("Start");
                     Assert.True(command.CanExecute("SingleStep"));
                     await command.ExecuteAsync("SingleStep");
