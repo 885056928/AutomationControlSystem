@@ -7,13 +7,10 @@ namespace Motion.MainModules;
 /// <summary>设备主模块，提供整机初始化、回零及旋转中的流程入口。</summary>
 public class MainModule : ModuleBase
 {
-    private volatile bool _runPaused;
-
-    /// <summary>运行流程在单轮动作之间暂停，不中断已经进入的设备调用。</summary>
-    public bool IsRunPaused => _runPaused;
-
-    /// <summary>设置协作暂停；恢复后继续当前运行阶段，不重新请求或重置流程状态。</summary>
-    public void SetRunPaused(bool paused) => _runPaused = paused;
+    private ModuleState _rotationPhase = ModuleState.BeforeRotation;
+    private ModuleBase[]? _rotationChildren;
+    private long[]? _rotationCompletionBaseline;
+    private bool _rotationPhaseStarted;
 
     private static readonly TimeSpan HomeDelay = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan HomePollInterval = TimeSpan.FromMilliseconds(10);
@@ -58,12 +55,16 @@ public class MainModule : ModuleBase
 
         if (state == ModuleState.Rotating)
         {
-            if (_runPaused) return false;
             var completed = ExecuteRotation(cancellationToken);
-            if (completed) _runPaused = false;
+            if (completed)
+            {
+                SetRunPaused(false);
+                ResetRotationCycle();
+            }
             return completed;
         }
 
+        ResetRotationCycle();
         return false;
     }
 
@@ -71,6 +72,7 @@ public class MainModule : ModuleBase
     protected override bool ExecuteHome(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        ResetRotationCycle();
 
         // 只操作本模块私有集合，避免触发公共集合中尚未归属、未初始化的模块。
         var children = Modules.Values.ToArray();
@@ -107,22 +109,69 @@ public class MainModule : ModuleBase
         return true;
     }
 
-    /// <summary>附属模块停止或故障时终止整机回零，并保留具体模块名及原始异常。</summary>
+    /// <summary>附属模块停止或故障时终止主模块当前流程，并保留具体模块名及原始异常。</summary>
     private static void EnsureChildRunning(ModuleBase module)
     {
         if (!module.IsRunning)
         {
-            throw new InvalidOperationException($"附属模块 {module.Name} 已停止，整机回零无法完成。", module.LastException);
+            throw new InvalidOperationException($"附属模块 {module.Name} 已停止，主模块流程无法继续。", module.LastException);
         }
     }
 
-    /// <summary>执行主模块单轮旋转中流程；真实完成时返回 true，否则下轮继续执行。</summary>
+    /// <summary>按旋转前、旋转中、旋转后调度直属子模块；全部完成后开始下一轮，运行状态不自动结束。</summary>
     protected override bool ExecuteRotation(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        _rotationChildren ??= Modules.Values.ToArray();
+        if (!_rotationPhaseStarted)
+        {
+            // 先检查所有模块，再依次请求同一阶段；每阶段仅下发一次，后续循环只确认完成。
+            foreach (var module in _rotationChildren) EnsureChildRunning(module);
+            _rotationCompletionBaseline = _rotationChildren.Select(module => module.StateCompletionCount).ToArray();
+            foreach (var module in _rotationChildren)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                module.ChangeState(_rotationPhase);
+            }
+            _rotationPhaseStarted = true;
+            return false;
+        }
 
-        // 当前运行流程执行结束后驻留 RotationCompleted，不在循环中重复运行。
-        // 后续加入设备动作时，需在动作实际完成后才返回 true。
-        return true;
+        var completedState = _rotationPhase switch
+        {
+            ModuleState.BeforeRotation => ModuleState.BeforeRotationCompleted,
+            ModuleState.Rotating => ModuleState.RotationCompleted,
+            _ => ModuleState.AfterRotationCompleted
+        };
+        var allCompleted = true;
+        for (var index = 0; index < _rotationChildren.Length; index++)
+        {
+            var module = _rotationChildren[index];
+            EnsureChildRunning(module);
+            if (module.StateCompletionCount <= _rotationCompletionBaseline![index] || module.State != completedState)
+                allCompleted = false;
+        }
+        if (!allCompleted) return false;
+
+        // 暂停由单轮入口统一处理，保留此处阶段与基线；继续时不会重新下发已经触发的动作。
+        _rotationPhaseStarted = false;
+        _rotationCompletionBaseline = null;
+        _rotationPhase = _rotationPhase switch
+        {
+            ModuleState.BeforeRotation => ModuleState.Rotating,
+            ModuleState.Rotating => ModuleState.AfterRotation,
+            _ => ModuleState.BeforeRotation
+        };
+        if (_rotationPhase == ModuleState.BeforeRotation) _rotationChildren = null;
+        return false;
+    }
+
+    /// <summary>回零或离开运行阶段后清除调度记录，下次开始从旋转前触发。</summary>
+    private void ResetRotationCycle()
+    {
+        _rotationPhase = ModuleState.BeforeRotation;
+        _rotationChildren = null;
+        _rotationCompletionBaseline = null;
+        _rotationPhaseStarted = false;
     }
 }

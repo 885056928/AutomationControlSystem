@@ -205,11 +205,11 @@ public sealed class ModuleBaseStateTests
 
     [Theory]
     [InlineData(ModuleState.Homing, ModuleState.HomingCompleted, 1)]
-    [InlineData(ModuleState.BeforeRotation, ModuleState.BeforeRotation, 0)]
-    [InlineData(ModuleState.Rotating, ModuleState.Rotating, 0)]
-    [InlineData(ModuleState.AfterRotation, ModuleState.AfterRotation, 0)]
+    [InlineData(ModuleState.BeforeRotation, ModuleState.BeforeRotationCompleted, 0)]
+    [InlineData(ModuleState.Rotating, ModuleState.RotationCompleted, 0)]
+    [InlineData(ModuleState.AfterRotation, ModuleState.AfterRotationCompleted, 0)]
     [InlineData(ModuleState.Idle, ModuleState.Idle, 0)]
-    public async Task DefaultActions_OnlyHomeCompletesAutomatically(ModuleState active, ModuleState expected, long completionCount)
+    public async Task DefaultActions_HomeAndRotationPhasesCompleteAutomatically(ModuleState active, ModuleState expected, long completionCount)
     {
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var ticks = 0;
@@ -222,6 +222,7 @@ public sealed class ModuleBaseStateTests
         await ready.Task.WaitAsync(TestTimeout);
         Assert.Equal(expected, module.State);
         Assert.Equal(completionCount, module.HomeCompletionCount);
+        Assert.Equal(active == ModuleState.Idle ? 0 : 1, module.StateCompletionCount);
         Assert.Null(module.LastException);
     }
 

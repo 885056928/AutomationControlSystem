@@ -1,0 +1,132 @@
+using Motion.Abstractions;
+using Motion.MainModules;
+using Motion.Models;
+using Motion.Services;
+
+namespace Tests;
+
+public sealed class MainModuleRotationPhaseTests
+{
+    [Fact]
+    public async Task Rotation_WaitsForEveryChildAtEachPhaseThenRepeatsAndContinuesAfterPause()
+    {
+        await using var common = new ModuleCollection(Array.Empty<ModuleBase>());
+        await using var main = new ParentModule();
+        var first = main.Add<FirstChild>(common);
+        var second = main.Add<SecondChild>(common);
+        main.Initialize();
+        main.ChangeState(ModuleState.Rotating);
+        await Until(() => first.BeforeEntries == 1 && second.BeforeEntries == 1);
+        first.AllowBefore = 1;
+        await Until(() => first.State == ModuleState.BeforeRotationCompleted);
+        Assert.Equal(0, first.RotationEntries);
+        Assert.Equal(0, second.RotationEntries);
+        second.AllowBefore = 1;
+        await Until(() => first.RotationEntries == 1 && second.RotationEntries == 1);
+        first.AllowRotation = 1;
+        await Until(() => first.State == ModuleState.RotationCompleted);
+        Assert.Equal(0, first.AfterEntries);
+        Assert.Equal(0, second.AfterEntries);
+        second.AllowRotation = 1;
+        await Until(() => first.AfterEntries == 1 && second.AfterEntries == 1);
+        first.AllowAfter = 1;
+        await Until(() => first.State == ModuleState.AfterRotationCompleted);
+        Assert.Equal(1, first.BeforeEntries);
+        Assert.Equal(1, second.BeforeEntries);
+        second.AllowAfter = 1;
+        await Until(() => first.BeforeEntries == 2 && second.BeforeEntries == 2);
+
+        main.SetRunPaused(true);
+        await Until(() => main.PausedCycles >= 3);
+        var firstCalls = first.BeforeCalls;
+        var secondCalls = second.BeforeCalls;
+        first.AllowBefore = second.AllowBefore = 2;
+        await Until(() => main.PausedCycles >= 6);
+        Assert.Equal(firstCalls, first.BeforeCalls);
+        Assert.Equal(secondCalls, second.BeforeCalls);
+        Assert.Equal(1, first.RotationEntries);
+        Assert.Equal(1, second.RotationEntries);
+        main.SetRunPaused(false);
+        await Until(() => first.RotationEntries == 2 && second.RotationEntries == 2);
+        Assert.Equal(2, first.BeforeEntries);
+        Assert.Equal(ModuleState.Rotating, main.State);
+        Assert.Equal(0, main.RotationCompletionCount);
+        await main.ExitAsync().WaitAsync(TimeSpan.FromSeconds(2));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Rotation_ReportsStoppedOrFaultedChildAndReleasesAllModules(bool fault)
+    {
+        var common = new ModuleCollection(Array.Empty<ModuleBase>());
+        var main = new ParentModule();
+        var child = main.Add<FirstChild>(common);
+        child.FailBefore = fault;
+        main.Initialize();
+        main.ChangeState(ModuleState.Rotating);
+        await Until(() => child.BeforeEntries == 1);
+        if (!fault) await child.ExitAsync();
+        await Until(() => !main.IsRunning);
+        Assert.Contains(child.Name, main.LastException!.Message);
+        if (fault) Assert.Same(child.LastException, main.LastException.InnerException);
+        Assert.NotNull(await Record.ExceptionAsync(() => main.DisposeAsync().AsTask()));
+        Assert.False(child.IsRunning);
+        await common.DisposeAsync();
+    }
+
+    private static async Task Until(Func<bool> condition)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        while (!condition()) await Task.Delay(10, timeout.Token);
+    }
+
+    private sealed class ParentModule : MainModule
+    {
+        private int _pausedCycles;
+        public int PausedCycles => Volatile.Read(ref _pausedCycles);
+        public T Add<T>(ModuleCollection common) where T : ModuleBase, new() => RegisterModule<T>(common, typeof(T).Name);
+        protected override void ExecuteCycle(CancellationToken cancellationToken)
+        {
+            if (IsRunPaused) Interlocked.Increment(ref _pausedCycles);
+        }
+    }
+
+    public class FirstChild : ModuleBase
+    {
+        private ModuleState? _lastPhase;
+        private int _beforeEntries, _rotationEntries, _afterEntries, _beforeCalls;
+        public int BeforeCalls => Volatile.Read(ref _beforeCalls);
+        public int BeforeEntries => Volatile.Read(ref _beforeEntries);
+        public int RotationEntries => Volatile.Read(ref _rotationEntries);
+        public int AfterEntries => Volatile.Read(ref _afterEntries);
+        public volatile int AllowBefore, AllowRotation, AllowAfter;
+        public bool FailBefore;
+
+        protected override bool ExecuteBeforeRotation(CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref _beforeCalls);
+            Enter(ModuleState.BeforeRotation, ref _beforeEntries);
+            if (FailBefore) throw new InvalidOperationException("子模块旋转前失败");
+            return AllowBefore >= BeforeEntries;
+        }
+        protected override bool ExecuteRotation(CancellationToken cancellationToken)
+        {
+            Enter(ModuleState.Rotating, ref _rotationEntries);
+            return AllowRotation >= RotationEntries;
+        }
+        protected override bool ExecuteAfterRotation(CancellationToken cancellationToken)
+        {
+            Enter(ModuleState.AfterRotation, ref _afterEntries);
+            return AllowAfter >= AfterEntries;
+        }
+        private void Enter(ModuleState phase, ref int entries)
+        {
+            if (_lastPhase == phase) return;
+            _lastPhase = phase;
+            Interlocked.Increment(ref entries);
+        }
+    }
+
+    public sealed class SecondChild : FirstChild { }
+}

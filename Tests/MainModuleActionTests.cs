@@ -12,7 +12,7 @@ public sealed class MainModuleActionTests
 {
     [Theory]
     [InlineData("Reset", ModuleState.HomingCompleted)]
-    [InlineData("Start", ModuleState.RotationCompleted)]
+    [InlineData("Start", ModuleState.Rotating)]
     public async Task AuthorizedButton_RequestsMatchingMainModuleFlow(string action, ModuleState expected)
     {
         var users = new FakeUserService();
@@ -31,8 +31,9 @@ public sealed class MainModuleActionTests
             await Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand).ExecuteAsync(action)
                 .WaitAsync(TimeSpan.FromSeconds(10));
             await WaitForState(main, expected);
-            var expectedChildState = action == "Reset" ? ModuleState.HomingCompleted : ModuleState.Idle;
-            Assert.All(main.Modules.Values, module => Assert.Equal(expectedChildState, module.State));
+            if (action == "Reset")
+                Assert.All(main.Modules.Values, module => Assert.Equal(ModuleState.HomingCompleted, module.State));
+            else Assert.True(vm.IsRunActive);
         }
         finally
         {

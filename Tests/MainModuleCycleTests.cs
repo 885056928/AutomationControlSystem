@@ -92,23 +92,20 @@ public sealed class MainModuleCycleTests
     }
 
     [Fact]
-    public async Task ActualRunFlow_CompletesOnceAndWaitsForAnotherStartRequest()
+    public async Task ActualRunFlow_RepeatsPhasesAndDoesNotCompleteTheMainRunAutomatically()
     {
         await using var module = new ObservedRunModule();
-        module.Initialize();
-        for (var expected = 1; expected <= 2; expected++)
+        var observed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        module.CycleObserved = () =>
         {
-            var parked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var completedCycles = 0;
-            module.CycleObserved = () =>
-            {
-                if (module.State == ModuleState.RotationCompleted && ++completedCycles >= 3) parked.TrySetResult();
-            };
-            module.ChangeState(ModuleState.Rotating);
-            await parked.Task.WaitAsync(TestTimeout);
-            Assert.Equal(expected, module.RunCalls);
-            Assert.Equal(ModuleState.RotationCompleted, module.State);
-        }
+            if (module.RunCalls >= 9) observed.TrySetResult();
+        };
+        module.Initialize();
+        module.ChangeState(ModuleState.Rotating);
+        await observed.Task.WaitAsync(TestTimeout);
+        Assert.Equal(ModuleState.Rotating, module.State);
+        Assert.Equal(0, module.RotationCompletionCount);
+        await module.ExitAsync().WaitAsync(TestTimeout);
     }
 
     private sealed class ObservedRunModule : MainModule

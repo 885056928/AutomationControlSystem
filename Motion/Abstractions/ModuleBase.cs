@@ -18,10 +18,12 @@ public abstract class ModuleBase : IAsyncDisposable
     private Task? _exitTask;
     private Exception? _lastException;
     private bool _stopping;
+    private volatile bool _runPaused;
     private bool _disposed;
     private bool _resourcesDisposed;
     private long _homeCompletionCount;
     private long _rotationCompletionCount;
+    private long _stateCompletionCount;
     private ModuleState _state = ModuleState.Idle;
     private ModuleState? _pendingState;
 
@@ -44,6 +46,19 @@ public abstract class ModuleBase : IAsyncDisposable
 
     /// <summary>已完成的运行次数，供界面区分本轮开始与上一次运行完成状态。</summary>
     public long RotationCompletionCount => Interlocked.Read(ref _rotationCompletionCount);
+
+    /// <summary>状态动作成功完成的总次数，子模块阶段调度据此区分本轮与上一次完成结果。</summary>
+    public long StateCompletionCount => Interlocked.Read(ref _stateCompletionCount);
+
+    /// <summary>旋转阶段是否协作暂停，不中断已进入的单轮动作，也不影响回零。</summary>
+    public bool IsRunPaused => _runPaused;
+
+    /// <summary>递归暂停或继续自身及私有子模块的旋转动作，阶段和在途操作保持原值。</summary>
+    public void SetRunPaused(bool paused)
+    {
+        _runPaused = paused;
+        foreach (var module in Modules.Values) module.SetRunPaused(paused);
+    }
 
     /// <summary>当前执行或驻留的状态；运行中的切换请求在下一轮开始时生效。</summary>
     public ModuleState State
@@ -258,6 +273,9 @@ public abstract class ModuleBase : IAsyncDisposable
             state = _state;
         }
 
+        // 状态请求仍正常应用，但暂停期间不再进入下一次旋转动作；退出取消始终可执行。
+        if (_runPaused && state is (ModuleState.BeforeRotation or ModuleState.Rotating or ModuleState.AfterRotation)) return;
+
         ModuleState completedState;
         switch (state)
         {
@@ -294,6 +312,7 @@ public abstract class ModuleBase : IAsyncDisposable
             {
                 Interlocked.Increment(ref _rotationCompletionCount);
             }
+            Interlocked.Increment(ref _stateCompletionCount);
             _state = completedState;
             // 保留在途动作期间收到的切换请求，下一轮应用，旧结果不能覆盖新请求。
         }
@@ -325,14 +344,26 @@ public abstract class ModuleBase : IAsyncDisposable
         return true;
     }
 
-    /// <summary>旋转前动作。真实完成返回 true；未完成返回 false，下轮继续调用，默认不报告完成。</summary>
-    protected virtual bool ExecuteBeforeRotation(CancellationToken cancellationToken) => false;
+    /// <summary>旋转前空流程默认完成；具体模块可重写，未完成返回 false，实际完成后返回 true。</summary>
+    protected virtual bool ExecuteBeforeRotation(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return true;
+    }
 
-    /// <summary>旋转中动作。真实完成返回 true；未完成返回 false，下轮继续调用，默认不报告完成。</summary>
-    protected virtual bool ExecuteRotation(CancellationToken cancellationToken) => false;
+    /// <summary>旋转中空流程默认完成；具体模块可重写，未完成返回 false，实际完成后返回 true。</summary>
+    protected virtual bool ExecuteRotation(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return true;
+    }
 
-    /// <summary>旋转后动作。真实完成返回 true；未完成返回 false，下轮继续调用，默认不报告完成。</summary>
-    protected virtual bool ExecuteAfterRotation(CancellationToken cancellationToken) => false;
+    /// <summary>旋转后空流程默认完成；具体模块可重写，未完成返回 false，实际完成后返回 true。</summary>
+    protected virtual bool ExecuteAfterRotation(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return true;
+    }
 
     /// <summary>空闲动作。真实完成返回 true；未完成返回 false，下轮继续调用，默认不报告完成。</summary>
     protected virtual bool ExecuteIdle(CancellationToken cancellationToken) => false;
