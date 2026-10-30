@@ -15,6 +15,53 @@ namespace Tests;
 public sealed class MainRunStateTests
 {
     [Fact]
+    public async Task EndFeeding_RequiresPauseAndConfirmationThenAllowsFreshStart()
+    {
+        var users = new FakeUserService();
+        Assert.True(users.Authenticate("engineer", "123456"));
+        using var vm = new MainViewModel("engineer", users, null, null, null,
+            new MotionControlManager(new ConfiguredMotionControllerTests.RecordingController("Offline"), new RuntimeDataStore()));
+        try
+        {
+            var command = Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand);
+            await vm.InitializeMotionAsync();
+            Assert.False(command.CanExecute("StopFeeding"));
+            await command.ExecuteAsync("Start");
+            Assert.False(command.CanExecute("StopFeeding"));
+            await command.ExecuteAsync("Start");
+            Assert.True(command.CanExecute("StopFeeding"));
+            await command.ExecuteAsync("StopFeeding");
+            Assert.True(vm.IsEndFeedingConfirmationOpen);
+            vm.CancelEndFeedingCommand.Execute(null);
+            Assert.False(vm.IsEndFeedingConfirmationOpen);
+            Assert.True(vm.IsRunActive);
+            Assert.True(((MainModule)vm.Modules[ModuleNames.MainModule]).IsRunPaused);
+            await command.ExecuteAsync("StopFeeding");
+            await Assert.IsType<AsyncRelayCommand>(vm.ConfirmEndFeedingCommand).ExecuteAsync(null);
+            Assert.False(vm.IsRunActive);
+            Assert.False(vm.IsEndFeedingConfirmationOpen);
+            Assert.False(command.CanExecute("StopFeeding"));
+            var main = (MainModule)vm.Modules[ModuleNames.MainModule];
+            Assert.Equal(ModuleState.Idle, main.State);
+            Assert.All(main.Modules.Values, child => Assert.Equal(ModuleState.Idle, child.State));
+            await command.ExecuteAsync("Start");
+            await WaitUntil(() => main.Modules.Values.First().RotationCompletionCount > 0);
+            Assert.True(vm.IsRunActive);
+            Assert.False(main.IsRunPaused);
+            await command.ExecuteAsync("Start");
+            await command.ExecuteAsync("StopFeeding");
+            await Assert.IsType<AsyncRelayCommand>(vm.ConfirmEndFeedingCommand).ExecuteAsync(null);
+            Assert.False(vm.IsRunActive);
+            Assert.True(main.IsIdle);
+            Assert.All(main.Modules.Values, child => Assert.True(child.IsIdle));
+        }
+        finally
+        {
+            await vm.ShutdownMotionAsync();
+        }
+    }
+
+    [Fact]
     public async Task SingleStep_IsDisabledBeforeRunStarts()
     {
         var users = new FakeUserService();

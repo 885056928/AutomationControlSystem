@@ -230,7 +230,9 @@
     <sys:String x:Key="Right_FullReset">Machine reset</sys:String>
     <sys:String x:Key="Right_SingleStep">Single step</sys:String>
     <sys:String x:Key="Right_ClearAlarm">Clear alarms</sys:String>
-    <sys:String x:Key="Right_StopFeeding">Stop feeding</sys:String>
+    <sys:String x:Key="Right_StopFeeding">End loading</sys:String>
+    <sys:String x:Key="Main_ConfirmEndFeeding">End loading and end the production process?</sys:String>
+    <sys:String x:Key="Module_ProductionEnded">Production process ended.</sys:String>
     <sys:String x:Key="Right_SwitchRecipe">Switch recipe</sys:String>
     <sys:String x:Key="Right_NoRecipes">No recipes available. Check recipe configuration.</sys:String>
     <sys:String x:Key="Right_RecipeLoadFailed">Could not load recipes. Reopen recipe parameters and retry.</sys:String>

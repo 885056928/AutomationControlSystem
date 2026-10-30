@@ -232,7 +232,9 @@
     <sys:String x:Key="Right_FullReset">整机复位</sys:String>
     <sys:String x:Key="Right_SingleStep">单步</sys:String>
     <sys:String x:Key="Right_ClearAlarm">清除报警</sys:String>
-    <sys:String x:Key="Right_StopFeeding">停止供料</sys:String>
+    <sys:String x:Key="Right_StopFeeding">结束上料</sys:String>
+    <sys:String x:Key="Main_ConfirmEndFeeding">是否执行结束上料？</sys:String>
+    <sys:String x:Key="Module_ProductionEnded">生产流程已结束。</sys:String>
     <sys:String x:Key="Right_SwitchRecipe">切换配方</sys:String>
     <sys:String x:Key="Right_NoRecipes">无可用配方，请检查配方配置。</sys:String>
     <sys:String x:Key="Right_RecipeLoadFailed">配方加载失败，请重新打开配方参数后重试。</sys:String>

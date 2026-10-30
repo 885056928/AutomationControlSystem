@@ -73,6 +73,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             CanExecuteSpecialAction,
             ReportSpecialActionError);
 
+        ConfirmEndFeedingCommand = new AsyncRelayCommand(
+            ExecuteConfirmEndFeedingAsync,
+            CanConfirmEndFeeding,
+            ReportSpecialActionError);
+        CancelEndFeedingCommand = new RelayCommand(ExecuteCancelEndFeeding);
+
         RefreshAccess();
         _userService.AccessChanged += OnAccessChanged;
 
@@ -93,6 +99,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private bool _modulesInitialized;
     private bool _isResetting;
     private bool _isRunActive;
+    private bool _isEndFeedingConfirmationOpen;
+    private bool _isEndingProduction;
+    public bool IsEndFeedingConfirmationOpen
+    {
+        get => _isEndFeedingConfirmationOpen;
+        private set => SetProperty(ref _isEndFeedingConfirmationOpen, value);
+    }
     private long _runCompletionBaseline;
     private bool _resetCompleted;
     private Task? _resetTask;
@@ -265,6 +278,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     #endregion
 
     #region 命令
+
+    public ICommand ConfirmEndFeedingCommand { get; }
+    public ICommand CancelEndFeedingCommand { get; }
 
     public ICommand ReloginCommand { get; }
 
@@ -486,7 +502,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private bool CanExecuteSpecialAction(object? parameter)
     {
         var action = parameter?.ToString() ?? string.Empty;
-        if (_motionClosing || _sessionEnded || !CanAccess(action)) return false;
+        if (_motionClosing || _sessionEnded || _isEndingProduction || !CanAccess(action)) return false;
+        if (action == "StopFeeding") return IsStartupReady && !IsResetting && IsRunActive
+            && ((MainModule)Modules[ModuleNames.MainModule]).IsRunPaused;
         if (action == "Reset") return IsStartupReady && !IsResetting && !IsRunActive;
         if (action == "SingleStep") return IsStartupReady && !IsResetting && IsRunActive
             && !((MainModule)Modules[ModuleNames.MainModule]).IsSingleCyclePending;
@@ -498,6 +516,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         var action = parameter?.ToString() ?? "Unknown";
         if (!CanExecuteSpecialAction(parameter)) return;
+        if (action == "StopFeeding")
+        {
+            IsEndFeedingConfirmationOpen = true;
+            return;
+        }
         if (action == "Reset")
         {
             _resetTask = ResetMainModuleAsync();
@@ -515,6 +538,52 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             return;
         }
         _logService?.Operation($"触发特殊功能：{action}", "MainWindow", new { Action = action });
+    }
+
+    private bool CanConfirmEndFeeding(object? parameter)
+    {
+        return IsEndFeedingConfirmationOpen && CanExecuteSpecialAction("StopFeeding");
+    }
+
+    private void ExecuteCancelEndFeeding(object? parameter)
+    {
+        IsEndFeedingConfirmationOpen = false;
+    }
+
+    /// <summary>确认后结束暂停流程，等待各模块真实进入空闲才允许下一次开始，避免旧阶段残留。</summary>
+    private async Task ExecuteConfirmEndFeedingAsync(object? parameter)
+    {
+        if (!CanConfirmEndFeeding(parameter)) return;
+        IsEndFeedingConfirmationOpen = false;
+        var main = (MainModule)Modules[ModuleNames.MainModule];
+        if (!main.EndProduction()) return;
+        _isEndingProduction = true;
+        RefreshSpecialActionAvailability();
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await WaitForIdleAsync(main, timeout.Token);
+            IsRunActive = false;
+            _motionStartupKey = "Module_ProductionEnded";
+            _motionStartupDetail = string.Empty;
+            OnPropertyChanged(nameof(MotionStartupMessage));
+            _logService?.Operation("结束上料，生产流程已结束", "MainWindow");
+        }
+        finally
+        {
+            _isEndingProduction = false;
+            RefreshSpecialActionAvailability();
+        }
+    }
+
+    private static async Task WaitForIdleAsync(Motion.Abstractions.ModuleBase module, CancellationToken cancellationToken)
+    {
+        while (!module.IsIdle)
+        {
+            if (!module.IsRunning) throw new InvalidOperationException($"模块 {module.Name} 已停止，无法完成结束上料。", module.LastException);
+            await Task.Delay(ResetStatePollInterval, cancellationToken);
+        }
+        foreach (var child in module.Modules.Values) await WaitForIdleAsync(child, cancellationToken);
     }
 
     /// <summary>运行已开始后执行至本轮循环末尾并暂停，不重复排队尚未完成的单步。</summary>
@@ -545,6 +614,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _motionStartupDetail = string.Empty;
             OnPropertyChanged(nameof(MotionStartupMessage));
             _logService?.Operation(main.IsRunPaused ? "主模块请求暂停" : "主模块继续运行", "MainWindow");
+            RefreshSpecialActionAvailability();
             return;
         }
         _runCompletionBaseline = main.RotationCompletionCount;

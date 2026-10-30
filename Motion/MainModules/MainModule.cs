@@ -41,6 +41,18 @@ public class MainModule : ModuleBase
         }
     }
 
+    /// <summary>仅结束已暂停的生产；循环线程保留，后续开始重新从旋转前调度。</summary>
+    public bool EndProduction()
+    {
+        lock (_runModeGate)
+        {
+            if (!IsRunning || !IsRunPaused || !IsCurrentOrPendingState(ModuleState.Rotating)) return false;
+            _singleCycleRequested = false;
+            EndPausedRun();
+            return true;
+        }
+    }
+
     private ModuleState _rotationPhase = ModuleState.BeforeRotation;
     private ModuleBase[]? _rotationChildren;
     private long[]? _rotationCompletionBaseline;
@@ -155,6 +167,17 @@ public class MainModule : ModuleBase
 
     /// <summary>按旋转前、旋转中、旋转后调度直属子模块；全部完成后开始下一轮，运行状态不自动结束。</summary>
     protected override bool ExecuteRotation(CancellationToken cancellationToken)
+    {
+        // 只串行本层阶段调度，不在锁内调用派生类重写动作，避免设备等待阻塞暂停操作。
+        lock (_runModeGate)
+        {
+            if (IsRunPaused) return false;
+            return ExecuteRotationCycle(cancellationToken);
+        }
+    }
+
+    /// <summary>在运行模式锁内推进阶段，防止结束请求之后追加旧阶段。</summary>
+    private bool ExecuteRotationCycle(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         _rotationChildren ??= Modules.Values.ToArray();

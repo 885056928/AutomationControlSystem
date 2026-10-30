@@ -60,6 +60,27 @@ public abstract class ModuleBase : IAsyncDisposable
         foreach (var module in Modules.Values) module.SetRunPaused(paused);
     }
 
+    /// <summary>空闲状态已生效且不存在待处理请求，不能仅凭旧的空闲快照判断结束完成。</summary>
+    public bool IsIdle
+    {
+        get
+        {
+            lock (_lifecycleGate) return !_pendingState.HasValue && _state is ModuleState.Idle or ModuleState.IdleCompleted;
+        }
+    }
+
+    /// <summary>结束已暂停的运行，将自身和子模块的待执行阶段替换为空闲，不终止循环线程。</summary>
+    protected void EndPausedRun()
+    {
+        lock (_lifecycleGate)
+        {
+            if (!_runPaused) throw new InvalidOperationException("只能结束已暂停的生产流程。");
+            // 暂停时旧阶段可能仍在排队，结束生产必须覆盖旧请求，防止再次开始后恢复旧动作。
+            _pendingState = ModuleState.Idle;
+        }
+        foreach (var module in Modules.Values) module.EndPausedRun();
+    }
+
     /// <summary>当前执行或驻留的状态；运行中的切换请求在下一轮开始时生效。</summary>
     public ModuleState State
     {

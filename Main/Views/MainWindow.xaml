@@ -740,5 +740,18 @@
                     Text="{Binding CurrentTime}" />
             </Grid>
         </Border>
+        <UI:MessageDialog
+            Grid.RowSpan="3"
+            Grid.ColumnSpan="3"
+            Panel.ZIndex="100"
+            IsOpen="{Binding IsEndFeedingConfirmationOpen, Mode=OneWay}"
+            ShowCancelButton="True"
+            Kind="Confirmation"
+            Title="{DynamicResource Dialog_ConfirmationTitle}"
+            Message="{DynamicResource Main_ConfirmEndFeeding}"
+            ConfirmText="{DynamicResource Dialog_Yes}"
+            CancelText="{DynamicResource Dialog_No}"
+            ConfirmCommand="{Binding ConfirmEndFeedingCommand}"
+            CancelCommand="{Binding CancelEndFeedingCommand}" />
     </Grid>
 </Window>
