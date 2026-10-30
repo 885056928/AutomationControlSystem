@@ -47,6 +47,7 @@
     <sys:String x:Key="Right_Continue">Continue</sys:String>
     <sys:String x:Key="Right_Pause">Pause</sys:String>
     <sys:String x:Key="Module_RunCompleted">Machine run completed</sys:String>
+    <sys:String x:Key="Module_SingleCycleRequested">Single cycle requested; pause when the current full cycle finishes.</sys:String>
     <sys:String x:Key="Module_RunPaused">Pause requested; the current action will finish first</sys:String>
     <sys:String x:Key="Module_RunResumed">Run resumed</sys:String>
     <sys:String x:Key="Module_RunStopped">The main module stopped before the run completed.</sys:String>

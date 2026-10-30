@@ -7,6 +7,40 @@ namespace Motion.MainModules;
 /// <summary>设备主模块，提供整机初始化、回零及旋转中的流程入口。</summary>
 public class MainModule : ModuleBase
 {
+    private readonly object _runModeGate = new();
+    private bool _singleCycleRequested;
+
+    /// <summary>单次循环已请求且尚未到达旋转后完成边界，不累计重复请求。</summary>
+    public bool IsSingleCyclePending
+    {
+        get
+        {
+            lock (_runModeGate) return _singleCycleRequested;
+        }
+    }
+
+    /// <summary>执行至本轮完整循环结束后暂停；已暂停时继续当前阶段，不重置流程。</summary>
+    public bool RequestSingleCycle()
+    {
+        lock (_runModeGate)
+        {
+            if (!IsRunning || !IsCurrentOrPendingState(ModuleState.Rotating) || _singleCycleRequested) return false;
+            _singleCycleRequested = true;
+            base.SetRunPaused(false);
+            return true;
+        }
+    }
+
+    /// <summary>手动暂停或正常继续时退出待执行的单步模式，继续后不再自动暂停。</summary>
+    public override void SetRunPaused(bool paused)
+    {
+        lock (_runModeGate)
+        {
+            _singleCycleRequested = false;
+            base.SetRunPaused(paused);
+        }
+    }
+
     private ModuleState _rotationPhase = ModuleState.BeforeRotation;
     private ModuleBase[]? _rotationChildren;
     private long[]? _rotationCompletionBaseline;
@@ -72,6 +106,7 @@ public class MainModule : ModuleBase
     protected override bool ExecuteHome(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        lock (_runModeGate) _singleCycleRequested = false;
         ResetRotationCycle();
 
         // 只操作本模块私有集合，避免触发公共集合中尚未归属、未初始化的模块。
@@ -162,7 +197,19 @@ public class MainModule : ModuleBase
             ModuleState.Rotating => ModuleState.AfterRotation,
             _ => ModuleState.BeforeRotation
         };
-        if (_rotationPhase == ModuleState.BeforeRotation) _rotationChildren = null;
+        if (_rotationPhase == ModuleState.BeforeRotation)
+        {
+            _rotationChildren = null;
+            // 只有全员旋转后完成才消费单步请求；与“继续”串行，避免边界竞争造成意外暂停。
+            lock (_runModeGate)
+            {
+                if (_singleCycleRequested)
+                {
+                    _singleCycleRequested = false;
+                    base.SetRunPaused(true);
+                }
+            }
+        }
         return false;
     }
 

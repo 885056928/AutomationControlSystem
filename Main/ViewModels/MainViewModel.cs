@@ -488,6 +488,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         var action = parameter?.ToString() ?? string.Empty;
         if (_motionClosing || _sessionEnded || !CanAccess(action)) return false;
         if (action == "Reset") return IsStartupReady && !IsResetting && !IsRunActive;
+        if (action == "SingleStep") return IsStartupReady && !IsResetting && IsRunActive
+            && !((MainModule)Modules[ModuleNames.MainModule]).IsSingleCyclePending;
         return action != "Start" || IsStartupReady && !IsResetting;
     }
 
@@ -507,7 +509,26 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             ExecuteStartOrPause();
             return;
         }
+        if (action == "SingleStep")
+        {
+            ExecuteSingleStep();
+            return;
+        }
         _logService?.Operation($"触发特殊功能：{action}", "MainWindow", new { Action = action });
+    }
+
+    /// <summary>运行已开始后执行至本轮循环末尾并暂停，不重复排队尚未完成的单步。</summary>
+    private void ExecuteSingleStep()
+    {
+        if (SynchronizeRunState()) return;
+        var main = (MainModule)Modules[ModuleNames.MainModule];
+        if (!main.RequestSingleCycle()) return;
+        _motionStartupKey = "Module_SingleCycleRequested";
+        _motionStartupDetail = string.Empty;
+        OnPropertyChanged(nameof(MotionStartupMessage));
+        OnPropertyChanged(nameof(StartButtonText));
+        _logService?.Operation("主模块单步运行至本轮循环结束后暂停", "MainWindow");
+        (SpecialActionCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
     }
 
     /// <summary>开始后改为暂停；暂停只阻止下一轮动作，恢复时保留当前阶段。</summary>
@@ -666,6 +687,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private void RefreshSpecialActionAvailability()
     {
         SynchronizeRunState();
+        // 单步完成后的暂停由模块线程设置，复用时钟把按钮同步为“继续”。
+        OnPropertyChanged(nameof(StartButtonText));
         (SpecialActionCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
     }
 

@@ -15,6 +15,27 @@ namespace Tests;
 public sealed class MainRunStateTests
 {
     [Fact]
+    public async Task SingleStep_IsDisabledBeforeRunStarts()
+    {
+        var users = new FakeUserService();
+        Assert.True(users.Authenticate("engineer", "123456"));
+        using var vm = new MainViewModel("engineer", users, null, null, null,
+            new MotionControlManager(new ConfiguredMotionControllerTests.RecordingController("Offline"), new RuntimeDataStore()));
+        try
+        {
+            Assert.False(vm.SpecialActionCommand.CanExecute("SingleStep"));
+            await vm.InitializeMotionAsync();
+            Assert.False(vm.SpecialActionCommand.CanExecute("SingleStep"));
+            await Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand).ExecuteAsync("SingleStep");
+            Assert.Equal(ModuleState.Idle, vm.Modules[ModuleNames.MainModule].State);
+        }
+        finally
+        {
+            await vm.ShutdownMotionAsync();
+        }
+    }
+
+    [Fact]
     public async Task RunButton_StaysActiveAcrossProductionCyclesAndSupportsPauseContinue()
     {
         await StaTestRunner.RunAsync(() =>
@@ -53,6 +74,63 @@ public sealed class MainRunStateTests
                     await vm.ShutdownMotionAsync();
                     Assert.False(vm.IsRunActive);
                     Assert.Equal(LanguageManager.GetString("Right_Start"), button.Content);
+                }
+                catch (Exception error)
+                {
+                    failure = error;
+                }
+                finally
+                {
+                    await vm.ShutdownMotionAsync();
+                    window.Close();
+                }
+            };
+            window.ShowDialog();
+            if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
+        });
+    }
+
+    [Fact]
+    public async Task SingleStep_PausesAtCycleEndAndContinueReturnsToContinuousRun()
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var users = new FakeUserService();
+            Assert.True(users.Authenticate("engineer", "123456"));
+            using var vm = new MainViewModel("engineer", users, null, null, null,
+                new MotionControlManager(new ConfiguredMotionControllerTests.RecordingController("Offline"), new RuntimeDataStore()));
+            var button = new Button();
+            button.SetBinding(ContentControl.ContentProperty, new Binding(nameof(vm.StartButtonText)));
+            var window = new Window { Width = 280, Height = 160, Content = button, DataContext = vm };
+            Exception? failure = null;
+            window.ContentRendered += async (_, _) =>
+            {
+                try
+                {
+                    await vm.InitializeMotionAsync();
+                    var command = Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand);
+                    var main = (MainModule)vm.Modules[ModuleNames.MainModule];
+                    var child = main.Modules.Values.First();
+                    Assert.False(command.CanExecute("SingleStep"));
+                    await command.ExecuteAsync("Start");
+                    Assert.True(command.CanExecute("SingleStep"));
+                    await command.ExecuteAsync("SingleStep");
+                    await WaitUntil(() => main.IsRunPaused);
+                    await WaitUntil(() => Equals(button.Content, LanguageManager.GetString("Right_Continue")));
+                    Assert.True(vm.IsRunActive);
+                    Assert.Equal(ModuleState.AfterRotationCompleted, child.State);
+                    Assert.True(command.CanExecute("SingleStep"));
+                    var baseline = child.StateCompletionCount;
+                    await command.ExecuteAsync("SingleStep");
+                    await WaitUntil(() => main.IsRunPaused);
+                    Assert.Equal(baseline + 3, child.StateCompletionCount);
+                    Assert.Equal(ModuleState.AfterRotationCompleted, child.State);
+                    await command.ExecuteAsync("Start");
+                    Assert.Equal(LanguageManager.GetString("Right_Pause"), button.Content);
+                    baseline = child.StateCompletionCount;
+                    await WaitUntil(() => child.StateCompletionCount >= baseline + 6);
+                    Assert.False(main.IsRunPaused);
+                    Assert.False(main.IsSingleCyclePending);
                 }
                 catch (Exception error)
                 {

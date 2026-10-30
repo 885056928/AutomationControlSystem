@@ -54,6 +54,93 @@ public sealed class MainModuleRotationPhaseTests
         await main.ExitAsync().WaitAsync(TimeSpan.FromSeconds(2));
     }
 
+    [Fact]
+    public async Task SingleCycle_WaitsForAllAfterActionsThenPausesOnceAndCanStepAgain()
+    {
+        await using var common = new ModuleCollection(Array.Empty<ModuleBase>());
+        await using var main = new ParentModule();
+        var first = main.Add<FirstChild>(common);
+        var second = main.Add<SecondChild>(common);
+        first.AllowBefore = second.AllowBefore = int.MaxValue;
+        first.AllowRotation = second.AllowRotation = int.MaxValue;
+        first.AllowAfter = int.MaxValue;
+        Assert.False(main.RequestSingleCycle());
+        main.Initialize();
+        Assert.False(main.RequestSingleCycle());
+        main.ChangeState(ModuleState.Rotating);
+        await Until(() => first.AfterEntries == 1 && second.AfterEntries == 1);
+        Assert.True(main.RequestSingleCycle());
+        Assert.True(main.IsSingleCyclePending);
+        Assert.False(main.RequestSingleCycle());
+        Assert.False(main.IsRunPaused);
+        second.AllowAfter = 1;
+        await Until(() => main.IsRunPaused);
+        Assert.False(main.IsSingleCyclePending);
+        var pausedCycles = main.PausedCycles;
+        await Until(() => main.PausedCycles >= pausedCycles + 3);
+        Assert.Equal(1, first.BeforeEntries);
+        Assert.Equal(1, second.BeforeEntries);
+        Assert.Equal(ModuleState.AfterRotationCompleted, second.State);
+
+        Assert.True(main.RequestSingleCycle());
+        await Until(() => first.AfterEntries == 2 && second.AfterEntries == 2);
+        Assert.False(main.IsRunPaused);
+        second.AllowAfter = 2;
+        await Until(() => main.IsRunPaused);
+        Assert.Equal(2, first.BeforeEntries);
+        Assert.Equal(2, second.BeforeEntries);
+        Assert.False(main.IsSingleCyclePending);
+        main.SetRunPaused(false);
+        second.AllowAfter = int.MaxValue;
+        await Until(() => first.BeforeEntries >= 4 && second.BeforeEntries >= 4);
+        Assert.False(main.IsRunPaused);
+        Assert.False(main.IsSingleCyclePending);
+    }
+
+    [Fact]
+    public async Task SingleCycle_FromMidPhasePauseKeepsAlreadyCompletedChildActions()
+    {
+        await using var common = new ModuleCollection(Array.Empty<ModuleBase>());
+        await using var main = new ParentModule();
+        var first = main.Add<FirstChild>(common);
+        var second = main.Add<SecondChild>(common);
+        first.AllowBefore = int.MaxValue;
+        first.AllowRotation = second.AllowRotation = int.MaxValue;
+        first.AllowAfter = second.AllowAfter = int.MaxValue;
+        main.Initialize();
+        main.ChangeState(ModuleState.Rotating);
+        await Until(() => first.State == ModuleState.BeforeRotationCompleted && second.BeforeEntries == 1);
+        main.SetRunPaused(true);
+        Assert.True(main.RequestSingleCycle());
+        second.AllowBefore = int.MaxValue;
+        await Until(() => main.IsRunPaused);
+        Assert.Equal(ModuleState.AfterRotationCompleted, first.State);
+        Assert.Equal(ModuleState.AfterRotationCompleted, second.State);
+        Assert.Equal(3, first.StateCompletionCount);
+        Assert.Equal(3, second.StateCompletionCount);
+    }
+
+    [Fact]
+    public async Task Continue_CancelsPendingSingleCycleAndExitCanInterruptItsWait()
+    {
+        await using var common = new ModuleCollection(Array.Empty<ModuleBase>());
+        await using var main = new ParentModule();
+        var child = main.Add<FirstChild>(common);
+        child.AllowBefore = child.AllowRotation = int.MaxValue;
+        main.Initialize();
+        main.ChangeState(ModuleState.Rotating);
+        await Until(() => child.AfterEntries == 1);
+        Assert.True(main.RequestSingleCycle());
+        main.SetRunPaused(false);
+        Assert.False(main.IsSingleCyclePending);
+        child.AllowAfter = int.MaxValue;
+        await Until(() => child.AfterEntries >= 3);
+        Assert.False(main.IsRunPaused);
+        Assert.True(main.RequestSingleCycle());
+        await main.ExitAsync().WaitAsync(TimeSpan.FromSeconds(2));
+        Assert.False(main.IsRunning);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -54,7 +54,7 @@ public abstract class ModuleBase : IAsyncDisposable
     public bool IsRunPaused => _runPaused;
 
     /// <summary>递归暂停或继续自身及私有子模块的旋转动作，阶段和在途操作保持原值。</summary>
-    public void SetRunPaused(bool paused)
+    public virtual void SetRunPaused(bool paused)
     {
         _runPaused = paused;
         foreach (var module in Modules.Values) module.SetRunPaused(paused);
@@ -88,6 +88,12 @@ public abstract class ModuleBase : IAsyncDisposable
             if (_pendingState.HasValue) throw new InvalidOperationException("模块已有待处理的状态切换，请等待其生效后再请求其他状态。");
             _pendingState = state;
         }
+    }
+
+    /// <summary>确认阶段已经生效或已排队，供派生模块处理紧随开始请求的运行控制。</summary>
+    protected bool IsCurrentOrPendingState(ModuleState state)
+    {
+        lock (_lifecycleGate) return _state == state || _pendingState == state;
     }
 
     /// <summary>专用线程是否仍存活；请求退出并不代表在途业务已经结束。</summary>
