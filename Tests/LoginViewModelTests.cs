@@ -6,6 +6,26 @@ namespace Tests;
 public sealed class LoginViewModelTests
 {
     [Fact]
+    public void StartupFailure_ShowsAlarmAndBlocksRepeatedAuthentication()
+    {
+        var users = new FakeUserService();
+        users.SignOut();
+        var vm = new LoginViewModel(users) { Username = "admin", Password = "123456" };
+        vm.ShowConfigurationError("返回码 291：YKCat2服务未注册");
+        Assert.Contains("291", vm.ErrorMessage);
+        Assert.False(vm.LoginCommand.CanExecute(null));
+        vm.LoginCommand.Execute(null);
+        Assert.Null(users.CurrentUser);
+        Assert.True(vm.IsStartupAlarmOpen);
+        vm.CloseStartupAlarmCommand.Execute(null);
+        Assert.False(vm.IsStartupAlarmOpen);
+        Assert.True(vm.LoginCommand.CanExecute(null));
+        Assert.Contains("291", vm.ErrorMessage);
+        vm.LoginCommand.Execute(null);
+        Assert.Equal("admin", users.CurrentUser?.LoginName);
+    }
+
+    [Fact]
     public void InitializingMain_DisablesLoginAndRejectsDirectRepeatedAuthentication()
     {
         var users = new FakeUserService();

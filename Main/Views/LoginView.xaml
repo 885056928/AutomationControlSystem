@@ -151,5 +151,14 @@
                     Text="{DynamicResource Login_DemoHint}" />
             </StackPanel>
         </Border>
+        <UI:MessageDialog
+            Grid.ColumnSpan="2"
+            Panel.ZIndex="100"
+            IsOpen="{Binding IsStartupAlarmOpen, Mode=OneWay}"
+            Kind="Error"
+            Title="{DynamicResource Dialog_ErrorTitle}"
+            Message="{Binding ErrorMessage}"
+            ConfirmText="{DynamicResource Dialog_Close}"
+            ConfirmCommand="{Binding CloseStartupAlarmCommand}" />
     </Grid>
 </Window>

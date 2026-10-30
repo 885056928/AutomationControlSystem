@@ -36,6 +36,8 @@ public sealed class LoginViewModel : ObservableObject
         LoginCommand = new RelayCommand(
             ExecuteLogin,
             CanExecuteLogin);
+        CloseStartupAlarmCommand = new RelayCommand(
+            ExecuteCloseStartupAlarm);
         LoadUsers();
     }
 
@@ -48,6 +50,7 @@ public sealed class LoginViewModel : ObservableObject
     private string _password = string.Empty;
     private string _errorMessage = string.Empty;
     private bool _isInitializing;
+    private bool _isStartupAlarmOpen;
 
     public event EventHandler<LoginSucceededEventArgs>? LoginSucceeded;
 
@@ -111,11 +114,23 @@ public sealed class LoginViewModel : ObservableObject
         }
     }
 
+    /// <summary>启动连接或主界面准备失败时显示可确认的错误弹窗，确认后允许重新登录。</summary>
+    public bool IsStartupAlarmOpen
+    {
+        get => _isStartupAlarmOpen;
+        private set
+        {
+            if (SetProperty(ref _isStartupAlarmOpen, value))
+                (LoginCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        }
+    }
+
     #endregion
 
     #region 命令
 
     public ICommand LoginCommand { get; }
+    public ICommand CloseStartupAlarmCommand { get; }
 
     #endregion
 
@@ -168,10 +183,20 @@ public sealed class LoginViewModel : ObservableObject
     }
 
     /// <summary>准备主界面期间不接受重复登录，直接调用命令同样受此限制。</summary>
-    private bool CanExecuteLogin(object? parameter) => !IsInitializing;
+    private bool CanExecuteLogin(object? parameter) => !IsInitializing && !IsStartupAlarmOpen;
 
     /// <summary>主界面配置或初始化失败时保持登录页可恢复，并显示实际错误原因。</summary>
-    public void ShowConfigurationError(string message) => ErrorMessage = message;
+    public void ShowConfigurationError(string message)
+    {
+        ErrorMessage = message;
+        // 连接失败仍停留在登录页，确认前禁止重复认证，避免重复创建控制器连接。
+        IsStartupAlarmOpen = true;
+    }
+
+    private void ExecuteCloseStartupAlarm(object? parameter)
+    {
+        IsStartupAlarmOpen = false;
+    }
 
     /// <summary>用户修改登录信息时清除已有错误提示。</summary>
     private void ClearError()
