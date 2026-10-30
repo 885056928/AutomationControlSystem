@@ -17,6 +17,60 @@ namespace Tests;
 
 public sealed class MessageDialogTests
 {
+    [Fact]
+    public async Task EndFeedingOverlay_EnablesYesWhenOpenedAndSupportsReopening()
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var users = new FakeUserService();
+            Assert.True(users.Authenticate("engineer", "123456"));
+            using var vm = new MainViewModel("engineer", users, null, null, null,
+                new MotionControlManager(new ConfiguredMotionControllerTests.RecordingController("Offline"), new RuntimeDataStore()));
+            var dialog = new MessageDialog { Kind = MessageDialogKind.Confirmation, ShowCancelButton = true };
+            dialog.SetBinding(MessageDialog.ConfirmCommandProperty, new Binding(nameof(vm.ConfirmEndFeedingCommand)));
+            dialog.SetBinding(MessageDialog.CancelCommandProperty, new Binding(nameof(vm.CancelEndFeedingCommand)));
+            dialog.SetBinding(MessageDialog.IsOpenProperty, new Binding(nameof(vm.IsEndFeedingConfirmationOpen)) { Mode = BindingMode.OneWay });
+            var window = new Window { Width = 680, Height = 520, Content = dialog, DataContext = vm };
+            Exception? failure = null;
+            window.ContentRendered += async (_, _) =>
+            {
+                try
+                {
+                    await vm.InitializeMotionAsync();
+                    var command = Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand);
+                    await command.ExecuteAsync("Start");
+                    await command.ExecuteAsync("Start");
+                    for (var index = 0; index < 2; index++)
+                    {
+                        await command.ExecuteAsync("StopFeeding");
+                        await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                        var confirm = Assert.IsType<Button>(dialog.FindName("ConfirmButton"));
+                        Assert.True(dialog.IsOpen);
+                        Assert.True(confirm.IsEnabled);
+                        confirm.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        Assert.False(vm.IsEndFeedingConfirmationOpen);
+                        Assert.True(vm.IsRunActive);
+                        Assert.True(((Motion.MainModules.MainModule)vm.Modules[Motion.Models.ModuleNames.MainModule]).IsRunPaused);
+                    }
+                    await command.ExecuteAsync("Start");
+                    Assert.False(vm.IsRunActive);
+                    Assert.Equal(Language.Services.LanguageManager.GetString("Right_Start"), vm.StartButtonText);
+                }
+                catch (Exception error)
+                {
+                    failure = error;
+                }
+                finally
+                {
+                    await vm.ShutdownMotionAsync();
+                    window.Close();
+                }
+            };
+            window.ShowDialog();
+            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        });
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -105,7 +105,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public bool IsEndFeedingConfirmationOpen
     {
         get => _isEndFeedingConfirmationOpen;
-        private set => SetProperty(ref _isEndFeedingConfirmationOpen, value);
+        private set
+        {
+            if (SetProperty(ref _isEndFeedingConfirmationOpen, value))
+            {
+                // 确认可执行条件依赖弹窗状态，打开时必须通知按钮，避免保留关闭时的禁用结果。
+                (ConfirmEndFeedingCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
+            }
+        }
     }
     private long _runCompletionBaseline;
     private bool _resetCompleted;
@@ -785,6 +792,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         // 单步完成后的暂停由模块线程设置，复用时钟把按钮同步为“继续”。
         OnPropertyChanged(nameof(StartButtonText));
         (SpecialActionCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
+        (ConfirmEndFeedingCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
     }
 
     /// <summary>权限变化时刷新页面访问状态，当前用户失效时仅触发一次重新登录。</summary>
