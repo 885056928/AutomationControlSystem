@@ -21,6 +21,7 @@ public abstract class ModuleBase : IAsyncDisposable
     private bool _disposed;
     private bool _resourcesDisposed;
     private long _homeCompletionCount;
+    private long _rotationCompletionCount;
     private ModuleState _state = ModuleState.Idle;
     private ModuleState? _pendingState;
 
@@ -40,6 +41,9 @@ public abstract class ModuleBase : IAsyncDisposable
 
     /// <summary>已完成的回零次数，用于区分本轮请求与上一次回零完成状态。</summary>
     public long HomeCompletionCount => Interlocked.Read(ref _homeCompletionCount);
+
+    /// <summary>已完成的运行次数，供界面区分本轮开始与上一次运行完成状态。</summary>
+    public long RotationCompletionCount => Interlocked.Read(ref _rotationCompletionCount);
 
     /// <summary>当前执行或驻留的状态；运行中的切换请求在下一轮开始时生效。</summary>
     public ModuleState State
@@ -285,6 +289,10 @@ public abstract class ModuleBase : IAsyncDisposable
             {
                 // 与完成状态在同一临界区提交，取消或异常不能增加完成次数。
                 Interlocked.Increment(ref _homeCompletionCount);
+            }
+            if (completedState == ModuleState.RotationCompleted)
+            {
+                Interlocked.Increment(ref _rotationCompletionCount);
             }
             _state = completedState;
             // 保留在途动作期间收到的切换请求，下一轮应用，旧结果不能覆盖新请求。

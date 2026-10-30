@@ -7,6 +7,14 @@ namespace Motion.MainModules;
 /// <summary>设备主模块，提供整机初始化、回零及旋转中的流程入口。</summary>
 public class MainModule : ModuleBase
 {
+    private volatile bool _runPaused;
+
+    /// <summary>运行流程在单轮动作之间暂停，不中断已经进入的设备调用。</summary>
+    public bool IsRunPaused => _runPaused;
+
+    /// <summary>设置协作暂停；恢复后继续当前运行阶段，不重新请求或重置流程状态。</summary>
+    public void SetRunPaused(bool paused) => _runPaused = paused;
+
     private static readonly TimeSpan HomeDelay = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan HomePollInterval = TimeSpan.FromMilliseconds(10);
 
@@ -50,7 +58,10 @@ public class MainModule : ModuleBase
 
         if (state == ModuleState.Rotating)
         {
-            return ExecuteRotation(cancellationToken);
+            if (_runPaused) return false;
+            var completed = ExecuteRotation(cancellationToken);
+            if (completed) _runPaused = false;
+            return completed;
         }
 
         return false;
@@ -110,7 +121,8 @@ public class MainModule : ModuleBase
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        // 尚未指定旋转轴、目标及完成条件，接入实际流程前保持旋转中状态。
-        return false;
+        // 当前运行流程执行结束后驻留 RotationCompleted，不在循环中重复运行。
+        // 后续加入设备动作时，需在动作实际完成后才返回 true。
+        return true;
     }
 }

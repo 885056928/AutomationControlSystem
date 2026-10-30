@@ -12,7 +12,7 @@ public sealed class MainModuleActionTests
 {
     [Theory]
     [InlineData("Reset", ModuleState.HomingCompleted)]
-    [InlineData("Start", ModuleState.Rotating)]
+    [InlineData("Start", ModuleState.RotationCompleted)]
     public async Task AuthorizedButton_RequestsMatchingMainModuleFlow(string action, ModuleState expected)
     {
         var users = new FakeUserService();

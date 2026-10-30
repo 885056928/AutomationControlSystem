@@ -340,7 +340,7 @@ IO 监控表格的输入、输出序号分别从 1 开始，移除后连续重�
 
 Motion 新增 MainModules（主模块和保留的一级模块，共 10 个类）及 SubModules（子模块，共 15 个类；包括移入的 AlignerChipModule、FlipperToMainModule、SD5SModule，命名空间统一为 Motion.SubModules），每个模块独立同名文件并附中文用途注释。主模块为 MainModule，业务层级包含副塔、主塔、测高、吸嘴检测、上下料、交接、校正、SD5S、编带、清料、调试和硬件模块，完整清单见 [Motion/README.md](Motion/README.md#设备业务模块)。全部 25 个模块统一继承 `Motion/Abstractions/ModuleBase.cs` 中的抽象基类 `Motion.Abstractions.ModuleBase`。ModuleBase 提供独立后台循环线程：Initialize()/Start() 开启，await ExitAsync() 协作退出并等待真实完成，DisposeAsync() 释放资源。默认每轮完成后等待 10ms，重复启动不增加线程，退出超过 5 秒报错并允许重试。基类新增 ModuleState 的 10 个状态，通过 ChangeState 请求切换，循环线程分发回零、旋转前、旋转中、旋转后、空闲五类动作；动作返回 true 才进入对应完成状态，完成状态驻留。具体模块通过重写相应阶段动作方法实现业务，ExecuteCycle(CancellationToken) 保留为通用周期扩展；构造时不自动启动；Main 主窗口完成运控初始化确认后接入模块启动，设备阶段动作尚待实现。
 
-MainModule 现显式提供 Initialize、ExecuteHome、ExecuteRotation 三个入口，沿用基类线程和状态分发。设备动作尚待补充；当前回零流程结束后返回 true 并进入 HomingCompleted，旋转中函数仍返回 false；初始化不自动触发设备运动，已登记的私有子模块先于当前模块初始化。详见 [Motion/README.md](Motion/README.md#mainmodule-流程入口)。
+MainModule 现显式提供 Initialize、ExecuteHome、ExecuteRotation 三个入口，沿用基类线程和状态分发。设备动作尚待补充；当前回零流程结束后返回 true 并进入 HomingCompleted，运行流程结束也返回 true 并进入 RotationCompleted；初始化不自动触发设备运动，已登记的私有子模块先于当前模块初始化。详见 [Motion/README.md](Motion/README.md#mainmodule-流程入口)。
 
 MainModule 已重写循环单轮业务入口 ExecuteLoopAction：按 Homing 判断回零、按 Rotating 判断运行，其他状态等待；回零/运行判断沿用状态快照，线程生命周期和完成状态回填由基类管理，其他模块保留五阶段分发。
 
@@ -378,3 +378,10 @@ WpfControlLibrary 新增 TimedMessageDialog 定时信息控件，支持设置显
 
 
 启动控制器连接失败（例如 YKM_SysLoadLib 返回 291 / YKCat2服务未注册）时，沿用启动会话的异常捕获和资源回收，在登录页弹出错误报警，保留返回码与厂商说明，不显示未就绪主界面或启动模块。报警需手动确认，关闭后可处理 Runtime 环境并重新登录。此处理不会自动注册或启动控制器服务。若 Visual Studio 开启“引发时中断”，调试器可能先停在 SDK 的 throw 行，继续运行后才进入捕获和报警流程。
+
+
+## 主界面开始、暂停与继续
+
+点击“开始”向 MainModule 请求本轮运行，按钮立即显示“暂停”；点击暂停后显示“继续”，在当前单轮动作返回后暂停后续运行调用，继续时从当前阶段执行，不重新开始流程。暂停不强杀线程、不打断同步 SDK 调用，也不等价于轴停止或急停。
+
+MainModule 当前运行入口完成已编写的流程后返回 true，基类进入 RotationCompleted 并累计 RotationCompletionCount；完成状态驻留，只有下一次明确开始才重新执行。主界面复用现有一秒时钟检测本轮完成并恢复“开始”，用完成计数区分上次结果；旧“暂停”按钮在刷新前被点击只同步完成状态，不误发下一轮开始。运行及暂停期间禁止整机复位覆盖阶段；关闭、重新登录或线程故障会清除界面运行状态。实际设备运行步骤仍待编写，当前空运行流程会很快完成。

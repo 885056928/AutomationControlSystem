@@ -670,7 +670,7 @@
                             <Button
                                 Command="{Binding SpecialActionCommand}"
                                 CommandParameter="Start"
-                                Content="{DynamicResource Right_Start}"
+                                Content="{Binding StartButtonText}"
                                 Style="{StaticResource SpecialActionButtonStyle}" />
                             <Button
                                 Command="{Binding SpecialActionCommand}"

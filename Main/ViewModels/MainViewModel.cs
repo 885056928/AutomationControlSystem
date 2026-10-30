@@ -92,6 +92,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private Task? _motionShutdownTask;
     private bool _modulesInitialized;
     private bool _isResetting;
+    private bool _isRunActive;
+    private long _runCompletionBaseline;
     private bool _resetCompleted;
     private Task? _resetTask;
     private CancellationTokenSource? _resetWaitCancellation;
@@ -108,6 +110,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// <summary>主界面可显示的运行就绪状态，与当前角色是否具有复位/开始权限分开判断。</summary>
     public bool IsStartupReady => _modulesInitialized && !_motionClosing && !_sessionEnded
         && Modules[ModuleNames.MainModule].IsRunning;
+    /// <summary>本轮运行已受理且尚未完成，包括协作暂停期间。</summary>
+    public bool IsRunActive
+    {
+        get => _isRunActive;
+        private set
+        {
+            if (SetProperty(ref _isRunActive, value)) OnPropertyChanged(nameof(StartButtonText));
+        }
+    }
+
+    public string StartButtonText => LanguageManager.GetString(
+        !IsRunActive ? "Right_Start" : ((MainModule)Modules[ModuleNames.MainModule]).IsRunPaused ? "Right_Continue" : "Right_Pause");
+
     /// <summary>复位及完成提示期间保持弹窗打开，避免重复操作。</summary>
     public bool IsResetting
     {
@@ -472,8 +487,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         var action = parameter?.ToString() ?? string.Empty;
         if (_motionClosing || _sessionEnded || !CanAccess(action)) return false;
-        return action is not ("Reset" or "Start") ||
-            (IsStartupReady && !IsResetting);
+        if (action == "Reset") return IsStartupReady && !IsResetting && !IsRunActive;
+        return action != "Start" || IsStartupReady && !IsResetting;
     }
 
     /// <summary>执行时重新检查权限和生命周期，将整机复位及开始路由到当前主模块。</summary>
@@ -489,10 +504,58 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
         if (action == "Start")
         {
-            RequestMainModuleState(action, ModuleState.Rotating);
+            ExecuteStartOrPause();
             return;
         }
         _logService?.Operation($"触发特殊功能：{action}", "MainWindow", new { Action = action });
+    }
+
+    /// <summary>开始后改为暂停；暂停只阻止下一轮动作，恢复时保留当前阶段。</summary>
+    private void ExecuteStartOrPause()
+    {
+        // 此次旧“暂停”点击若遇到已完成流程，仅同步状态，不误启动下一轮。
+        if (SynchronizeRunState()) return;
+        var main = (MainModule)Modules[ModuleNames.MainModule];
+        if (IsRunActive)
+        {
+            main.SetRunPaused(!main.IsRunPaused);
+            OnPropertyChanged(nameof(StartButtonText));
+            _motionStartupKey = main.IsRunPaused ? "Module_RunPaused" : "Module_RunResumed";
+            _motionStartupDetail = string.Empty;
+            OnPropertyChanged(nameof(MotionStartupMessage));
+            _logService?.Operation(main.IsRunPaused ? "主模块请求暂停" : "主模块继续运行", "MainWindow");
+            return;
+        }
+        _runCompletionBaseline = main.RotationCompletionCount;
+        main.SetRunPaused(false);
+        if (RequestMainModuleState("Start", ModuleState.Rotating))
+        {
+            IsRunActive = true;
+            (SpecialActionCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
+        }
+    }
+
+    /// <summary>复用主界面时钟确认本轮完成或退出，避免误读上一次运行完成状态。</summary>
+    private bool SynchronizeRunState()
+    {
+        if (!IsRunActive) return false;
+        var main = (MainModule)Modules[ModuleNames.MainModule];
+        var completed = main.RotationCompletionCount > _runCompletionBaseline && main.State == ModuleState.RotationCompleted;
+        if (!completed && main.IsRunning && !_motionClosing && !_sessionEnded) return false;
+        IsRunActive = false;
+        if (_motionClosing || _sessionEnded) return true;
+        if (completed)
+        {
+            _motionStartupKey = "Module_RunCompleted";
+            _motionStartupDetail = string.Empty;
+            OnPropertyChanged(nameof(MotionStartupMessage));
+            _logService?.Operation("主模块运行流程完成", "MainWindow");
+        }
+        else
+        {
+            ReportSpecialActionError(new InvalidOperationException(LanguageManager.GetString("Module_RunStopped"), main.LastException));
+        }
+        return true;
     }
 
     /// <summary>仅请求主模块状态切换，动作由循环线程执行，不在界面线程直接调用设备动作。</summary>
@@ -602,6 +665,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// <summary>初始化、关闭及已有时钟刷新时重新评估按钮，线程故障后也能更新可用状态。</summary>
     private void RefreshSpecialActionAvailability()
     {
+        SynchronizeRunState();
         (SpecialActionCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
     }
 
@@ -680,6 +744,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(RecipeStatusMessage));
         OnPropertyChanged(nameof(MotionStartupMessage));
         OnPropertyChanged(nameof(ResetDialogMessage));
+        OnPropertyChanged(nameof(StartButtonText));
         foreach (var menuItem in MenuItems)
         {
             menuItem.RefreshLocalization();

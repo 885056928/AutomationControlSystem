@@ -44,6 +44,12 @@
     <sys:String x:Key="Page_ContainerPlaceholder">Page container</sys:String>
     <sys:String x:Key="Page_ContainerHint">The selected menu page will load here.</sys:String>
     <sys:String x:Key="Right_SpecialFunctions">Special functions</sys:String>
+    <sys:String x:Key="Right_Continue">Continue</sys:String>
+    <sys:String x:Key="Right_Pause">Pause</sys:String>
+    <sys:String x:Key="Module_RunCompleted">Machine run completed</sys:String>
+    <sys:String x:Key="Module_RunPaused">Pause requested; the current action will finish first</sys:String>
+    <sys:String x:Key="Module_RunResumed">Run resumed</sys:String>
+    <sys:String x:Key="Module_RunStopped">The main module stopped before the run completed.</sys:String>
     <sys:String x:Key="Right_Start">Start</sys:String>
     <sys:String x:Key="Right_Stop">Stop</sys:String>
     <sys:String x:Key="Right_Reset">Reset</sys:String>

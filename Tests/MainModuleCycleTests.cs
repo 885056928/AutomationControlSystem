@@ -91,6 +91,39 @@ public sealed class MainModuleCycleTests
         Assert.True(module.IsRunning);
     }
 
+    [Fact]
+    public async Task ActualRunFlow_CompletesOnceAndWaitsForAnotherStartRequest()
+    {
+        await using var module = new ObservedRunModule();
+        module.Initialize();
+        for (var expected = 1; expected <= 2; expected++)
+        {
+            var parked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var completedCycles = 0;
+            module.CycleObserved = () =>
+            {
+                if (module.State == ModuleState.RotationCompleted && ++completedCycles >= 3) parked.TrySetResult();
+            };
+            module.ChangeState(ModuleState.Rotating);
+            await parked.Task.WaitAsync(TestTimeout);
+            Assert.Equal(expected, module.RunCalls);
+            Assert.Equal(ModuleState.RotationCompleted, module.State);
+        }
+    }
+
+    private sealed class ObservedRunModule : MainModule
+    {
+        private int _runCalls;
+        public int RunCalls => Volatile.Read(ref _runCalls);
+        public Action? CycleObserved { get; set; }
+        protected override bool ExecuteRotation(CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref _runCalls);
+            return base.ExecuteRotation(cancellationToken);
+        }
+        protected override void ExecuteCycle(CancellationToken cancellationToken) => CycleObserved?.Invoke();
+    }
+
     /// <summary>调用真实主模块回零实现，仅记录次数并观察后续循环是否保持完成状态。</summary>
     private sealed class ObservedHomeModule : MainModule
     {

@@ -139,9 +139,9 @@ await module.ExitAsync();
 
 MainModule 显式重写 Initialize()、ExecuteLoopAction(ModuleState, CancellationToken)、ExecuteHome(CancellationToken) 和 ExecuteRotation(CancellationToken)。Initialize 沿用基类启动本模块循环线程；回零及旋转中动作分别由 Homing、Rotating 状态自动分发，可通过 ChangeState 请求进入。初始化不自动回零或旋转，私有集合中已登记的模块先于主模块线程启动。
 
-主模块当前回零代码执行结束后返回 true，由基类置为 HomingCompleted，后续循环保持完成状态；旋转中动作仍返回 false。实际轴号、设备回零顺序及旋转完成条件尚未指定，后续接入设备流程时必须在设备动作确认完成后才返回 true。基类 Initialize 允许重写，通过 ModuleBase 引用初始化主模块时同样执行主模块入口。
+主模块当前回零代码执行结束后返回 true，由基类置为 HomingCompleted，后续循环保持完成状态；主模块运行流程结束同样返回 true，并驻留 RotationCompleted。实际轴号、设备回零顺序及旋转完成条件尚未指定，后续接入设备流程时必须在设备动作确认完成后才返回 true。基类 Initialize 允许重写，通过 ModuleBase 引用初始化主模块时同样执行主模块入口。
 
-MainModule 通过重写循环单轮业务入口 ExecuteLoopAction 判断是否回零（Homing）和是否运行（Rotating），分别执行 ExecuteHome 和 ExecuteRotation；其他状态保持等待，不自动执行旋转前、旋转后或空闲动作。判断依据为基类在每轮开始应用切换请求后的状态快照，不增加独立布尔标志；IsRunning 仍表示循环线程存活。完成状态不重复执行动作，线程取消、异常、10ms 周期间隔及状态完成回填仍由基类统一处理。其他模块沿用基类原有五阶段分发，ExecuteCycle 通用周期扩展仍在判断之后每轮执行。
+MainModule 通过重写循环单轮业务入口 ExecuteLoopAction 判断是否回零（Homing）和是否运行（Rotating），分别执行 ExecuteHome 和 ExecuteRotation；其他状态保持等待，不自动执行旋转前、旋转后或空闲动作。阶段判断依据仍为基类传入的状态快照；IsRunPaused 仅用于单轮运行动作之间的协作暂停，不改变执行阶段；IsRunning 仍表示循环线程存活。完成状态不重复执行动作，线程取消、异常、10ms 周期间隔及状态完成回填仍由基类统一处理。其他模块沿用基类原有五阶段分发，ExecuteCycle 通用周期扩展仍在判断之后每轮执行。
 
 全部 25 个具体业务模块均显式重写 Initialize()，调用 base.Initialize() 依次初始化自己集合中的模块，再启动自身循环线程；重复初始化不额外创建线程，初始化不自动下发设备动作。每个模块的 Modules 集合独立保存，默认均为空。
 
@@ -212,7 +212,7 @@ Main 主界面右侧“整机复位”（Reset）和“开始”（Start）继�
 
 按钮要求主模块初始化成功、循环线程仍存活，且会话未关闭、未重新登录。初始化、退出及权限变化会通知按钮刷新，主界面已有的 1 秒时钟同时检查线程状态；即使直接调用命令也会再次校验。重复请求沿用 ModuleBase 的状态合并规则，待处理状态冲突等异常在底部显示实际原因并记录日志；成功只提示回零或运行请求已受理，不代表动作完成。单步、清报警、停止供料等其他按钮保留原有处理。
 
-当前 MainModule.ExecuteHome 与 ExecuteRotation 尚未接入实际轴号、动作顺序和完成条件；ExecuteHome 完成当前代码流程后返回 true 并进入 HomingCompleted，ExecuteRotation 仍返回 false 保持运行中。本次实现按钮触发流程入口，不新增实际设备指令，也不额外要求先完成回零才能开始；后续业务互锁应随设备流程明确后补充。
+当前 MainModule.ExecuteHome 与 ExecuteRotation 尚未接入实际轴号、动作顺序和完成条件；ExecuteHome 完成当前代码流程后返回 true 并进入 HomingCompleted，ExecuteRotation 当前空流程返回 true 并进入 RotationCompleted。本次实现按钮触发流程入口，不新增实际设备指令，也不额外要求先完成回零才能开始；后续业务互锁应随设备流程明确后补充。
 
 主模块回零完成后复用基类的 HomingCompleted 驻留状态，不在 ExecuteHome 内另外排队 ChangeState，也不自动切回 Homing。后续循环不重复调用回零函数；只有再次明确请求 Homing（例如再次点击整机复位）才执行新一轮。取消或异常沿用基类处理，不写入完成状态。这里的完成表示当前已编写的流程结束，尚未实现的设备轴动作不因此被视为已回原。
 
@@ -230,3 +230,10 @@ MainViewModel 的 SpecialActionCommand 改为 AsyncRelayCommand，复位请求�
 主模块回零按私有 Modules 集合向已初始化的直属附属模块请求 Homing，各模块在自己的循环线程执行回零；保留原有可取消的 5 秒流程间隔，再等待所有附属模块本轮完成计数增加且状态为 HomingCompleted，才报告主模块完成。完成计数现由 ModuleBase 统一在成功提交回零完成状态时更新，重复复位不会误用上次完成结果。公共集合中不归属主模块的模块不被触发。
 
 附属模块停止或故障会使整机回零失败，保留模块名和原始异常；退出程序可以取消等待。ModuleBase.ExecuteHome 默认检查取消后返回 true，由循环统一切换至 HomingCompleted 并增加完成次数，因此没有专用回零动作的模块自动完成，不再阻塞整机复位。需要实际设备回零的模块重写 ExecuteHome，未完成返回 false，确认完成后返回 true；默认完成只代表空流程结束，不代表物理轴已经回零。旋转前、旋转中、旋转后及空闲动作默认仍返回 false。
+
+
+## 主模块运行完成与暂停
+
+MainModule.ExecuteRotation 执行完本轮流程后返回 true，ModuleBase 在确认未取消后统一提交 RotationCompleted 和 RotationCompletionCount；完成状态不重复调用运行入口。尚未完成的具体流程应返回 false，保留既有单轮循环扩展方式。
+
+SetRunPaused(true) 使后续 Rotating 单轮动作暂缓，已进入的 ExecuteRotation 不会被强制中断；SetRunPaused(false) 从当前阶段继续。暂停期间循环线程、退出取消和 ExecuteCycle 保持工作，完成时清除暂停标志。IsRunning 仍代表线程存活，MainViewModel.IsRunActive 代表本轮业务未结束。界面开始/暂停/继续沿用 Start 权限，完成后复用一秒时钟恢复按钮，不新增轮询线程。运行及暂停期间禁用整机复位，避免在途阶段被覆盖。

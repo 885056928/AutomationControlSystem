@@ -45,6 +45,12 @@
     <sys:String x:Key="Page_ContainerPlaceholder">页面容器</sys:String>
     <sys:String x:Key="Page_ContainerHint">菜单页面将在此处加载。</sys:String>
     <sys:String x:Key="Right_SpecialFunctions">特殊功能</sys:String>
+    <sys:String x:Key="Right_Continue">继续</sys:String>
+    <sys:String x:Key="Right_Pause">暂停</sys:String>
+    <sys:String x:Key="Module_RunCompleted">整机运行流程完成</sys:String>
+    <sys:String x:Key="Module_RunPaused">已请求暂停，当前单轮动作完成后暂停</sys:String>
+    <sys:String x:Key="Module_RunResumed">已继续运行</sys:String>
+    <sys:String x:Key="Module_RunStopped">主模块运行线程已停止，运行流程未完成。</sys:String>
     <sys:String x:Key="Right_Start">开始</sys:String>
     <sys:String x:Key="Right_Stop">停止</sys:String>
     <sys:String x:Key="Right_Reset">复位</sys:String>
