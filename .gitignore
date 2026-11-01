@@ -30,3 +30,6 @@ Desktop.ini
 
 # Local collected YouKong SDK binaries
 /YK_Ethercat/Dlls/**/*.dll
+
+# Generated runtime and publish packages
+/artifacts/

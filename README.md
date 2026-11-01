@@ -403,3 +403,32 @@ WpfControlLibrary 新增 TimedMessageDialog 定时信息控件，支持设置显
 ## 启动后复位限制
 
 每次软件启动进入主界面后，“开始”保持禁用，必须先执行整机复位。只有本次整机复位完整成功且完成提示关闭后，才允许点击“开始”。再次整机复位会清除先前的成功资格，复位失败或中断不能恢复“开始”。该资格仅保留在当前会话内，不保存到本地；正常暂停、继续和结束上料不要求重复复位，原有权限校验继续生效。
+
+
+## 一键生成运行版本和发布版本
+
+在项目根目录双击 `Build-Versions.cmd`，窗口会保留成功或失败结果，按任意键关闭。需要 .NET 10 SDK、Windows，以及已收集的 `YK_Ethercat/Dlls/x64` 优易控依赖；依赖缺失时复用原收集脚本，默认从 `D:\YouKong\ProCon` 收集。首次还原可能需要访问 NuGet。
+
+默认分别为 Main、Tool、YK_Ethercat.Tool 生成 Windows x64 程序，每次输出到新的 `artifacts/时间戳-随机编号/`，不覆盖旧包或现场目录：
+
+- `Runtime/Main/Main.exe`、`Runtime/Tool/Tool.exe`、`Runtime/YK_Ethercat.Tool/YK_Ethercat.Tool.exe`：Debug 运行版本，包含调试符号，目标电脑需要 .NET 10 Windows Desktop Runtime x64。
+- `Publish/Main/Main.exe`、`Publish/Tool/Tool.exe`、`Publish/YK_Ethercat.Tool/YK_Ethercat.Tool.exe`：Release 自包含发布版本，已带 .NET 运行环境；采用多文件、不裁剪的方式保持 WPF 与反射绑定行为。
+- `AutomationControlSystem-win-x64.zip`：三个发布程序及使用说明的压缩包，解压后分别进入 Main、Tool、YK_Ethercat.Tool 文件夹启动。
+- `AutomationControlSystem-win-x64.zip.sha256`：发布 ZIP 的 SHA256 校验值。
+- `build.log`、`BUILD-SUCCESS.txt` / `BUILD-FAILED.txt`：构建日志和结果标记；失败立即停止并返回非零退出码，不生成成功标记。
+- `.build/`：本次独立的中间文件，不占用开发用 bin/obj，也不进入发布 ZIP。
+
+可在 PowerShell 中选择生成类型或自定义输出位置：
+
+```powershell
+# 默认同时生成运行和发布版本
+.\Build-Versions.ps1
+# 只生成运行版本
+.\Build-Versions.ps1 -Mode Runtime
+# 只生成发布版本并打包
+.\Build-Versions.ps1 -Mode Publish -OutputDirectory 'H:\BuildPackages'
+# 指定缺失依赖的收集来源
+.\Build-Versions.ps1 -SdkDirectory 'D:\YouKong\ProCon'
+```
+
+CMD 入口也可接收相同参数；脚本以自身所在目录定位项目，可从其他当前目录调用。输出目录仅放入源码 Config 中的初始 JSON；不携带开发环境 bin 中的现场配置、Sqlite.db、账户数据和日志。首次运行按原有逻辑生成缺失的默认文件。部署后检查路径管理；更新现场程序时先备份并保留现场配置和数据库，勿用初始配置覆盖现场参数。真机电脑仍需安装优易控 Runtime、服务、驱动与授权环境，打包不包含这些系统安装，也不会启动程序或连接控制器。
