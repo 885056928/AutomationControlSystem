@@ -8,6 +8,39 @@ namespace Tests;
 public sealed class MainModuleRotationPhaseTests
 {
     [Fact]
+    public async Task FirstCycle_OnlyRunsAfterRotationAndNewProductionStartsThereAgain()
+    {
+        await using var common = new ModuleCollection(Array.Empty<ModuleBase>());
+        await using var main = new ParentModule();
+        var first = main.Add<FirstChild>(common);
+        var second = main.Add<SecondChild>(common);
+        main.Initialize();
+        main.ChangeState(ModuleState.Rotating);
+        await Until(() => first.BeforeEntries > 0 || first.AfterEntries > 0);
+        Assert.Equal(1, first.AfterEntries);
+        Assert.Equal(0, first.BeforeEntries);
+        Assert.Equal(0, first.RotationEntries);
+        first.AllowAfter = 1;
+        await Until(() => first.State == ModuleState.AfterRotationCompleted && second.AfterEntries == 1);
+        Assert.Equal(0, first.BeforeEntries);
+        main.SetRunPaused(true);
+        Assert.True(main.RequestSingleCycle());
+        second.AllowAfter = 1;
+        await Until(() => main.IsRunPaused);
+        Assert.Equal(1, first.StateCompletionCount);
+        Assert.Equal(1, second.StateCompletionCount);
+        Assert.True(main.EndProduction());
+        await Until(() => main.IsIdle && first.IsIdle && second.IsIdle);
+        main.SetRunPaused(false);
+        main.ChangeState(ModuleState.Rotating);
+        await Until(() => first.AfterEntries == 2 && second.AfterEntries == 2);
+        Assert.Equal(0, first.BeforeEntries);
+        Assert.Equal(0, second.BeforeEntries);
+        Assert.Equal(0, first.RotationEntries);
+        Assert.Equal(0, second.RotationEntries);
+    }
+
+    [Fact]
     public async Task Production_OnlySchedulesMainTowerAndFlipperAndWaitsAtEveryPhase()
     {
         await using var common = new ModuleCollection(Array.Empty<ModuleBase>());
@@ -17,28 +50,37 @@ public sealed class MainModuleRotationPhaseTests
         var monitor = main.Add<MonitorModule>(common);
         main.Initialize();
         main.ChangeState(ModuleState.Rotating);
-        await Until(() => flipper.BeforeCalls > 0 && tower.State == ModuleState.BeforeRotationCompleted);
-        Assert.Equal(ModuleState.Idle, monitor.State);
-        Assert.Equal(0, flipper.RotationCalls);
-        Assert.Equal(1, tower.StateCompletionCount);
-        flipper.AllowBefore = true;
-        await Until(() => flipper.RotationCalls > 0 && tower.State == ModuleState.RotationCompleted);
-        Assert.Equal(0, flipper.AfterCalls);
-        Assert.Equal(2, tower.StateCompletionCount);
-        flipper.AllowRotation = true;
         await Until(() => flipper.AfterCalls > 0 && tower.State == ModuleState.AfterRotationCompleted);
-        Assert.Equal(3, tower.StateCompletionCount);
+        Assert.Equal(0, flipper.BeforeCalls);
+        Assert.Equal(0, flipper.RotationCalls);
         Assert.True(main.RequestSingleCycle());
         flipper.AllowAfter = true;
         await Until(() => main.IsRunPaused);
+        var initialAfterCalls = flipper.AfterCalls;
+        flipper.AllowAfter = false;
+        main.SetRunPaused(false);
+        await Until(() => flipper.BeforeCalls > 0 && tower.State == ModuleState.BeforeRotationCompleted);
+        Assert.Equal(ModuleState.Idle, monitor.State);
+        Assert.Equal(0, flipper.RotationCalls);
+        Assert.Equal(2, tower.StateCompletionCount);
+        flipper.AllowBefore = true;
+        await Until(() => flipper.RotationCalls > 0 && tower.State == ModuleState.RotationCompleted);
+        Assert.Equal(initialAfterCalls, flipper.AfterCalls);
         Assert.Equal(3, tower.StateCompletionCount);
-        Assert.Equal(3, flipper.StateCompletionCount);
+        flipper.AllowRotation = true;
+        await Until(() => flipper.AfterCalls > initialAfterCalls && tower.State == ModuleState.AfterRotationCompleted);
+        Assert.Equal(4, tower.StateCompletionCount);
+        Assert.True(main.RequestSingleCycle());
+        flipper.AllowAfter = true;
+        await Until(() => main.IsRunPaused);
+        Assert.Equal(4, tower.StateCompletionCount);
+        Assert.Equal(4, flipper.StateCompletionCount);
         Assert.Equal(ModuleState.AfterRotationCompleted, flipper.State);
         var before = flipper.BeforeCalls;
         Assert.True(main.RequestSingleCycle());
         await Until(() => main.IsRunPaused && flipper.BeforeCalls > before);
-        Assert.Equal(6, tower.StateCompletionCount);
-        Assert.Equal(6, flipper.StateCompletionCount);
+        Assert.Equal(7, tower.StateCompletionCount);
+        Assert.Equal(7, flipper.StateCompletionCount);
         Assert.Equal(ModuleState.Idle, monitor.State);
         Assert.Equal(0, monitor.StateCompletionCount);
     }
@@ -50,6 +92,7 @@ public sealed class MainModuleRotationPhaseTests
         await using var main = new ParentModule();
         var first = main.Add<FirstChild>(common);
         var second = main.Add<SecondChild>(common);
+        first.AllowAfter = second.AllowAfter = 1;
         main.Initialize();
         main.ChangeState(ModuleState.Rotating);
         await Until(() => first.BeforeEntries == 1 && second.BeforeEntries == 1);
@@ -61,15 +104,15 @@ public sealed class MainModuleRotationPhaseTests
         await Until(() => first.RotationEntries == 1 && second.RotationEntries == 1);
         first.AllowRotation = 1;
         await Until(() => first.State == ModuleState.RotationCompleted);
-        Assert.Equal(0, first.AfterEntries);
-        Assert.Equal(0, second.AfterEntries);
+        Assert.Equal(1, first.AfterEntries);
+        Assert.Equal(1, second.AfterEntries);
         second.AllowRotation = 1;
-        await Until(() => first.AfterEntries == 1 && second.AfterEntries == 1);
-        first.AllowAfter = 1;
+        await Until(() => first.AfterEntries == 2 && second.AfterEntries == 2);
+        first.AllowAfter = 2;
         await Until(() => first.State == ModuleState.AfterRotationCompleted);
         Assert.Equal(1, first.BeforeEntries);
         Assert.Equal(1, second.BeforeEntries);
-        second.AllowAfter = 1;
+        second.AllowAfter = 2;
         await Until(() => first.BeforeEntries == 2 && second.BeforeEntries == 2);
 
         main.SetRunPaused(true);
@@ -114,8 +157,8 @@ public sealed class MainModuleRotationPhaseTests
         Assert.False(main.IsSingleCyclePending);
         var pausedCycles = main.PausedCycles;
         await Until(() => main.PausedCycles >= pausedCycles + 3);
-        Assert.Equal(1, first.BeforeEntries);
-        Assert.Equal(1, second.BeforeEntries);
+        Assert.Equal(0, first.BeforeEntries);
+        Assert.Equal(0, second.BeforeEntries);
         Assert.Equal(ModuleState.AfterRotationCompleted, second.State);
 
         Assert.True(main.RequestSingleCycle());
@@ -123,8 +166,8 @@ public sealed class MainModuleRotationPhaseTests
         Assert.False(main.IsRunPaused);
         second.AllowAfter = 2;
         await Until(() => main.IsRunPaused);
-        Assert.Equal(2, first.BeforeEntries);
-        Assert.Equal(2, second.BeforeEntries);
+        Assert.Equal(1, first.BeforeEntries);
+        Assert.Equal(1, second.BeforeEntries);
         Assert.False(main.IsSingleCyclePending);
         main.SetRunPaused(false);
         second.AllowAfter = int.MaxValue;
@@ -152,8 +195,8 @@ public sealed class MainModuleRotationPhaseTests
         await Until(() => main.IsRunPaused);
         Assert.Equal(ModuleState.AfterRotationCompleted, first.State);
         Assert.Equal(ModuleState.AfterRotationCompleted, second.State);
-        Assert.Equal(3, first.StateCompletionCount);
-        Assert.Equal(3, second.StateCompletionCount);
+        Assert.Equal(4, first.StateCompletionCount);
+        Assert.Equal(4, second.StateCompletionCount);
     }
 
     [Fact]
@@ -186,6 +229,7 @@ public sealed class MainModuleRotationPhaseTests
         var main = new ParentModule();
         var child = main.Add<FirstChild>(common);
         child.FailBefore = fault;
+        child.AllowAfter = int.MaxValue;
         main.Initialize();
         main.ChangeState(ModuleState.Rotating);
         await Until(() => child.BeforeEntries == 1);
@@ -270,6 +314,13 @@ public sealed class MainModuleRotationPhaseTests
             Enter(ModuleState.AfterRotation, ref _afterEntries);
             return AllowAfter >= AfterEntries;
         }
+        protected override bool ExecuteIdle(CancellationToken cancellationToken)
+        {
+            // 新生产可连续两次以旋转后起步，空闲边界应重置测试中的阶段进入计数判定。
+            _lastPhase = null;
+            return base.ExecuteIdle(cancellationToken);
+        }
+
         private void Enter(ModuleState phase, ref int entries)
         {
             if (_lastPhase == phase) return;

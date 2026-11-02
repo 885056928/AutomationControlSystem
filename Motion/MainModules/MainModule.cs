@@ -41,7 +41,7 @@ public class MainModule : ModuleBase
         }
     }
 
-    /// <summary>仅结束已暂停的生产；循环线程保留，后续开始重新从旋转前调度。</summary>
+    /// <summary>仅结束已暂停的生产；循环线程保留，后续开始重新从首轮旋转后调度。</summary>
     public bool EndProduction()
     {
         lock (_runModeGate)
@@ -53,7 +53,7 @@ public class MainModule : ModuleBase
         }
     }
 
-    private ModuleState _rotationPhase = ModuleState.BeforeRotation;
+    private ModuleState _rotationPhase = ModuleState.AfterRotation;
     private ModuleBase[]? _rotationChildren;
     private long[]? _rotationCompletionBaseline;
     private bool _rotationPhaseStarted;
@@ -165,7 +165,7 @@ public class MainModule : ModuleBase
         }
     }
 
-    /// <summary>按旋转前、旋转中、旋转后调度主塔和副塔；两者全部完成后开始下一轮。</summary>
+    /// <summary>首轮只调度主塔与副塔的旋转后，之后按旋转前、旋转中、旋转后持续循环。</summary>
     protected override bool ExecuteRotation(CancellationToken cancellationToken)
     {
         // 只串行本层阶段调度，不在锁内调用派生类重写动作，避免设备等待阻塞暂停操作。
@@ -238,10 +238,11 @@ public class MainModule : ModuleBase
         return false;
     }
 
-    /// <summary>回零或离开运行阶段后清除调度记录，下次开始从旋转前触发。</summary>
+    /// <summary>回零或离开运行阶段后清除调度记录，下次开始只执行首轮旋转后。</summary>
     private void ResetRotationCycle()
     {
-        _rotationPhase = ModuleState.BeforeRotation;
+        // 新生产的首轮省略旋转前和旋转中；旋转后完成后，既有阶段递进自动转为完整循环。
+        _rotationPhase = ModuleState.AfterRotation;
         _rotationChildren = null;
         _rotationCompletionBaseline = null;
         _rotationPhaseStarted = false;
