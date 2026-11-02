@@ -76,7 +76,13 @@ public abstract class ModuleBase : IAsyncDisposable
         {
             if (!_runPaused) throw new InvalidOperationException("只能结束已暂停的生产流程。");
             // 暂停时旧阶段可能仍在排队，结束生产必须覆盖旧请求，防止再次开始后恢复旧动作。
-            _pendingState = ModuleState.Idle;
+            if (_thread is { IsAlive: true }) _pendingState = ModuleState.Idle;
+            else
+            {
+                // 故障停止的模块已没有循环消费请求，直接转为空闲，保留 LastException 供上层报告。
+                _state = ModuleState.Idle;
+                _pendingState = null;
+            }
         }
         foreach (var module in Modules.Values) module.EndPausedRun();
     }
@@ -300,8 +306,8 @@ public abstract class ModuleBase : IAsyncDisposable
             state = _state;
         }
 
-        // 状态请求仍正常应用，但暂停期间不再进入下一次旋转动作；退出取消始终可执行。
-        if (_runPaused && state is (ModuleState.BeforeRotation or ModuleState.Rotating or ModuleState.AfterRotation)) return;
+        // 状态请求仍正常应用，但暂停期间不再进入旋转或上下料动作；回零不受影响，退出取消始终可执行。
+        if (_runPaused && state is (ModuleState.BeforeRotation or ModuleState.Rotating or ModuleState.AfterRotation or ModuleState.Loading or ModuleState.Unloading)) return;
 
         ModuleState completedState;
         switch (state)
@@ -317,6 +323,12 @@ public abstract class ModuleBase : IAsyncDisposable
                 break;
             case ModuleState.AfterRotation:
                 completedState = ModuleState.AfterRotationCompleted;
+                break;
+            case ModuleState.Loading:
+                completedState = ModuleState.LoadingCompleted;
+                break;
+            case ModuleState.Unloading:
+                completedState = ModuleState.UnloadingCompleted;
                 break;
             case ModuleState.Idle:
                 completedState = ModuleState.IdleCompleted;

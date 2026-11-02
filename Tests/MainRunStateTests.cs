@@ -15,6 +15,49 @@ namespace Tests;
 public sealed class MainRunStateTests
 {
     [Fact]
+    public async Task CheckFailure_RestoresStartButtonAfterAllModulesBecomeIdle()
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var users = new FakeUserService();
+            Assert.True(users.Authenticate("engineer", "123456"));
+            using var vm = new MainViewModel("engineer", users, null, null, null,
+                new MotionControlManager(new ConfiguredMotionControllerTests.RecordingController("Offline"), new RuntimeDataStore()));
+            var button = new Button();
+            button.SetBinding(ContentControl.ContentProperty, new Binding(nameof(vm.StartButtonText)));
+            var window = new Window { Width = 280, Height = 160, Content = button, DataContext = vm };
+            Exception? failure = null;
+            window.ContentRendered += async (_, _) =>
+            {
+                try
+                {
+                    await vm.InitializeMotionAsync();
+                    await MainResetTestHelper.CompleteResetAsync(vm);
+                    var main = (MainModule)vm.Modules[ModuleNames.MainModule];
+                    await main.Modules[ModuleNames.MTMeasureHigh].ExitAsync();
+                    await Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand).ExecuteAsync("Start");
+                    await WaitUntil(() => !vm.IsRunActive);
+                    Assert.True(main.IsProductionIdle);
+                    Assert.True(main.IsRunning);
+                    Assert.Equal(LanguageManager.GetString("Right_Start"), button.Content);
+                    Assert.Contains(ModuleNames.MTMeasureHigh, vm.MotionStartupMessage);
+                }
+                catch (Exception error)
+                {
+                    failure = error;
+                }
+                finally
+                {
+                    await vm.ShutdownMotionAsync();
+                    window.Close();
+                }
+            };
+            window.ShowDialog();
+            if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
+        });
+    }
+
+    [Fact]
     public async Task EndFeeding_YesWaitsForContinueAndNoContinuesProduction()
     {
         var users = new FakeUserService();

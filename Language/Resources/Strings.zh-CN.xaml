@@ -235,6 +235,7 @@
     <sys:String x:Key="Right_StopFeeding">结束上料</sys:String>
     <sys:String x:Key="Module_EndFeedingRequested">已选择结束上料，点击继续结束生产流程。</sys:String>
     <sys:String x:Key="Main_ConfirmEndFeeding">是否执行结束上料？</sys:String>
+    <sys:String x:Key="Module_UnloadingRequested">正在结束生产：完成当前循环后执行下料。</sys:String>
     <sys:String x:Key="Module_ProductionEnded">生产流程已结束。</sys:String>
     <sys:String x:Key="Right_SwitchRecipe">切换配方</sys:String>
     <sys:String x:Key="Right_NoRecipes">无可用配方，请检查配方配置。</sys:String>

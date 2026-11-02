@@ -583,33 +583,26 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         var main = (MainModule)Modules[ModuleNames.MainModule];
         if (!main.EndProduction()) return;
         _isEndingProduction = true;
+        _motionStartupKey = "Module_UnloadingRequested";
+        _motionStartupDetail = string.Empty;
+        OnPropertyChanged(nameof(MotionStartupMessage));
+        _logService?.Operation("结束上料已受理，等待当前循环及下料完成", "MainWindow");
         RefreshSpecialActionAvailability();
         try
         {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            await WaitForIdleAsync(main, timeout.Token);
-            IsRunActive = false;
-            _endFeedingRequested = false;
-            _motionStartupKey = "Module_ProductionEnded";
-            _motionStartupDetail = string.Empty;
-            OnPropertyChanged(nameof(MotionStartupMessage));
-            _logService?.Operation("结束上料，生产流程已结束", "MainWindow");
+            while (!main.IsProductionIdle)
+            {
+                if (_motionClosing || _sessionEnded) return;
+                if (!main.IsRunning) throw new InvalidOperationException("主模块已停止，无法完成下料。", main.LastException);
+                await Task.Delay(ResetStatePollInterval);
+            }
+            SynchronizeRunState();
         }
         finally
         {
             _isEndingProduction = false;
             RefreshSpecialActionAvailability();
         }
-    }
-
-    private static async Task WaitForIdleAsync(Motion.Abstractions.ModuleBase module, CancellationToken cancellationToken)
-    {
-        while (!module.IsIdle)
-        {
-            if (!module.IsRunning) throw new InvalidOperationException($"模块 {module.Name} 已停止，无法完成结束上料。", module.LastException);
-            await Task.Delay(ResetStatePollInterval, cancellationToken);
-        }
-        foreach (var child in module.Modules.Values) await WaitForIdleAsync(child, cancellationToken);
     }
 
     /// <summary>运行已开始后执行至本轮循环末尾并暂停，不重复排队尚未完成的单步。</summary>
@@ -664,9 +657,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         if (!IsRunActive) return false;
         var main = (MainModule)Modules[ModuleNames.MainModule];
-        var completed = main.RotationCompletionCount > _runCompletionBaseline && main.State == ModuleState.RotationCompleted;
-        if (!completed && main.IsRunning && !_motionClosing && !_sessionEnded) return false;
+        var completed = main.RotationCompletionCount > _runCompletionBaseline &&
+            main.IsProductionIdle;
+        var failed = main.LastProductionError is not null && main.IsProductionIdle;
+        if (!completed && !failed && main.IsRunning && !_motionClosing && !_sessionEnded) return false;
         IsRunActive = false;
+        _endFeedingRequested = false;
+        _isEndingProduction = false;
         if (_motionClosing || _sessionEnded) return true;
         if (completed)
         {
@@ -677,7 +674,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
         else
         {
-            ReportSpecialActionError(new InvalidOperationException(LanguageManager.GetString("Module_RunStopped"), main.LastException));
+            ReportSpecialActionError(main.LastProductionError ?? new InvalidOperationException(LanguageManager.GetString("Module_RunStopped"), main.LastException));
         }
         return true;
     }

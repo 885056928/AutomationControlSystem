@@ -233,6 +233,7 @@
     <sys:String x:Key="Right_StopFeeding">End loading</sys:String>
     <sys:String x:Key="Module_EndFeedingRequested">End loading selected. Click Continue to end production.</sys:String>
     <sys:String x:Key="Main_ConfirmEndFeeding">End loading and end the production process?</sys:String>
+    <sys:String x:Key="Module_UnloadingRequested">Ending production: finish the current cycle, then unload.</sys:String>
     <sys:String x:Key="Module_ProductionEnded">Production process ended.</sys:String>
     <sys:String x:Key="Right_SwitchRecipe">Switch recipe</sys:String>
     <sys:String x:Key="Right_NoRecipes">No recipes available. Check recipe configuration.</sys:String>

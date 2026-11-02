@@ -22,5 +22,13 @@ public enum ModuleState
     /// <summary>旋转后。</summary>
     AfterRotation,
     /// <summary>旋转后完成。</summary>
-    AfterRotationCompleted
+    AfterRotationCompleted,
+    /// <summary>上料中。</summary>
+    Loading,
+    /// <summary>上料完成。</summary>
+    LoadingCompleted,
+    /// <summary>下料中。</summary>
+    Unloading,
+    /// <summary>下料完成。</summary>
+    UnloadingCompleted
 }

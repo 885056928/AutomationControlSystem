@@ -41,17 +41,39 @@ public class MainModule : ModuleBase
         }
     }
 
-    /// <summary>仅结束已暂停的生产；循环线程保留，后续开始重新从首轮旋转后调度。</summary>
+    /// <summary>接受已暂停生产的结束请求，恢复执行至循环边界后下料；返回 true 不代表下料已完成。</summary>
     public bool EndProduction()
     {
         lock (_runModeGate)
         {
             if (!IsRunning || !IsRunPaused || !IsCurrentOrPendingState(ModuleState.Rotating)) return false;
             _singleCycleRequested = false;
-            EndPausedRun();
+            _endProductionRequested = true;
+            // 结束上料后继续当前阶段，到循环边界下料；不能直接清空阶段跳过收尾。
+            base.SetRunPaused(false);
             return true;
         }
     }
+
+    private enum ProductionStage
+    {
+        Checking,
+        Loading,
+        Rotating,
+        Unloading
+    }
+    private ProductionStage _productionStage;
+    private bool _endProductionRequested;
+    private ModuleBase[]? _stageChildren;
+    private long[]? _stageBaseline;
+    private bool _stageRequested;
+    private Exception? _lastProductionError;
+
+    /// <summary>本次生产故障，线程继续驻留空闲，由界面边界报告原始原因。</summary>
+    public Exception? LastProductionError => Volatile.Read(ref _lastProductionError);
+    /// <summary>主模块和全部所属模块均已实际空闲，故障清理完成后才允许界面结束本次生产。</summary>
+    public bool IsProductionIdle => TreeIsIdle(this);
+    private static bool TreeIsIdle(ModuleBase module) => module.IsIdle && module.Modules.Values.All(TreeIsIdle);
 
     private ModuleState _rotationPhase = ModuleState.AfterRotation;
     private ModuleBase[]? _rotationChildren;
@@ -172,15 +194,97 @@ public class MainModule : ModuleBase
         lock (_runModeGate)
         {
             if (IsRunPaused) return false;
-            return ExecuteRotationCycle(cancellationToken);
+            try
+            {
+                return ExecuteProductionStage(cancellationToken);
+            }
+            catch (Exception error) when (error is not OperationCanceledException && _productionStage == ProductionStage.Checking)
+            {
+                // 启动检查异常结束当前流程而非杀死主线程；先停止新动作，保留错误并等待各模块进入空闲。
+                var reportedError = error.InnerException is null ? error :
+                    new InvalidOperationException($"{error.Message} 原因：{error.GetBaseException().Message}", error);
+                Volatile.Write(ref _lastProductionError, reportedError);
+                _endProductionRequested = false;
+                _singleCycleRequested = false;
+                base.SetRunPaused(true);
+                EndPausedRun();
+                return false;
+            }
         }
+    }
+
+    /// <summary>按检查、上料、循环、下料推进生产，各子流程均使用自己的线程和完成计数。</summary>
+    private bool ExecuteProductionStage(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        switch (_productionStage)
+        {
+            case ProductionStage.Checking:
+                if (_stageChildren is null)
+                {
+                    Volatile.Write(ref _lastProductionError, null);
+                    _stageChildren = Modules.Values.Where(module => module is MTMeasureHigh or FTMeasureHigh or MTNozzleCheck or FTNozzleCheck).ToArray();
+                    // 检查故障后允许用户再次开始重试；只在新的人工启动边界重启已故障的检查模块。
+                    foreach (var module in _stageChildren)
+                        if (!module.IsRunning && module.LastException is not null) module.Initialize();
+                }
+                if (RunProductionStage(ModuleState.Rotating, ModuleState.RotationCompleted)) AdvanceProductionStage(ProductionStage.Loading);
+                return false;
+            case ProductionStage.Loading:
+                _stageChildren ??= Modules.Values.OfType<WaferLoadUnLoad>().ToArray();
+                if (RunProductionStage(ModuleState.Loading, ModuleState.LoadingCompleted)) AdvanceProductionStage(ProductionStage.Rotating);
+                return false;
+            case ProductionStage.Rotating:
+                // 已在循环边界暂停时结束，不额外执行下一轮；中途结束则先完成当前循环。
+                if (_endProductionRequested && !_rotationPhaseStarted && _rotationPhase == ModuleState.BeforeRotation)
+                {
+                    AdvanceProductionStage(ProductionStage.Unloading);
+                    return false;
+                }
+                ExecuteRotationCycle(cancellationToken);
+                return false;
+            case ProductionStage.Unloading:
+                _stageChildren ??= Modules.Values.OfType<WaferLoadUnLoad>().ToArray();
+                if (!RunProductionStage(ModuleState.Unloading, ModuleState.UnloadingCompleted)) return false;
+                _endProductionRequested = false;
+                base.SetRunPaused(true);
+                EndPausedRun();
+                return true;
+            default:
+                throw new InvalidOperationException("未定义的主模块生产阶段。");
+        }
+    }
+
+    /// <summary>每个阶段只请求一次；所有模块本次计数增加且状态完成才允许继续。</summary>
+    private bool RunProductionStage(ModuleState requested, ModuleState completed)
+    {
+        var children = _stageChildren!;
+        foreach (var child in children) EnsureChildRunning(child);
+        if (!_stageRequested)
+        {
+            _stageBaseline = children.Select(module => module.StateCompletionCount).ToArray();
+            foreach (var child in children) child.ChangeState(requested);
+            _stageRequested = true;
+            return children.Length == 0;
+        }
+        for (var index = 0; index < children.Length; index++)
+            if (children[index].StateCompletionCount <= _stageBaseline![index] || children[index].State != completed) return false;
+        return true;
+    }
+
+    private void AdvanceProductionStage(ProductionStage stage)
+    {
+        _productionStage = stage;
+        _stageChildren = null;
+        _stageBaseline = null;
+        _stageRequested = false;
     }
 
     /// <summary>在运行模式锁内推进阶段，防止结束请求之后追加旧阶段。</summary>
     private bool ExecuteRotationCycle(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        // 生产旋转只调度主塔、副塔及其派生实现；测高、检测、上下料等模块仍参与初始化和回零。
+        // 旋转只调度主塔、副塔；测高、吸嘴检查和上下料由外层生产阶段分别调度。
         // 每轮固定同一组实例，三阶段均等待本轮完成次数增加，避免旧完成状态跳过当前阶段。
         _rotationChildren ??= Modules.Values.Where(module => module is MainTowerModule or FlipperModule).ToArray();
         if (!_rotationPhaseStarted)
@@ -228,7 +332,12 @@ public class MainModule : ModuleBase
             // 只有全员旋转后完成才消费单步请求；与“继续”串行，避免边界竞争造成意外暂停。
             lock (_runModeGate)
             {
-                if (_singleCycleRequested)
+                if (_endProductionRequested)
+                {
+                    _singleCycleRequested = false;
+                    AdvanceProductionStage(ProductionStage.Unloading);
+                }
+                else if (_singleCycleRequested)
                 {
                     _singleCycleRequested = false;
                     base.SetRunPaused(true);
@@ -242,6 +351,7 @@ public class MainModule : ModuleBase
     private void ResetRotationCycle()
     {
         // 新生产的首轮省略旋转前和旋转中；旋转后完成后，既有阶段递进自动转为完整循环。
+        AdvanceProductionStage(ProductionStage.Checking);
         _rotationPhase = ModuleState.AfterRotation;
         _rotationChildren = null;
         _rotationCompletionBaseline = null;
