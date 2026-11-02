@@ -8,6 +8,42 @@ namespace Tests;
 public sealed class MainModuleRotationPhaseTests
 {
     [Fact]
+    public async Task Production_OnlySchedulesMainTowerAndFlipperAndWaitsAtEveryPhase()
+    {
+        await using var common = new ModuleCollection(Array.Empty<ModuleBase>());
+        await using var main = new ParentModule();
+        var tower = main.Add<MainTowerModule>(common);
+        var flipper = main.Add<ControlledFlipper>(common);
+        var monitor = main.Add<MonitorModule>(common);
+        main.Initialize();
+        main.ChangeState(ModuleState.Rotating);
+        await Until(() => flipper.BeforeCalls > 0 && tower.State == ModuleState.BeforeRotationCompleted);
+        Assert.Equal(ModuleState.Idle, monitor.State);
+        Assert.Equal(0, flipper.RotationCalls);
+        Assert.Equal(1, tower.StateCompletionCount);
+        flipper.AllowBefore = true;
+        await Until(() => flipper.RotationCalls > 0 && tower.State == ModuleState.RotationCompleted);
+        Assert.Equal(0, flipper.AfterCalls);
+        Assert.Equal(2, tower.StateCompletionCount);
+        flipper.AllowRotation = true;
+        await Until(() => flipper.AfterCalls > 0 && tower.State == ModuleState.AfterRotationCompleted);
+        Assert.Equal(3, tower.StateCompletionCount);
+        Assert.True(main.RequestSingleCycle());
+        flipper.AllowAfter = true;
+        await Until(() => main.IsRunPaused);
+        Assert.Equal(3, tower.StateCompletionCount);
+        Assert.Equal(3, flipper.StateCompletionCount);
+        Assert.Equal(ModuleState.AfterRotationCompleted, flipper.State);
+        var before = flipper.BeforeCalls;
+        Assert.True(main.RequestSingleCycle());
+        await Until(() => main.IsRunPaused && flipper.BeforeCalls > before);
+        Assert.Equal(6, tower.StateCompletionCount);
+        Assert.Equal(6, flipper.StateCompletionCount);
+        Assert.Equal(ModuleState.Idle, monitor.State);
+        Assert.Equal(0, monitor.StateCompletionCount);
+    }
+
+    [Fact]
     public async Task Rotation_WaitsForEveryChildAtEachPhaseThenRepeatsAndContinuesAfterPause()
     {
         await using var common = new ModuleCollection(Array.Empty<ModuleBase>());
@@ -162,6 +198,33 @@ public sealed class MainModuleRotationPhaseTests
         await common.DisposeAsync();
     }
 
+    public sealed class ControlledFlipper : FlipperModule
+    {
+        private int _beforeCalls, _rotationCalls, _afterCalls;
+        public int BeforeCalls => Volatile.Read(ref _beforeCalls);
+        public int RotationCalls => Volatile.Read(ref _rotationCalls);
+        public int AfterCalls => Volatile.Read(ref _afterCalls);
+        public volatile bool AllowBefore, AllowRotation, AllowAfter;
+
+        protected override bool ExecuteBeforeRotation(CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref _beforeCalls);
+            return AllowBefore;
+        }
+
+        protected override bool ExecuteRotation(CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref _rotationCalls);
+            return AllowRotation;
+        }
+
+        protected override bool ExecuteAfterRotation(CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref _afterCalls);
+            return AllowAfter;
+        }
+    }
+
     private static async Task Until(Func<bool> condition)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
@@ -179,7 +242,7 @@ public sealed class MainModuleRotationPhaseTests
         }
     }
 
-    public class FirstChild : ModuleBase
+    public class FirstChild : MainTowerModule
     {
         private ModuleState? _lastPhase;
         private int _beforeEntries, _rotationEntries, _afterEntries, _beforeCalls;

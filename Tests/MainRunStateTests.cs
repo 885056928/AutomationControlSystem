@@ -55,7 +55,7 @@ public sealed class MainRunStateTests
             Assert.Equal(ModuleState.Idle, main.State);
             Assert.All(main.Modules.Values, child => Assert.Equal(ModuleState.Idle, child.State));
             await command.ExecuteAsync("Start");
-            await WaitUntil(() => main.Modules.Values.First().RotationCompletionCount > 0);
+            await WaitUntil(() => main.Modules[ModuleNames.MainTowerModule].RotationCompletionCount > 0);
             Assert.True(vm.IsRunActive);
             Assert.False(main.IsRunPaused);
             await command.ExecuteAsync("Start");
@@ -117,7 +117,7 @@ public sealed class MainRunStateTests
                     await MainResetTestHelper.CompleteResetAsync(vm);
                     var command = Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand);
                     var main = vm.Modules[ModuleNames.MainModule];
-                    var child = main.Modules.Values.First();
+                    var child = main.Modules[ModuleNames.MainTowerModule];
                     await command.ExecuteAsync("Start");
                     await WaitUntil(() => child.RotationCompletionCount >= 2);
                     Assert.True(vm.IsRunActive);
@@ -173,7 +173,7 @@ public sealed class MainRunStateTests
                     await MainResetTestHelper.CompleteResetAsync(vm);
                     var command = Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand);
                     var main = (MainModule)vm.Modules[ModuleNames.MainModule];
-                    var child = main.Modules.Values.First();
+                    var child = main.Modules[ModuleNames.MainTowerModule];
                     Assert.False(command.CanExecute("SingleStep"));
                     await command.ExecuteAsync("Start");
                     Assert.False(command.CanExecute("SingleStep"));

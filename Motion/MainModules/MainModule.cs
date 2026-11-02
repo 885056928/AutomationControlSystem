@@ -165,7 +165,7 @@ public class MainModule : ModuleBase
         }
     }
 
-    /// <summary>按旋转前、旋转中、旋转后调度直属子模块；全部完成后开始下一轮，运行状态不自动结束。</summary>
+    /// <summary>按旋转前、旋转中、旋转后调度主塔和副塔；两者全部完成后开始下一轮。</summary>
     protected override bool ExecuteRotation(CancellationToken cancellationToken)
     {
         // 只串行本层阶段调度，不在锁内调用派生类重写动作，避免设备等待阻塞暂停操作。
@@ -180,7 +180,9 @@ public class MainModule : ModuleBase
     private bool ExecuteRotationCycle(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        _rotationChildren ??= Modules.Values.ToArray();
+        // 生产旋转只调度主塔、副塔及其派生实现；测高、检测、上下料等模块仍参与初始化和回零。
+        // 每轮固定同一组实例，三阶段均等待本轮完成次数增加，避免旧完成状态跳过当前阶段。
+        _rotationChildren ??= Modules.Values.Where(module => module is MainTowerModule or FlipperModule).ToArray();
         if (!_rotationPhaseStarted)
         {
             // 先检查所有模块，再依次请求同一阶段；每阶段仅下发一次，后续循环只确认完成。
