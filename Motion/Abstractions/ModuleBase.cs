@@ -24,6 +24,10 @@ public abstract class ModuleBase : IAsyncDisposable
     private long _homeCompletionCount;
     private long _rotationCompletionCount;
     private long _stateCompletionCount;
+    private ModuleState? _activePhase;
+    private ModuleBase[]? _phaseChildren;
+    private long[]? _completionBaseline;
+
     private ModuleState _state = ModuleState.Idle;
     private ModuleState? _pendingState;
 
@@ -406,6 +410,51 @@ public abstract class ModuleBase : IAsyncDisposable
 
     /// <summary>空闲动作。真实完成返回 true；未完成返回 false，下轮继续调用，默认不报告完成。</summary>
     protected virtual bool ExecuteIdle(CancellationToken cancellationToken) => false;
+
+    /// <summary>一次阶段只下发一次，各循环只读取完成结果，未完成返回 false 让出父模块线程。</summary>
+    protected bool ExecuteChildrenPhase(ModuleState requested, ModuleState completed, CancellationToken cancellationToken, string ownerName)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_activePhase != requested)
+        {
+            var children = Modules.Values.ToArray();
+            foreach (var child in children) EnsureChildRunning(child, ownerName);
+            var baseline = children.Select(child => child.StateCompletionCount).ToArray();
+            foreach (var child in children)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                child.ChangeState(requested);
+            }
+            // 固定本次参与实例与基线，旧完成状态不能代替本次动作，也不重复请求已完成的子模块。
+            _activePhase = requested;
+            _phaseChildren = children;
+            _completionBaseline = baseline;
+            return false;
+        }
+        // 先检查全部子模块，不能因为第一个尚未完成就漏掉后面子模块的停止或故障。
+        foreach (var child in _phaseChildren!) EnsureChildRunning(child, ownerName);
+        for (var index = 0; index < _phaseChildren!.Length; index++)
+        {
+            var child = _phaseChildren[index];
+            if (child.StateCompletionCount <= _completionBaseline![index] || child.State != completed) return false;
+        }
+        ClearChildrenPhase();
+        return true;
+    }
+
+    private static void EnsureChildRunning(ModuleBase child, string ownerName)
+    {
+        if (!child.IsRunning)
+            throw new InvalidOperationException($"{ownerName}子模块 {child.Name} 已停止，当前流程无法继续。", child.LastException);
+    }
+
+    /// <summary>结束阶段或转为空闲时清除本实例的等待记录，不影响其他父模块的流程。</summary>
+    protected void ClearChildrenPhase()
+    {
+        _activePhase = null;
+        _phaseChildren = null;
+        _completionBaseline = null;
+    }
 
     /// <summary>状态动作之后执行的通用周期扩展，保留既有单轮入口；阶段业务应重写对应动作方法。</summary>
     /// <remarks>此处不在界面线程执行；更新 UI 时需由调用方遵守框架线程约束。</remarks>

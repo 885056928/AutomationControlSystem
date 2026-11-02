@@ -103,7 +103,7 @@ public class MainModule : ModuleBase
         RegisterModule<MTNozzleCheck>(modules, ModuleNames.MTNozzleCheck);
         RegisterModule<WaferLoadUnLoad>(modules, ModuleNames.WaferLoadUnLoad);
         RegisterModule<FlipperModule>(modules, ModuleNames.FlipperModule).RegisterModules(modules);
-        RegisterModule<MainTowerModule>(modules, ModuleNames.MainTowerModule);
+        RegisterModule<MainTowerModule>(modules, ModuleNames.MainTowerModule).RegisterModules(modules);
         RegisterModule<DebugModule>(modules, ModuleNames.DebugModule);
         RegisterModule<MonitorModule>(modules, ModuleNames.MonitorModule);
 

@@ -19,8 +19,8 @@ public sealed class MainModuleRegistrationTests
             .Where(type => type.Namespace == typeof(MainModule).Namespace && type != typeof(MainModule)
                 && !type.IsAbstract && typeof(ModuleBase).IsAssignableFrom(type))
             .Select(type => type.Name).Order().ToArray();
-        Assert.Equal(12, modules.Count);
-        Assert.Equal(expected.Concat(new[] { ModuleNames.PickChipModule, ModuleNames.IDBModule, ModuleNames.FlipperToMainModule }).Order(), modules.Keys.Order());
+        Assert.Equal(17, modules.Count);
+        Assert.Equal(expected.Concat(new[] { ModuleNames.PickChipModule, ModuleNames.IDBModule, ModuleNames.FlipperToMainModule, ModuleNames.MainToFlipperModule, ModuleNames.AlignerChipModule, ModuleNames.SD5SModule, ModuleNames.BraidModule, ModuleNames.ClearModule }).Order(), modules.Keys.Order());
         Assert.False(modules.ContainsKey(ModuleNames.MainModule));
         Assert.All(modules.Values, module => Assert.True(module.IsRunning));
         Assert.Equal(9, main.Modules.Count);
@@ -44,7 +44,7 @@ public sealed class MainModuleRegistrationTests
 
         Assert.Same(flipper, modules[ModuleNames.FlipperModule]);
         Assert.True(flipper.State is ModuleState.BeforeRotation or ModuleState.BeforeRotationCompleted);
-        Assert.Equal(12, modules.Count);
+        Assert.Equal(17, modules.Count);
     }
 
     [Fact]
