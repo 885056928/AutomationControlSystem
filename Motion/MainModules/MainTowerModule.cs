@@ -15,7 +15,7 @@ public class MainTowerModule : ModuleBase
         RegisterModule<MainToFlipperModule>(modules, ModuleNames.MainToFlipperModule);
         RegisterModule<AlignerChipModule>(modules, ModuleNames.AlignerChipModule);
         RegisterModule<SD5SModule>(modules, ModuleNames.SD5SModule);
-        RegisterModule<BraidModule>(modules, ModuleNames.BraidModule);
+        RegisterModule<BraidModule>(modules, ModuleNames.BraidModule).RegisterModules(modules);
         RegisterModule<ClearModule>(modules, ModuleNames.ClearModule);
     }
 

@@ -28,6 +28,7 @@ public sealed class ModuleHierarchyTests
             Assert.All(main.Modules.Values, module => Assert.True(module.IsRunning));
             Assert.Equal(3, main.Modules[ModuleNames.FlipperModule].Modules.Count);
             Assert.Equal(5, main.Modules[ModuleNames.MainTowerModule].Modules.Count);
+            Assert.Equal(7, main.Modules[ModuleNames.MainTowerModule].Modules[ModuleNames.BraidModule].Modules.Count);
             Assert.All(main.Modules.Values.Where(module => module is not (FlipperModule or MainTowerModule)), module => Assert.Empty(module.Modules));
         }
         finally
