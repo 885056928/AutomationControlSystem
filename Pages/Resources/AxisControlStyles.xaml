@@ -1,6 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="/Pages;component/Resources/MotionControlStyles.xaml"/>
+        <ResourceDictionary Source="/WpfControlLibrary;component/Themes/MotionTabs.xaml"/>
     </ResourceDictionary.MergedDictionaries>
     <SolidColorBrush x:Key="AxisCardDisabledBrush" Color="#E2E5E8"/>
     <SolidColorBrush x:Key="AxisCardEnabledBrush" Color="#DDF1E2"/>
@@ -120,47 +121,98 @@
         <Setter Property="BorderThickness" Value="2"/>
         <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
     </Style>
-    <Style x:Key="AxisReferenceExpander" TargetType="Expander">
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Expander">
-                    <StackPanel>
-                        <ToggleButton IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" Content="{TemplateBinding Header}" HorizontalContentAlignment="Left" Cursor="Hand">
-                            <ToggleButton.Template>
-                                <ControlTemplate TargetType="ToggleButton">
-                                    <Border x:Name="HeaderLine" Padding="0,8" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource BorderBrush}" Background="Transparent">
-                                        <StackPanel Orientation="Horizontal">
-                                            <Path x:Name="Chevron" Data="M0,0 L4,4 L0,8" Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.5" Width="8" Height="8" Margin="0,0,10,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"/>
-                                            <ContentPresenter VerticalAlignment="Center" TextElement.Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                        </StackPanel>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsChecked" Value="True">
-                                            <Setter TargetName="Chevron" Property="RenderTransform">
-                                                <Setter.Value>
-                                                    <RotateTransform Angle="90"/>
-                                                </Setter.Value>
-                                            </Setter>
-                                        </Trigger>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="HeaderLine" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                                        </Trigger>
-                                        <Trigger Property="IsKeyboardFocused" Value="True">
-                                            <Setter TargetName="HeaderLine" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </ToggleButton.Template>
-                        </ToggleButton>
-                        <ContentPresenter x:Name="ReferenceContent" ContentSource="Content" Visibility="Collapsed"/>
-                    </StackPanel>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsExpanded" Value="True">
-                            <Setter TargetName="ReferenceContent" Property="Visibility" Value="Visible"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+    <Style x:Key="AxisMotionTab" TargetType="TabItem" BasedOn="{StaticResource MotionTab}">
+        <Setter Property="MinWidth" Value="86"/>
+        <Setter Property="Height" Value="40"/>
+        <Setter Property="Margin" Value="0,0,6,0"/>
     </Style>
+    <Style x:Key="AxisMotionTabs" TargetType="TabControl" BasedOn="{StaticResource MotionTabs}">
+        <Setter Property="ItemContainerStyle" Value="{StaticResource AxisMotionTab}"/>
+    </Style>
+    <DataTemplate x:Key="AxisDriveAlarmTemplate">
+        <StackPanel Orientation="Horizontal">
+            <Ellipse Width="10" Height="10" Margin="0,0,6,0">
+                <Ellipse.Style>
+                    <Style TargetType="Ellipse">
+                        <Setter Property="Fill" Value="{DynamicResource BorderBrush}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding}" Value="True">
+                                <Setter Property="Fill" Value="{DynamicResource DangerBrush}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding}" Value="False">
+                                <Setter Property="Fill" Value="{DynamicResource SuccessBrush}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Ellipse.Style>
+            </Ellipse>
+            <TextBlock>
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Text" Value="{DynamicResource Motion_IoUnknown}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding}" Value="True">
+                                <Setter Property="Text" Value="{DynamicResource Motion_Alarm}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding}" Value="False">
+                                <Setter Property="Text" Value="{DynamicResource Motion_AxisNoAlarm}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </StackPanel>
+    </DataTemplate>
+    <DataTemplate x:Key="AxisManualParametersTemplate">
+        <ItemsControl ItemsSource="{Binding Parameters}" IsEnabled="{Binding DataContext.CanEditParameters, RelativeSource={RelativeSource AncestorType=UserControl}}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Width="138" Margin="0,0,12,12">
+                        <Label Content="{Binding Title}">
+                            <Label.Style>
+                                <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="Label" BasedOn="{StaticResource AxisFieldLabel}">
+                                    <Setter Property="Target" Value="{Binding ElementName=ManualParameterInput}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsBoolean}" Value="True">
+                                            <Setter Property="Target" Value="{Binding ElementName=ManualBooleanInput}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Label.Style>
+                        </Label>
+                        <TextBox x:Name="ManualParameterInput" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Title}">
+                            <TextBox.Style>
+                                <Style TargetType="TextBox" BasedOn="{StaticResource ParameterEditorStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsBoolean}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBox.Style>
+                        </TextBox>
+                        <CheckBox IsThreeState="True" IsChecked="{Binding BooleanValue}" AutomationProperties.Name="{Binding Title}" Foreground="{DynamicResource TextPrimaryBrush}" x:Name="ManualBooleanInput">
+                            <CheckBox.Style>
+                                <Style TargetType="CheckBox">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Setter Property="MinHeight" Value="36"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsBoolean}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </CheckBox.Style>
+                        </CheckBox>
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </DataTemplate>
 </ResourceDictionary>

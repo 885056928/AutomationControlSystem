@@ -220,4 +220,6 @@
 
 ## Main 轴控制台视觉与自适应
 
-复用工业主题、ManagementActionButtonStyle、ParameterEditorStyle、IndustrialComboBoxStyle 和 MotionConfigTable；页面专属变体放在 AxisControlStyles.xaml，避免修改其他页面。主面板用 SurfaceBrush，状态信号区用 SurfaceRaisedBrush，不使用渐变或阴影。当前位置用 MonoFont 和 34px 字号，较长数字只向下缩放；危险操作用红色描边，运动执行按钮用金色描边。速度参考区采用细分隔线与箭头展开，默认收起。680px 以下转为上下布局；尺寸与展开处理仅负责视图排列，不更改轴状态、参数或命令。
+保持左侧群组、搜索和轴卡片菜单，右侧分为状态与公共操作、五个运动选项卡、日志三个区域。理论/实际位置分别用 MonoFont 大字显示，三位小数；使能、正负限位、原点与驱动报警集中呈现，未知不冒充正常。使能、去使能、报警清除、日志清除位于状态区，停止固定页头。
+
+回原、相对、绝对、Jog、往复复用 WpfControlLibrary/Themes/MotionTabs.xaml 的标签头（YK_Ethercat.Tool 沿用原样式别名），在 Pages 的 AxisControlStyles.xaml 定义页面变体。参数表单按可用宽度换行并内部滚动，触发按钮在表单下方独立显示；字段按项目主题编辑器呈现，速度为本次指令草稿。右侧按实际高度预留日志区域，680px 以下改为上下布局；重排不改参数、不触发运动。主面板沿用 SurfaceBrush、状态区 SurfaceRaisedBrush、圆角与金色执行/红色停止描边，不新增渐变或阴影。

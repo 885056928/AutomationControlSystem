@@ -231,12 +231,62 @@ public class YkEthercatHardware : IHardwareController
             checked((decimal)_client.Axis.ReadAxisActualPosition(number)), checked((decimal)_client.Axis.ReadAxisActualVelocity(number)),
             state.warnning, (uint)state.axis_warn_id, state.drv_error_id, state.offline == YKE_BOOL.YKE_TRUE,
             state.limit_switch_pos == YKE_BOOL.YKE_TRUE, state.limit_switch_neg == YKE_BOOL.YKE_TRUE,
-            state.home_switch == YKE_BOOL.YKE_TRUE, state.soft_emg, state.hard_emg);
+            state.home_switch == YKE_BOOL.YKE_TRUE, state.soft_emg, state.hard_emg)
+        {
+            CommandPosition = checked((decimal)_client.Axis.ReadAxisCommandPosition(number)),
+            Done = state.done == YKE_BOOL.YKE_TRUE
+        };
     }
     public virtual void EnableAxis(uint number, bool enabled)
     {
         if (enabled) _client.Axis.PowerOn(number); else _client.Axis.PowerOff(number);
     }
+    public virtual void ClearAxisAlarm(uint number) => _client.Axis.ClearAxisWarn(number);
+
+    /// <summary>合并本次输入与控制器原曲线，只随单次指令传入，不调用设置默认参数接口。</summary>
+    private YKS_AxisProfileMotion MergeMotion(uint number, AxisMotionParameters parameters)
+    {
+        parameters.Validate();
+        var motion = _client.Axis.GetAxisProfileMotion(number);
+        if (parameters.Velocity is { } velocity) motion.velocity = (double)velocity;
+        if (parameters.StartVelocity is { } start) motion.start_velocity = (double)start;
+        if (parameters.StopVelocity is { } stop) motion.stop_velocity = (double)stop;
+        if (parameters.Acceleration is { } acceleration) motion.acceleration = (double)acceleration;
+        if (parameters.Deceleration is { } deceleration) motion.deceleration = (double)deceleration;
+        if (parameters.AccelerationJerk is { } accJerk) motion.jerk_acc = (double)accJerk;
+        if (parameters.DecelerationJerk is { } decJerk) motion.jerk_dec = (double)decJerk;
+        return motion;
+    }
+
+    public virtual void Home(uint number, AxisHomeParameters parameters)
+    {
+        parameters.Validate();
+        var config = _client.Axis.GetHomeConfig(number);
+        if (parameters.Mode is { } mode)
+        {
+            if (!Enum.IsDefined((YKE_HOME_MODE)mode)) throw new ArgumentException("控制器不支持此回原模式。");
+            config.mode = (YKE_HOME_MODE)mode;
+        }
+        if (parameters.SearchVelocity is { } search) config.vel_high = (double)search;
+        if (parameters.CrawlVelocity is { } crawl) config.vel_low = (double)crawl;
+        if (parameters.Acceleration is { } acc) config.acceleration = (double)acc;
+        if (parameters.Jerk is { } jerk) config.jerk = (double)jerk;
+        if (parameters.Offset is { } offset) config.offset = (double)offset;
+        // 清逻辑坐标不修改 clear_encoder；空值保留原控制器处理方式。
+        if (parameters.ClearPositionAfterHome is { } clear)
+        {
+            config.keep_position = clear ? YKE_BOOL.YKE_FALSE : YKE_BOOL.YKE_TRUE;
+            if (clear) config.logic_position = 0;
+        }
+        _client.Axis.StartHome(number, config);
+    }
+    public virtual void MoveAbsolute(uint number, decimal position, AxisMotionParameters parameters)
+        => _client.Axis.MoveAbsoluteEx(number, new() { position = (double)position, motion = MergeMotion(number, parameters), res = new double[4] });
+    public virtual void MoveRelative(uint number, decimal distance, AxisMotionParameters parameters)
+        => _client.Axis.MoveRelativeEx(number, new() { distance = (double)distance, motion = MergeMotion(number, parameters), res = new double[4] });
+    public virtual void MoveVelocity(uint number, bool negative, AxisMotionParameters parameters)
+        => _client.Axis.MoveVelocityEx(number, new() { direction = negative ? YKE_DIRECTION.YKE_DIRECTION_NEGATIVE : YKE_DIRECTION.YKE_DIRECTION_POSITIVE, motion = MergeMotion(number, parameters), res = new double[4] });
+
     public virtual void Home(uint number) => _client.Axis.StartHome(number, _client.Axis.GetHomeConfig(number));
     public virtual void MoveAbsolute(uint number, decimal position, decimal velocity)
     {

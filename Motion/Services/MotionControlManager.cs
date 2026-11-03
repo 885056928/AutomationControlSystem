@@ -83,6 +83,11 @@ public sealed class MotionControlManager : IAsyncDisposable
     public Task<MotionOperationResult> MoveVelocityAsync(string axisId, decimal velocity, CancellationToken cancellationToken = default)
         => ExecuteAndRefreshAsync(() => _controller.MoveVelocityAsync(axisId, velocity, cancellationToken), cancellationToken);
 
+    public Task<MotionOperationResult> ExecuteAxisMotionAsync(AxisManualMotionRequest request, CancellationToken cancellationToken = default)
+        => ExecuteAndRefreshAsync(() => _controller.ExecuteAxisMotionAsync(request, cancellationToken), cancellationToken);
+    public Task<MotionOperationResult> ClearAxisAlarmAsync(string axisId, CancellationToken cancellationToken = default)
+        => ExecuteAndRefreshAsync(() => _controller.ClearAxisAlarmAsync(axisId, cancellationToken), cancellationToken);
+
     public Task<MotionOperationResult> StopAsync(
         string axisId,
         CancellationToken cancellationToken = default)

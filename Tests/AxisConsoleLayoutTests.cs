@@ -9,7 +9,7 @@ using RunTimeData.Services;
 
 namespace Tests;
 
-/// <summary>使用仿真验证重排、参数展开与滚动不会遮住停止入口或裁掉日志，也不会下发运动。</summary>
+/// <summary>使用仿真验证重排、选项卡切换与滚动不会遮住停止入口或裁掉日志，也不会下发运动。</summary>
 public sealed class AxisConsoleLayoutTests
 {
     [Theory]
@@ -40,7 +40,8 @@ public sealed class AxisConsoleLayoutTests
                 window.UpdateLayout();
                 var viewport = (ScrollViewer)view.FindName("AxisViewport");
                 var workspace = (Grid)view.FindName("AxisWorkspace");
-                var reference = (Expander)view.FindName("AxisSpeedReference");
+                var tabs = (TabControl)view.FindName("AxisMotionTabs");
+                Assert.Equal(5, tabs.Items.Count);
                 var stop = (Button)view.FindName("AxisStopButton");
                 var log = (TextBox)view.FindName("AxisLogDisplay");
                 Assert.Equal(compact ? 1 : 0, Grid.GetRow(workspace));
@@ -49,9 +50,9 @@ public sealed class AxisConsoleLayoutTests
                 var operations = vm.OperationLogs.Count;
                 var stopY = stop.TranslatePoint(new Point(), view).Y;
                 Assert.True(stopY + stop.ActualHeight <= viewport.TranslatePoint(new Point(), view).Y);
-                foreach (var expanded in new[] { false, true, false })
+                foreach (var index in new[] { 0, 1, 2, 3, 4, 0 })
                 {
-                    reference.IsExpanded = expanded;
+                    tabs.SelectedIndex = index;
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                     viewport.ScrollToBottom();
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);

@@ -22,18 +22,25 @@ public sealed class MotionControlPageTests
                 view.UpdateLayout();
                 Assert.Equal(720, view.ActualWidth);
                 var layout = Assert.IsType<System.Windows.Controls.Grid>(view.Content);
-                Assert.Equal(view is AxisControlView ? 2 : 3, layout.RowDefinitions.Count);
+                Assert.Equal(3, layout.RowDefinitions.Count);
                 if (view is AxisControlView)
                 {
-                    Assert.Equal(3, layout.ColumnDefinitions.Count);
-                    Assert.NotNull(view.FindName("AxisWorkspace"));
+                    // 页头和底栏独立于滚动内容；左右结构与右侧三区位于控制台内部。
+                    var body = Assert.IsType<System.Windows.Controls.Grid>(view.FindName("AxisBody"));
+                    Assert.Equal(3, body.ColumnDefinitions.Count);
+                    var workspace = Assert.IsType<System.Windows.Controls.Grid>(view.FindName("AxisWorkspace"));
+                    Assert.Equal(3, workspace.RowDefinitions.Count);
+                    Assert.Equal(5, Assert.IsType<System.Windows.Controls.TabControl>(view.FindName("AxisMotionTabs")).Items.Count);
                 }
                 else
                 {
                     var controls = Assert.Single(layout.Children.OfType<System.Windows.Controls.Grid>());
                     Assert.Equal(1, System.Windows.Controls.Grid.GetRow(controls));
                 }
-                Assert.Empty(layout.Children.OfType<System.Windows.Controls.ContentControl>());
+                if (view is AxisControlView)
+                    Assert.Same(view.FindName("AxisViewport"), Assert.Single(layout.Children.OfType<System.Windows.Controls.ContentControl>()));
+                else
+                    Assert.Empty(layout.Children.OfType<System.Windows.Controls.ContentControl>());
             }
         });
     }

@@ -19,6 +19,11 @@ public sealed record ConfiguredAxis
     public bool IsMapped => Runtime is not null;
     private bool HasState => IsMapped && IsStateConfirmed;
     public decimal? Position => HasState ? Runtime!.Position : null;
+    public decimal? CommandPosition => HasState ? Runtime!.CommandPosition : null;
+    public bool? DriveAlarm => !HasState ? null : Runtime!.DriveAlarmActive ?? (Runtime.DriveAlarmCode.HasValue ? Runtime.DriveAlarmCode.Value != 0 : null);
+    public string CommandPositionText => CommandPosition?.ToString("F3", CultureInfo.CurrentCulture) ?? UnknownText;
+    public string ActualPositionText => Position?.ToString("F3", CultureInfo.CurrentCulture) ?? UnknownText;
+    public string DriveAlarmText => HasState && Runtime!.DriveAlarmCode.HasValue ? Runtime.DriveAlarmCode.Value.ToString(CultureInfo.InvariantCulture) : UnknownText;
     public bool? IsEnabled => HasState ? Runtime!.IsEnabled : null;
     public bool? IsHomed => HasState ? Runtime!.IsHomed : null;
     public bool? IsMoving => HasState ? Runtime!.IsMoving : null;
@@ -26,13 +31,15 @@ public sealed record ConfiguredAxis
     public bool? NegativeLimit => HasState ? Runtime!.NegativeLimit : null;
     public bool? OriginSignal => HasState ? Runtime!.OriginSignal : null;
     public int? AlarmCode => HasState ? Runtime!.AlarmCode : null;
-    public bool HasAlarm => HasState && (Runtime!.AlarmCode != 0 || !string.IsNullOrWhiteSpace(Runtime.AlarmMessage));
+    public bool HasAlarm => HasState && (Runtime!.AlarmCode != 0 || DriveAlarm == true || !string.IsNullOrWhiteSpace(Runtime.AlarmMessage));
     private string UnknownText => LanguageManager.GetString(IsMapped ? "Motion_IoUnknown" : "Motion_IoUnmapped");
     public string PositionText => Position?.ToString(CultureInfo.CurrentCulture) ?? UnknownText;
     public string EnabledText => IsEnabled.HasValue ? LanguageManager.GetString(IsEnabled.Value ? "Motion_On" : "Motion_Off") : UnknownText;
     public string HomedText => HasState ? LanguageManager.GetString(Runtime!.IsHomed ? "Motion_On" : "Motion_Off") : UnknownText;
     public string MovingText => HasState ? LanguageManager.GetString(Runtime!.IsMoving ? "Motion_On" : "Motion_Off") : UnknownText;
-    public string AlarmText => !HasState ? UnknownText : HasAlarm ? $"{Runtime!.AlarmCode} {Runtime.AlarmMessage}" : LanguageManager.GetString("Motion_AxisNoAlarm");
+    public string AlarmText => !HasState ? UnknownText : !HasAlarm ? LanguageManager.GetString("Motion_AxisNoAlarm")
+        : Runtime!.AlarmCode != 0 || !string.IsNullOrWhiteSpace(Runtime.AlarmMessage) ? $"{Runtime.AlarmCode} {Runtime.AlarmMessage}"
+        : LanguageManager.GetString("Motion_DriveAlarm") + " " + DriveAlarmText;
 }
 
 /// <summary>所选轴的只读速度参数，分组和字段键不依赖显示语言。</summary>

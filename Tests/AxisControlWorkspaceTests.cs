@@ -64,7 +64,7 @@ public sealed class AxisControlWorkspaceTests
             Assert.Contains("速度运动", vm.OperationLogs[1]);
             await vm.StopCommand.ExecuteAsync(null);
             vm.TargetPosition = "bad"; await vm.MoveAbsoluteCommand.ExecuteAsync(null);
-            Assert.Contains("bad", vm.OperationLogs[^2]); Assert.Contains("Invalid numbers", vm.OperationLogs[^1]);
+            Assert.Contains("bad", vm.OperationLogs[^2]); Assert.Contains(Language.Services.LanguageManager.GetString("Motion_InvalidNumbers"), vm.OperationLogs[^1]);
             var expected = vm.OperationLogs.ToArray();
             var path = Path.Combine(files.Directory, "current-axis-log.txt");
             await vm.ExportLogsCommand.ExecuteAsync(path);

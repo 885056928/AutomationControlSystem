@@ -6,6 +6,7 @@ namespace Motion.Services;
 
 public sealed class SimulationMotionController : MotionControllerBase
 {
+    private const decimal DefaultManualVelocity = 100m;
     private readonly object _syncRoot = new();
     private readonly Dictionary<string, AxisRuntimeState> _axes;
     private readonly Dictionary<string, DigitalIoRuntimeState> _io;
@@ -16,7 +17,9 @@ public sealed class SimulationMotionController : MotionControllerBase
     public SimulationMotionController(IEnumerable<AxisRuntimeState>? axes = null, IEnumerable<DigitalIoRuntimeState>? io = null)
     {
         var initialAxes = axes ?? CreateDefaultAxes();
-        _axes = initialAxes.ToDictionary(axis => axis.AxisId, StringComparer.OrdinalIgnoreCase);
+        // 仿真初始化时计划与实际位置一致；真实驱动缺失规划回读时仍保留 null。
+        _axes = initialAxes.ToDictionary(axis => axis.AxisId,
+            axis => axis with { CommandPosition = axis.CommandPosition ?? axis.Position, IsMotionDone = axis.IsMotionDone ?? !axis.IsMoving }, StringComparer.OrdinalIgnoreCase);
         _io = (io ?? CreateDefaultIo()).ToDictionary(point => point.PointId, StringComparer.OrdinalIgnoreCase);
         if (_axes.Keys.Any(string.IsNullOrWhiteSpace) || _io.Keys.Any(string.IsNullOrWhiteSpace)
             || _io.Values.Any(point => !Enum.IsDefined(point.Direction)))
@@ -90,7 +93,7 @@ public sealed class SimulationMotionController : MotionControllerBase
         {
             IsHomed = true,
             OriginSignal = true,
-            Position = 0,
+            Position = 0, CommandPosition = 0, IsMotionDone = true,
             Velocity = 0,
             IsMoving = false,
             UpdatedAt = DateTimeOffset.UtcNow
@@ -101,7 +104,7 @@ public sealed class SimulationMotionController : MotionControllerBase
     {
         return UpdateAxisAsync(axisId, axis => axis with
         {
-            Position = position,
+            Position = position, CommandPosition = position, IsMotionDone = true,
             OriginSignal = axis.OriginSignal.HasValue ? position == 0 : null,
             Velocity = velocity,
             IsMoving = false,
@@ -113,7 +116,7 @@ public sealed class SimulationMotionController : MotionControllerBase
     {
         return UpdateAxisAsync(axisId, axis => axis with
         {
-            Position = axis.Position + distance,
+            Position = axis.Position + distance, CommandPosition = axis.Position + distance, IsMotionDone = true,
             OriginSignal = axis.OriginSignal.HasValue ? axis.Position + distance == 0 : null,
             Velocity = velocity,
             IsMoving = false,
@@ -126,15 +129,42 @@ public sealed class SimulationMotionController : MotionControllerBase
         // 仿真只返回持续运动状态，不用定时器虚构实时位置；停止由现有停止/急停操作确认。
         return UpdateAxisAsync(axisId, axis => axis with
         {
-            Velocity = velocity, IsMoving = true, UpdatedAt = DateTimeOffset.UtcNow
+            Velocity = velocity, IsMoving = true, IsMotionDone = false, UpdatedAt = DateTimeOffset.UtcNow
         }, "速度运动已启动", cancellationToken);
     }
 
+    protected override Task<MotionOperationResult> ClearAxisAlarmCoreAsync(string id, CancellationToken token)
+        => UpdateAxisAsync(id, axis => axis with { AlarmCode = 0, AlarmMessage = string.Empty, DriveAlarmCode = 0, DriveAlarmActive = false }, "轴报警已清除", token);
+
+    protected override Task<MotionOperationResult> ExecuteAxisMotionCoreAsync(AxisManualMotionRequest request, CancellationToken token)
+    {
+        lock (_syncRoot)
+        {
+            if (!_axes.TryGetValue(request.AxisId, out var axis) || !axis.IsEnabled || axis.AlarmCode != 0 || axis.DriveAlarmCode is > 0 || axis.DriveAlarmActive == true)
+                return Task.FromResult(MotionOperationResult.Failed("轴未使能或存在报警", request.AxisId));
+        }
+        var speed = request.Motion?.Velocity ?? DefaultManualVelocity; // 仿真曲线的默认运行速度，不代表真实控制器配置。
+        return request.Mode switch
+        {
+            AxisManualMotionMode.Home => UpdateAxisAsync(request.AxisId, axis => axis with
+            {
+                IsHomed = true, OriginSignal = true, IsMoving = false, IsMotionDone = true,
+                Position = request.Home?.ClearPositionAfterHome == false ? axis.Position : request.Home?.ClearPositionAfterHome == true ? 0 : request.Home?.Offset ?? 0,
+                CommandPosition = request.Home?.ClearPositionAfterHome == false ? axis.CommandPosition : request.Home?.ClearPositionAfterHome == true ? 0 : request.Home?.Offset ?? 0,
+                Velocity = 0, UpdatedAt = DateTimeOffset.UtcNow
+            }, "仿真回原完成", token),
+            AxisManualMotionMode.Relative => MoveRelativeCoreAsync(request.AxisId, request.Position, speed, token),
+            AxisManualMotionMode.Absolute => MoveAbsoluteCoreAsync(request.AxisId, request.Position, speed, token),
+            AxisManualMotionMode.Jog => MoveVelocityCoreAsync(request.AxisId, request.Negative ? -speed : speed, token),
+            _ => throw new ArgumentOutOfRangeException(nameof(request))
+        };
+    }
     protected override Task<MotionOperationResult> StopCoreAsync(string axisId, CancellationToken cancellationToken = default)
     {
         return UpdateAxisAsync(axisId, axis => axis with
         {
             IsMoving = false,
+            IsMotionDone = true,
             Velocity = 0,
             UpdatedAt = DateTimeOffset.UtcNow
         }, "轴已停止", cancellationToken, allowDuringEmergency: true);
@@ -269,9 +299,9 @@ public sealed class SimulationMotionController : MotionControllerBase
     {
         return
         [
-            new AxisRuntimeState { AxisId = "X", DisplayName = "X轴", PositiveLimit = false, NegativeLimit = false, OriginSignal = false },
-            new AxisRuntimeState { AxisId = "Y", DisplayName = "Y轴", PositiveLimit = false, NegativeLimit = false, OriginSignal = false },
-            new AxisRuntimeState { AxisId = "Z", DisplayName = "Z轴", PositiveLimit = false, NegativeLimit = false, OriginSignal = false }
+            new AxisRuntimeState { AxisId = "X", DisplayName = "X轴", CommandPosition = 0, DriveAlarmCode = 0, IsMotionDone = true, PositiveLimit = false, NegativeLimit = false, OriginSignal = false },
+            new AxisRuntimeState { AxisId = "Y", DisplayName = "Y轴", CommandPosition = 0, DriveAlarmCode = 0, IsMotionDone = true, PositiveLimit = false, NegativeLimit = false, OriginSignal = false },
+            new AxisRuntimeState { AxisId = "Z", DisplayName = "Z轴", CommandPosition = 0, DriveAlarmCode = 0, IsMotionDone = true, PositiveLimit = false, NegativeLimit = false, OriginSignal = false }
         ];
     }
 }

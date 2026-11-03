@@ -149,6 +149,15 @@ public sealed class MotionControllerBaseTests
         }
         protected override Task<MotionOperationResult> EnableAxisCoreAsync(string axisId, bool enabled, CancellationToken token) { _enabled = enabled; return Ok(); }
         protected override Task<MotionOperationResult> HomeCoreAsync(string axisId, CancellationToken token) => Ok();
+        // 该测试驱动显式支持新参数入口，继续用同一个阻塞动作验证停止、取消和读取失败边界。
+        protected override Task<MotionOperationResult> ExecuteAxisMotionCoreAsync(Motion.Models.AxisManualMotionRequest request, CancellationToken token)
+            => request.Mode switch
+            {
+                Motion.Models.AxisManualMotionMode.Home => HomeCoreAsync(request.AxisId, token),
+                Motion.Models.AxisManualMotionMode.Relative => MoveRelativeCoreAsync(request.AxisId, request.Position, request.Motion?.Velocity ?? 1, token),
+                Motion.Models.AxisManualMotionMode.Absolute => MoveAbsoluteCoreAsync(request.AxisId, request.Position, request.Motion?.Velocity ?? 1, token),
+                _ => Task.FromResult(MotionOperationResult.Failed("不支持 Jog", request.AxisId))
+            };
         protected override async Task<MotionOperationResult> MoveAbsoluteCoreAsync(string axisId, decimal position, decimal velocity, CancellationToken token)
         {
             MovementEntered.TrySetResult();

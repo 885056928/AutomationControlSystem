@@ -13,6 +13,12 @@ public interface IMotionController : IAsyncDisposable
     Task<MotionOperationResult> WriteDigitalOutputAsync(string pointId, bool value, CancellationToken cancellationToken = default)
         => Task.FromResult(MotionOperationResult.Failed("控制器不支持数字 IO"));
 
+    /// <summary>使用本次完整参数执行手动运动；旧驱动明确返回不支持，不静默忽略参数。</summary>
+    Task<MotionOperationResult> ExecuteAxisMotionAsync(AxisManualMotionRequest request, CancellationToken cancellationToken = default)
+        => Task.FromResult(MotionOperationResult.Failed("控制器不支持带参数的手动运动", request.AxisId));
+    Task<MotionOperationResult> ClearAxisAlarmAsync(string axisId, CancellationToken cancellationToken = default)
+        => Task.FromResult(MotionOperationResult.Failed("控制器不支持清除轴报警", axisId));
+
     MotionConnectionState ConnectionState { get; }
 
     Task<MotionOperationResult> ConnectAsync(CancellationToken cancellationToken = default);

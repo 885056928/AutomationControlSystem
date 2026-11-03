@@ -76,6 +76,10 @@ public sealed class ConfiguredMotionController(Func<IReadOnlyList<MotionControll
         => Route(axisId, _axes, controller => controller.MoveRelativeAsync(axisId, distance, velocity, cancellationToken));
     public Task<MotionOperationResult> MoveVelocityAsync(string axisId, decimal velocity, CancellationToken cancellationToken = default)
         => Route(axisId, _axes, controller => controller.MoveVelocityAsync(axisId, velocity, cancellationToken));
+    public Task<MotionOperationResult> ExecuteAxisMotionAsync(AxisManualMotionRequest request, CancellationToken cancellationToken = default)
+        => Route(request.AxisId, _axes, controller => controller.ExecuteAxisMotionAsync(request, cancellationToken));
+    public Task<MotionOperationResult> ClearAxisAlarmAsync(string axisId, CancellationToken cancellationToken = default)
+        => Route(axisId, _axes, controller => controller.ClearAxisAlarmAsync(axisId, cancellationToken));
     public Task<MotionOperationResult> StopAsync(string axisId, CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);

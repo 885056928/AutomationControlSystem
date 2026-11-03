@@ -105,11 +105,11 @@ public sealed class MotionControlSessionViewModel : ObservableObject
         }, false);
     }
     /// <summary>普通操作先标记忙碌，再启动并登记任务以供关闭流程等待。</summary>
-    private Task StartTrackedAsync(Func<CancellationToken, Task<MotionOperationResult>> operation, bool interrupt)
+    private Task StartTrackedAsync(Func<CancellationToken, Task<MotionOperationResult>> operation, bool interrupt, bool reportCompletion = true)
     {
         if (!interrupt) _busy = true;
         Notify();
-        var task = ExecuteCoreAsync(operation, interrupt);
+        var task = ExecuteCoreAsync(operation, interrupt, reportCompletion);
         _tasks.Add(task);
         return TrackAsync(task);
     }
@@ -126,7 +126,7 @@ public sealed class MotionControlSessionViewModel : ObservableObject
         }
     }
     /// <summary>使用会话取消标记执行操作，统一反馈结果、处理异常并恢复普通操作的空闲状态。</summary>
-    private async Task ExecuteCoreAsync(Func<CancellationToken, Task<MotionOperationResult>> operation, bool interrupt)
+    private async Task ExecuteCoreAsync(Func<CancellationToken, Task<MotionOperationResult>> operation, bool interrupt, bool reportCompletion)
     {
         try
         {
@@ -139,7 +139,7 @@ public sealed class MotionControlSessionViewModel : ObservableObject
                 return;
             }
             // 管理器在操作后回读状态，成功反馈只对应已确认的快照。
-            if (_statusVersion == previousStatus) SetStatus("Motion_Done");
+            if (reportCompletion && _statusVersion == previousStatus) SetStatus("Motion_Done");
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
         {
@@ -155,6 +155,12 @@ public sealed class MotionControlSessionViewModel : ObservableObject
             if (!interrupt) _busy = false;
             Notify();
         }
+    }
+    /// <summary>自动回读不改变按钮忙碌状态和成功提示，仍跟踪任务及报告真实读取失败。</summary>
+    public Task RefreshReadbackAsync(string permission)
+    {
+        if (!HasAccess(permission) || IsBusy) return Task.CompletedTask;
+        return StartTrackedAsync(RefreshRuntimeDataAsync, true, false);
     }
     /// <summary>在指定权限和普通操作限制下刷新控制器运行状态。</summary>
     public Task RefreshAsync(string permission) => ExecuteAsync(permission, RefreshRuntimeDataAsync);

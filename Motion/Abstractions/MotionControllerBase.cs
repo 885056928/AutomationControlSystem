@@ -73,6 +73,18 @@ public abstract class MotionControllerBase : IMotionController
     protected virtual Task<MotionOperationResult> MoveVelocityCoreAsync(string axisId, decimal velocity, CancellationToken cancellationToken)
         => Task.FromResult(MotionOperationResult.Failed("控制器不支持速度运动", axisId));
 
+    public Task<MotionOperationResult> ExecuteAxisMotionAsync(AxisManualMotionRequest request, CancellationToken cancellationToken = default)
+    {
+        request.Validate();
+        return AxisOperation(request.AxisId, () => ExecuteAxisMotionCoreAsync(request, cancellationToken), cancellationToken, true);
+    }
+    protected virtual Task<MotionOperationResult> ExecuteAxisMotionCoreAsync(AxisManualMotionRequest request, CancellationToken token)
+        => Task.FromResult(MotionOperationResult.Failed("控制器不支持带参数的手动运动", request.AxisId));
+    public Task<MotionOperationResult> ClearAxisAlarmAsync(string axisId, CancellationToken cancellationToken = default)
+        => AxisOperation(axisId, () => ClearAxisAlarmCoreAsync(axisId, cancellationToken), cancellationToken, false);
+    protected virtual Task<MotionOperationResult> ClearAxisAlarmCoreAsync(string axisId, CancellationToken token)
+        => Task.FromResult(MotionOperationResult.Failed("控制器不支持清除轴报警", axisId));
+
     public Task<MotionOperationResult> StopAsync(string axisId, CancellationToken cancellationToken = default)
     {
         return AxisOperation(axisId, () => StopCoreAsync(axisId, cancellationToken), cancellationToken, false);

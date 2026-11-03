@@ -13,7 +13,7 @@ using Pages.Models;
 
 namespace Pages.ViewModels;
 
-public sealed class AxisControlViewModel : ObservableObject, IDisposable
+public sealed partial class AxisControlViewModel : ObservableObject, IDisposable
 {
     public AxisControlViewModel(MotionControlSessionViewModel session, AxisConfigService? configuration = null)
     {
@@ -54,15 +54,15 @@ public sealed class AxisControlViewModel : ObservableObject, IDisposable
             Session.ReportError);
         HomeCommand = new AsyncRelayCommand(
             ExecuteHomeAsync,
-            CanExecuteMove,
+            CanHomeWithParameters,
             Session.ReportError);
         MoveAbsoluteCommand = new AsyncRelayCommand(
             ExecuteMoveAbsoluteAsync,
-            CanExecuteMove,
+            CanAbsoluteWithParameters,
             Session.ReportError);
         MoveRelativeCommand = new AsyncRelayCommand(
             ExecuteMoveRelativeAsync,
-            CanExecuteMove,
+            CanRelativeWithParameters,
             Session.ReportError);
         MoveVelocityPositiveCommand = new AsyncRelayCommand(
             ExecuteMoveVelocityPositiveAsync,
@@ -80,12 +80,25 @@ public sealed class AxisControlViewModel : ObservableObject, IDisposable
             ExecuteEmergencyStopAsync,
             CanExecuteEmergencyStop,
             Session.ReportError);
+        ClearAlarmCommand = new AsyncRelayCommand(
+            ExecuteClearAlarmAsync,
+            CanClearAlarm,
+            Session.ReportError);
+        StartJogCommand = new RelayCommand(
+            ExecuteStartJog,
+            CanStartJog);
+        StopJogCommand = new RelayCommand(ExecuteStopJog);
+        ReciprocateCommand = new AsyncRelayCommand(
+            ExecuteReciprocateAsync,
+            CanReciprocate,
+            Session.ReportError);
         _commands.AddRange([
             ConnectCommand, DisconnectCommand, RefreshCommand, EnableCommand, DisableCommand, HomeCommand,
             MoveAbsoluteCommand, MoveRelativeCommand, MoveVelocityPositiveCommand, MoveVelocityNegativeCommand,
             StopCommand, EmergencyStopCommand]);
         Session.PropertyChanged += OnSessionChanged;
         LanguageManager.LanguageChanged += OnLanguageChanged;
+        InitializeManualReadback();
         LoadConfiguration();
         ReloadAxes();
     }
@@ -118,7 +131,7 @@ public sealed class AxisControlViewModel : ObservableObject, IDisposable
     public MotionGroupOption SelectedGroup
     {
         get => _selectedGroup;
-        set { if (value is not null && Groups.Contains(value) && SetProperty(ref _selectedGroup, value)) ApplyFilters(); }
+        set { if (!IsManualRunActive && value is not null && Groups.Contains(value) && SetProperty(ref _selectedGroup, value)) ApplyFilters(); }
     }
     public MotionGroupOption SelectedSpeedGroup
     {
@@ -128,7 +141,7 @@ public sealed class AxisControlViewModel : ObservableObject, IDisposable
     public string SearchText
     {
         get => _searchText;
-        set { if (SetProperty(ref _searchText, value)) { ApplyFilters(); ClearSearchCommand.RaiseCanExecuteChanged(); } }
+        set { if (!IsManualRunActive && SetProperty(ref _searchText, value)) { ApplyFilters(); ClearSearchCommand.RaiseCanExecuteChanged(); } }
     }
     public ConfiguredAxis? SelectedConfiguredAxis
     {
@@ -136,13 +149,19 @@ public sealed class AxisControlViewModel : ObservableObject, IDisposable
         set
         {
             if (_updatingRows || (value is not null && !ConfiguredAxes.Contains(value))) return;
+            // 持续运动时禁止换目标，但允许当前轴随回读替换为新的状态行。
+            if (IsManualRunActive && value?.AxisName != _selectedConfiguredAxis?.AxisName) return;
             var previous = _selectedConfiguredAxis?.AxisName;
             // 快照重建会产生值相等的新行；选择器必须持有当前集合中的实例，才能持续显示选中边框。
             if (ReferenceEquals(_selectedConfiguredAxis, value)) return;
             _selectedConfiguredAxis = value;
             OnPropertyChanged(nameof(SelectedConfiguredAxis));
             SetProperty(ref _selectedAxis, value?.Runtime, nameof(SelectedAxis));
-            if (previous != value?.AxisName) LoadSpeedParameters();
+            if (previous != value?.AxisName)
+            {
+                ClearManualDrafts();
+                LoadSpeedParameters();
+            }
             OnPropertyChanged(nameof(HasSelectedAxis)); RefreshAccess();
         }
     }
@@ -170,10 +189,20 @@ public sealed class AxisControlViewModel : ObservableObject, IDisposable
     }
     public string TargetPosition { get => _targetPosition; set => SetProperty(ref _targetPosition, value); }
     public string RelativeDistance { get => _relativeDistance; set => SetProperty(ref _relativeDistance, value); }
-    public string Velocity { get => _velocity; set => SetProperty(ref _velocity, value); }
+    public string Velocity
+    {
+        get => _velocity;
+        set
+        {
+            if (!SetProperty(ref _velocity, value)) return;
+            // 保留旧调用方的统一速度入口；新界面直接编辑各选项卡独立草稿。
+            foreach (var tab in new[] { RelativeMotion, AbsoluteMotion })
+                if (tab.Parameters.FirstOrDefault(item => item.Key == "Velocity") is { } velocityParameter) velocityParameter.Value = value;
+        }
+    }
     public bool HasAxes => ConfiguredAxes.Count > 0;
     private bool CanAxis => Session.IsConnected && Session.IsStateConfirmed && SelectedConfiguredAxis is { IsMapped: true } && SelectedAxis is not null;
-    private bool CanMove => CanAxis && SelectedAxis!.IsEnabled && !Session.Snapshot.EmergencyStopActive;
+    private bool CanMove => CanAxis && SelectedAxis!.IsEnabled && !SelectedConfiguredAxis!.HasAlarm && !SelectedAxis.IsMoving && !Session.Snapshot.EmergencyStopActive;
     #endregion
 
     #region 命令
@@ -282,15 +311,15 @@ public sealed class AxisControlViewModel : ObservableObject, IDisposable
     private Task ExecuteDisableAsync(object? parameter) => ExecuteOperationAsync("Motion_Disable", DisableAxisAsync);
 
     /// <summary>通过会话执行所选轴回零并记录请求与结果。</summary>
-    private Task ExecuteHomeAsync(object? parameter) => ExecuteOperationAsync("Motion_Home", HomeAxisAsync);
+    private Task ExecuteHomeAsync(object? parameter) => ExecuteProfileMotionAsync(AxisManualMotionMode.Home, HomeMotion, "Motion_Home");
 
     /// <summary>通过会话执行绝对定位，并在请求日志中记录目标位置和速度。</summary>
     private Task ExecuteMoveAbsoluteAsync(object? parameter) =>
-        ExecuteOperationAsync("Motion_Absolute", MoveAbsoluteAsync, GetAbsoluteInputs);
+        ExecuteProfileMotionAsync(AxisManualMotionMode.Absolute, AbsoluteMotion, "Motion_Absolute", TargetPosition);
 
     /// <summary>通过会话执行相对定位，并在请求日志中记录移动距离和速度。</summary>
     private Task ExecuteMoveRelativeAsync(object? parameter) =>
-        ExecuteOperationAsync("Motion_Relative", MoveRelativeAsync, GetRelativeInputs);
+        ExecuteProfileMotionAsync(AxisManualMotionMode.Relative, RelativeMotion, "Motion_Relative", RelativeDistance);
 
     /// <summary>通过会话执行正向连续运动，并记录输入速度和操作结果。</summary>
     private Task ExecuteMoveVelocityPositiveAsync(object? parameter) =>
@@ -301,7 +330,15 @@ public sealed class AxisControlViewModel : ObservableObject, IDisposable
         ExecuteOperationAsync("Motion_VelocityNegative", MoveVelocityNegativeAsync, GetVelocityInput);
 
     /// <summary>以中断操作方式停止所选轴，允许在普通操作忙碌时下发并记录结果。</summary>
-    private Task ExecuteStopAsync(object? parameter) => ExecuteOperationAsync("Motion_Stop", StopAxisAsync, interrupt: true);
+    private Task ExecuteStopAsync(object? parameter)
+    {
+        if (IsManualRunActive)
+        {
+            CancelManualMotion();
+            return ManualMotionTask;
+        }
+        return ExecuteOperationAsync("Motion_Stop", StopAxisAsync, interrupt: true);
+    }
 
     /// <summary>以中断操作方式执行全局急停，并记录不关联单轴的急停结果。</summary>
     private Task ExecuteEmergencyStopAsync(object? parameter) =>
@@ -336,17 +373,8 @@ public sealed class AxisControlViewModel : ObservableObject, IDisposable
     private Task<MotionOperationResult> DisableAxisAsync(CancellationToken token) =>
         Session.Manager.EnableAxisAsync(SelectedAxis!.AxisId, false, token);
 
-    /// <summary>向管理器下发所选轴的回零请求。</summary>
-    private Task<MotionOperationResult> HomeAxisAsync(CancellationToken token) => Session.Manager.HomeAsync(SelectedAxis!.AxisId, token);
-
     /// <summary>向管理器下发所选轴的停止请求。</summary>
     private Task<MotionOperationResult> StopAxisAsync(CancellationToken token) => Session.Manager.StopAsync(SelectedAxis!.AxisId, token);
-
-    /// <summary>按当前目标位置和速度执行所选轴的绝对定位。</summary>
-    private Task<MotionOperationResult> MoveAbsoluteAsync(CancellationToken token) => MoveAsync(false, token);
-
-    /// <summary>按当前移动距离和速度执行所选轴的相对定位。</summary>
-    private Task<MotionOperationResult> MoveRelativeAsync(CancellationToken token) => MoveAsync(true, token);
 
     /// <summary>按当前输入速度执行所选轴的正向连续运动。</summary>
     private Task<MotionOperationResult> MoveVelocityPositiveAsync(CancellationToken token) => MoveVelocityAsync(false, token);
@@ -354,24 +382,16 @@ public sealed class AxisControlViewModel : ObservableObject, IDisposable
     /// <summary>按当前输入速度执行所选轴的反向连续运动。</summary>
     private Task<MotionOperationResult> MoveVelocityNegativeAsync(CancellationToken token) => MoveVelocityAsync(true, token);
 
-    /// <summary>生成包含目标位置和速度的本地化请求日志内容。</summary>
-    private string GetAbsoluteInputs() =>
-        $"{LanguageManager.GetString("Motion_Target")}={TargetPosition}; {LanguageManager.GetString("Motion_Velocity")}={Velocity}";
-
-    /// <summary>生成包含移动距离和速度的本地化请求日志内容。</summary>
-    private string GetRelativeInputs() =>
-        $"{LanguageManager.GetString("Motion_Distance")}={RelativeDistance}; {LanguageManager.GetString("Motion_Velocity")}={Velocity}";
-
     /// <summary>读取连续运动的当前速度输入，供请求日志记录。</summary>
     private string GetVelocityInput() => Velocity;
 
     /// <summary>为请求分配序号并固定日志所属轴，记录成功、拒绝、取消或异常后返回结果或继续抛出异常。</summary>
     private async Task<MotionOperationResult> RecordOperationAsync(string key, Func<CancellationToken, Task<MotionOperationResult>> execute,
-        Func<string>? inputs, bool axisOperation, CancellationToken token)
+        Func<string>? inputs, bool axisOperation, CancellationToken token, string? fixedAxis = null)
     {
         // 保存请求时的轴与编号，切换选择或停止指令插入后，返回日志仍归属原操作。
         var number = ++_operationSequence;
-        var axis = axisOperation ? SelectedAxis!.AxisId : "-";
+        var axis = fixedAxis ?? (axisOperation ? SelectedAxis!.AxisId : "-");
         var operation = LanguageManager.GetString(key);
         AppendLog(number, axis, operation, "Motion_LogRequest", inputs?.Invoke() ?? string.Empty);
         try
@@ -433,23 +453,11 @@ public sealed class AxisControlViewModel : ObservableObject, IDisposable
         }
         return Session.Manager.MoveVelocityAsync(SelectedAxis!.AxisId, negative ? -velocity : velocity, token);
     }
-    /// <summary>校验定位值和正速度后下发绝对或相对运动；无效输入不发送运动请求。</summary>
-    private Task<MotionOperationResult> MoveAsync(bool relative, CancellationToken token)
-    {
-        if (!decimal.TryParse(relative ? RelativeDistance : TargetPosition, NumberStyles.Number, CultureInfo.CurrentCulture, out var value)
-            || !decimal.TryParse(Velocity, NumberStyles.Number, CultureInfo.CurrentCulture, out var velocity) || velocity <= 0)
-        {
-            Session.SetStatus("Motion_InvalidNumbers");
-            return Task.FromResult(MotionOperationResult.Failed("Invalid numbers"));
-        }
-        var id = SelectedAxis!.AxisId;
-        return relative ? Session.Manager.MoveRelativeAsync(id, value, velocity, token)
-            : Session.Manager.MoveAbsoluteAsync(id, value, velocity, token);
-    }
     /// <summary>快照或状态确认标记变化时重建轴列表，并在会话变化后刷新命令状态。</summary>
     private void OnSessionChanged(object? sender, PropertyChangedEventArgs args)
     {
         if (args.PropertyName is nameof(Session.Snapshot) or nameof(Session.IsStateConfirmed)) ReloadAxes();
+        if (IsManualRunActive && (!Session.HasAccess(Permission) || !Session.IsConnected)) CancelManualMotion();
         RefreshAccess();
     }
     /// <summary>读取当前快照中的轴状态，再重建现场配置与运行轴的对应关系。</summary>
@@ -535,6 +543,7 @@ public sealed class AxisControlViewModel : ObservableObject, IDisposable
             SpeedConfigPath = _speeds.GetConfigPath(axis.AxisName);
             var exists = File.Exists(SpeedConfigPath);
             var speed = _speeds.Load(axis, readOnly: true);
+            SynchronizeManualDrafts(speed);
             AddSpeed("Home", "Home.Mode", "Motion_HomeMode", speed.Home.Mode);
             AddSpeed("Home", "Home.SearchVelocity", "Motion_HomeSearchVelocity", speed.Home.SearchVelocity);
             AddSpeed("Home", "Home.CrawlVelocity", "Motion_HomeCrawlVelocity", speed.Home.CrawlVelocity);
@@ -592,10 +601,12 @@ public sealed class AxisControlViewModel : ObservableObject, IDisposable
     {
         foreach (var command in _commands) command.RaiseCanExecuteChanged();
         ClearLogsCommand.RaiseCanExecuteChanged(); ExportLogsCommand.RaiseCanExecuteChanged();
+        RefreshManualAccess();
     }
     /// <summary>解除会话与语言事件订阅，避免已退出页面继续响应更新。</summary>
     public void Dispose()
     {
+        DisposeManualControls();
         Session.PropertyChanged -= OnSessionChanged;
         LanguageManager.LanguageChanged -= OnLanguageChanged;
     }

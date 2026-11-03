@@ -97,6 +97,7 @@ public sealed class YkEthercatMotionController : MotionControllerBase
             // 急停先保持，再等待已进入的指令结束并停止；排队指令须在同一锁内重新检查。
             lock (_commandGate)
             {
+                token.ThrowIfCancellationRequested();
                 if (_emergency && !allowDuringEmergency) return MotionOperationResult.Failed("急停未解除", id);
                 if (requireEnabled)
                 {
@@ -120,6 +121,22 @@ public sealed class YkEthercatMotionController : MotionControllerBase
         => velocity <= 0 ? Task.FromResult(MotionOperationResult.Failed("速度必须大于零", id)) : AxisCallAsync(id, number => _device.MoveRelative(number, distance, velocity), token, true);
     protected override Task<MotionOperationResult> MoveVelocityCoreAsync(string id, decimal velocity, CancellationToken token)
         => AxisCallAsync(id, number => _device.MoveVelocity(number, velocity), token, true);
+    protected override Task<MotionOperationResult> ClearAxisAlarmCoreAsync(string id, CancellationToken token)
+        => AxisCallAsync(id, _device.ClearAxisAlarm, token);
+    protected override Task<MotionOperationResult> ExecuteAxisMotionCoreAsync(AxisManualMotionRequest request, CancellationToken token)
+    {
+        return AxisCallAsync(request.AxisId, number =>
+        {
+            switch (request.Mode)
+            {
+                case AxisManualMotionMode.Home: _device.Home(number, request.Home ?? new()); break;
+                case AxisManualMotionMode.Relative: _device.MoveRelative(number, request.Position, request.Motion ?? new()); break;
+                case AxisManualMotionMode.Absolute: _device.MoveAbsolute(number, request.Position, request.Motion ?? new()); break;
+                case AxisManualMotionMode.Jog: _device.MoveVelocity(number, request.Negative, request.Motion ?? new()); break;
+                default: throw new ArgumentOutOfRangeException(nameof(request));
+            }
+        }, token, true);
+    }
     protected override Task<MotionOperationResult> StopCoreAsync(string id, CancellationToken token)
         => AxisCallAsync(id, number => _device.Stop(number, false), token, allowDuringEmergency: true);
     protected override async Task<MotionOperationResult> EmergencyStopCoreAsync(CancellationToken token)
@@ -147,6 +164,7 @@ public sealed class YkEthercatMotionController : MotionControllerBase
                 var alarm = value.Warning != 0 || value.AxisError != 0 || value.DriveError != 0 || value.Offline;
                 axes.Add(new() { AxisNo = checked((int)item.Value), AxisId = item.Key, DisplayName = item.Key, IsEnabled = value.Enabled, IsHomed = value.Homed,
                     IsMoving = value.Moving, Position = value.Position, Velocity = value.Velocity,
+                    CommandPosition = value.CommandPosition, DriveAlarmCode = value.DriveError, DriveAlarmActive = (value.Warning & 2) != 0 || value.DriveError != 0, IsMotionDone = value.Done,
                     PositiveLimit = value.PositiveLimit, NegativeLimit = value.NegativeLimit, OriginSignal = value.OriginSignal,
                     AlarmCode = value.AxisError != 0 ? unchecked((int)value.AxisError) : value.DriveError != 0 ? unchecked((int)value.DriveError) : alarm ? 1 : 0,
                     AlarmMessage = alarm ? $"Axis={value.AxisError}; Drive={value.DriveError}; Warning={value.Warning}; Offline={value.Offline}" : string.Empty });

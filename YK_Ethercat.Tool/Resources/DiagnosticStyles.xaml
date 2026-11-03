@@ -3,6 +3,7 @@
         <ResourceDictionary Source="/WpfControlLibrary;component/Themes/IndustrialTheme.xaml" />
         <ResourceDictionary Source="/WpfControlLibrary;component/Themes/ParameterWindow.xaml" />
         <ResourceDictionary Source="/WpfControlLibrary;component/Themes/AppMenu.xaml" />
+        <ResourceDictionary Source="/WpfControlLibrary;component/Themes/MotionTabs.xaml"/>
     </ResourceDictionary.MergedDictionaries>
     <Style x:Key="DiagnosticConnectionState" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
@@ -40,98 +41,6 @@
         <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
         <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
     </Style>
-    <Style x:Key="DiagnosticMotionTab" TargetType="TabItem">
-        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-        <Setter Property="FontSize" Value="13" />
-        <Setter Property="MinWidth" Value="110" />
-        <Setter Property="Height" Value="44" />
-        <Setter Property="Margin" Value="0,0,8,0" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="TabItem">
-                    <Border
-                        x:Name="TabChrome"
-                        Background="Transparent"
-                        BorderBrush="Transparent"
-                        BorderThickness="0"
-                        CornerRadius="4,4,0,0">
-                        <Grid>
-                            <ContentPresenter
-                                x:Name="HeaderContent"
-                                Margin="16,0"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"
-                                ContentSource="Header"
-                                RecognizesAccessKey="True"
-                                TextElement.FontWeight="Normal"
-                                TextElement.Foreground="{TemplateBinding Foreground}" />
-                            <Border
-                                x:Name="SelectedUnderline"
-                                Height="3"
-                                VerticalAlignment="Bottom"
-                                Background="{DynamicResource AccentBrush}"
-                                CornerRadius="1"
-                                Visibility="Collapsed" />
-                            <Border
-                                x:Name="HeaderFocusIndicator"
-                                Margin="3,3,3,5"
-                                BorderBrush="{DynamicResource AccentBrush}"
-                                BorderThickness="1"
-                                CornerRadius="2"
-                                IsHitTestVisible="False"
-                                Visibility="Collapsed" />
-                        </Grid>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="TabChrome" Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
-                            <Setter TargetName="HeaderContent" Property="TextElement.Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-                        </Trigger>
-                        <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="HeaderContent" Property="TextElement.Foreground" Value="{DynamicResource AccentBrush}" />
-                            <Setter TargetName="HeaderContent" Property="TextElement.FontWeight" Value="SemiBold" />
-                            <Setter TargetName="TabChrome" Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
-                            <Setter TargetName="SelectedUnderline" Property="Visibility" Value="Visible" />
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="HeaderFocusIndicator" Property="Visibility" Value="Visible" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-    <Style x:Key="DiagnosticMotionTabs" TargetType="TabControl">
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="VerticalContentAlignment" Value="Stretch" />
-        <Setter Property="ItemContainerStyle" Value="{StaticResource DiagnosticMotionTab}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="TabControl">
-                    <DockPanel KeyboardNavigation.TabNavigation="Local">
-                        <Border
-                            Margin="0,0,0,10"
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="0,0,0,1"
-                            DockPanel.Dock="Top">
-                            <TabPanel IsItemsHost="True" />
-                        </Border>
-                        <Border
-                            Padding="14"
-                            Background="{DynamicResource SurfaceBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="8">
-                            <ContentPresenter
-                                x:Name="PART_SelectedContentHost"
-                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                ContentSource="SelectedContent" />
-                        </Border>
-                    </DockPanel>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
+    <Style x:Key="DiagnosticMotionTab" TargetType="TabItem" BasedOn="{StaticResource MotionTab}"/>
+    <Style x:Key="DiagnosticMotionTabs" TargetType="TabControl" BasedOn="{StaticResource MotionTabs}"><Setter Property="ItemContainerStyle" Value="{StaticResource DiagnosticMotionTab}"/></Style>
 </ResourceDictionary>

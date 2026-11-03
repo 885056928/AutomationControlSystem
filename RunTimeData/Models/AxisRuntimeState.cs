@@ -28,6 +28,17 @@ public sealed record AxisRuntimeState
 
     public decimal Position { get; init; }
 
+    /// <summary>控制器真实规划位置；不支持独立回读时为 null，不能用实际位置代替。</summary>
+    public decimal? CommandPosition { get; init; }
+
+    /// <summary>驱动器报警码；null 表示未提供，零表示已确认无驱动器报警。</summary>
+    public uint? DriveAlarmCode { get; init; }
+    /// <summary>驱动器报警标志，独立于报警码；部分控制器报警时尚未提供具体码。</summary>
+    public bool? DriveAlarmActive { get; init; }
+
+    /// <summary>控制器确认本次指令完成；不支持时为 null。</summary>
+    public bool? IsMotionDone { get; init; }
+
     public decimal Velocity { get; init; }
 
     public int AlarmCode { get; init; }
