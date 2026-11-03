@@ -345,7 +345,7 @@
     <sys:String x:Key="Motion_AxisSelectHint">当前轴：</sys:String>
     <sys:String x:Key="Motion_AxisNoAlarm">无报警</sys:String>
     <sys:String x:Key="Motion_AxisSpeedParameters">轴速度参数</sys:String>
-    <sys:String x:Key="Motion_AxisSpeedReadOnlyHint">左侧速度参数只读；回零沿用控制器设置，移动使用上方输入速度。</sys:String>
+    <sys:String x:Key="Motion_AxisSpeedReadOnlyHint">参考参数只读；回零沿用控制器设置，移动使用本页输入的运动速度。</sys:String>
     <sys:String x:Key="Motion_SpeedParameter">参数</sys:String>
     <sys:String x:Key="Motion_SpeedValue">值</sys:String>
     <sys:String x:Key="Motion_SpeedGroup_Home">回原参数</sys:String>
@@ -449,4 +449,6 @@
     <sys:String x:Key="ModuleTest_State_LoadingCompleted">上料完成</sys:String>
     <sys:String x:Key="ModuleTest_State_Unloading">下料中</sys:String>
     <sys:String x:Key="ModuleTest_State_UnloadingCompleted">下料完成</sys:String>
+    <sys:String x:Key="Motion_AxisConsoleHint">选择轴，查看实时状态并执行手动运动。</sys:String>
+    <sys:String x:Key="Motion_SelectAxisPrompt">请选择轴</sys:String>
 </ResourceDictionary>

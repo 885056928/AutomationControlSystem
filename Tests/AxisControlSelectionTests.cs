@@ -155,6 +155,8 @@ public sealed class AxisControlSelectionTests
                     row = (System.Windows.Controls.ListBoxItem)grid.ItemContainerGenerator.ContainerFromIndex(0);
                     Assert.Equal("#FFF7DADA", ((System.Windows.Media.SolidColorBrush)row.Background).Color.ToString());
                     var speeds = (System.Windows.Controls.ComboBox)view.FindName("AxisSpeedGroupSelector");
+                    var reference = (System.Windows.Controls.Expander)view.FindName("AxisSpeedReference");
+                    reference.IsExpanded = true;
                     speeds.SelectedItem = vm.SpeedGroups.Single(group => group.Value == "Absolute");
                     speeds.GetBindingExpression(System.Windows.Controls.Primitives.Selector.SelectedItemProperty)!.UpdateSource();
                     window.UpdateLayout();
@@ -162,6 +164,8 @@ public sealed class AxisControlSelectionTests
                     Assert.True(speedGrid.IsReadOnly); Assert.Equal(7, speedGrid.Items.Count);
                     Assert.True(speedGrid.Columns[0].ActualWidth >= 160, "Speed parameter titles must remain readable.");
                     Assert.Equal("9", vm.VisibleSpeedParameters.First().ValueText);
+                    reference.IsExpanded = false;
+                    window.UpdateLayout();
                     var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)view.ActualWidth, (int)view.ActualHeight, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
                     bitmap.Render(view);
                     var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder(); encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));

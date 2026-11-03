@@ -343,7 +343,7 @@
     <sys:String x:Key="Motion_AxisSelectHint">Selected axis:</sys:String>
     <sys:String x:Key="Motion_AxisNoAlarm">No alarm</sys:String>
     <sys:String x:Key="Motion_AxisSpeedParameters">Axis speed parameters</sys:String>
-    <sys:String x:Key="Motion_AxisSpeedReadOnlyHint">The speed parameters on the left are read-only. Homing uses controller settings; moves use the speed entered above.</sys:String>
+    <sys:String x:Key="Motion_AxisSpeedReadOnlyHint">Reference parameters are read-only. Homing uses controller settings; moves use the velocity entered here.</sys:String>
     <sys:String x:Key="Motion_SpeedParameter">Parameter</sys:String>
     <sys:String x:Key="Motion_SpeedValue">Value</sys:String>
     <sys:String x:Key="Motion_SpeedGroup_Home">Homing</sys:String>
@@ -447,4 +447,6 @@
     <sys:String x:Key="ModuleTest_State_LoadingCompleted">Loaded</sys:String>
     <sys:String x:Key="ModuleTest_State_Unloading">Unloading</sys:String>
     <sys:String x:Key="ModuleTest_State_UnloadingCompleted">Unloaded</sys:String>
+    <sys:String x:Key="Motion_AxisConsoleHint">Select an axis, inspect its state and control manual motion.</sys:String>
+    <sys:String x:Key="Motion_SelectAxisPrompt">Select an axis</sys:String>
 </ResourceDictionary>
