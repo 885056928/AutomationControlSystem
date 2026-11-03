@@ -185,6 +185,7 @@
                                 <Button Content="{DynamicResource Motion_Disable}" Command="{Binding DisableCommand}"/>
                                 <Button Content="{DynamicResource Motion_ClearAxisAlarm}" Command="{Binding ClearAlarmCommand}"/>
                                 <Button Content="{DynamicResource Motion_LogClear}" Command="{Binding ClearLogsCommand}"/>
+                                <Button Content="{DynamicResource Motion_LogExport}" Command="{Binding ExportLogsCommand}" ToolTip="{DynamicResource Motion_LogScopeHint}"/>
                             </WrapPanel>
                         </StackPanel>
                     </Border>
@@ -312,7 +313,6 @@
                             </Grid.RowDefinitions>
                             <WrapPanel>
                                 <TextBlock Text="{DynamicResource Motion_WindowLog}" FontWeight="SemiBold" Margin="0,7,12,8"/>
-                                <Button Content="{DynamicResource Motion_LogExport}" Command="{Binding ExportLogsCommand}" ToolTip="{DynamicResource Motion_LogScopeHint}"/>
                             </WrapPanel>
                             <TextBox x:Name="AxisLogDisplay" Grid.Row="1" Style="{StaticResource ParameterEditorStyle}" Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" FontFamily="Consolas" FontSize="11" TextChanged="AxisLogDisplay_OnTextChanged" AutomationProperties.Name="{DynamicResource Motion_WindowLog}"/>
                             <TextBlock Grid.Row="2" Text="{Binding LogFeedback}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
