@@ -21,6 +21,44 @@ namespace Tests;
 public sealed class ModuleTestViewTests
 {
     [Theory]
+    [InlineData("IndustrialTheme.xaml", "#FF20262A", "#FFE9EDF0")]
+    [InlineData("IndustrialLightTheme.xaml", "#FFFFFFFF", "#FF1B2226")]
+    public async Task ModuleList_InPageTemplateUsesThemeColorsAndKeepsSelectionVisible(string theme, string surface, string foreground)
+    {
+        await InWindow(async window =>
+        {
+            await using var modules = new ModuleCollection([new ModuleTestingTests.ControlledModule(), new MainModule()]);
+            var users = new FakeUserService();
+            users.Authenticate("engineer", "123456");
+            using var vm = new ModuleTestViewModel(modules, users, () => false);
+            window.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/WpfControlLibrary;component/Themes/" + theme, UriKind.Relative) });
+            window.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/Language;component/Resources/Strings.zh-CN.xaml", UriKind.Relative) });
+            var template = new DataTemplate { VisualTree = new FrameworkElementFactory(typeof(ModuleTestView), "ModuleTestPage") };
+            var presenter = new ContentPresenter { Content = vm, ContentTemplate = template };
+            window.Content = presenter;
+            await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ContextIdle);
+            window.UpdateLayout();
+            var view = Assert.IsType<ModuleTestView>(VisualTreeHelper.GetChild(presenter, 0));
+            var selector = Assert.Single(Descendants(view).OfType<ListBox>());
+            // 页面嵌入容器后也要显式使用主题列表样式，不能回退到系统白底。
+            Assert.Same(view.FindResource("ParameterMenuStyle"), selector.Style);
+            var panel = Assert.Single(Descendants(view).OfType<Border>(), border => border.Name == "ModuleListPanel");
+            Assert.Equal(surface, Assert.IsType<SolidColorBrush>(panel.Background).Color.ToString());
+            Assert.True(panel.CornerRadius.TopLeft > 0);
+            var first = (ListBoxItem)selector.ItemContainerGenerator.ContainerFromIndex(0);
+            var second = (ListBoxItem)selector.ItemContainerGenerator.ContainerFromIndex(1);
+            Assert.Equal(foreground, Assert.IsType<SolidColorBrush>(second.Foreground).Color.ToString());
+            Assert.True(first.IsSelected);
+            var chrome = (Border)first.Template.FindName("Chrome", first);
+            Assert.Same(view.FindResource("AccentBrush"), chrome.BorderBrush);
+            Assert.Equal(ScrollBarVisibility.Disabled, ScrollViewer.GetHorizontalScrollBarVisibility(selector));
+            selector.SelectedIndex = 1;
+            selector.GetBindingExpression(System.Windows.Controls.Primitives.Selector.SelectedItemProperty)!.UpdateSource();
+            Assert.Same(modules[ModuleNames.MainModule], vm.SelectedModule);
+        });
+    }
+
+    [Theory]
     [InlineData("IndustrialTheme.xaml", 900, 680)]
     [InlineData("IndustrialLightTheme.xaml", 560, 510)]
     public async Task Page_SelectsRealModuleAndRunsStopsAndClearsLog(string theme, int width, int height)
@@ -257,5 +295,15 @@ public sealed class ModuleTestViewTests
             window.ShowDialog();
             if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
         });
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        {
+            var child = VisualTreeHelper.GetChild(root, index);
+            yield return child;
+            foreach (var descendant in Descendants(child)) yield return descendant;
+        }
     }
 }

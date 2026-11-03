@@ -7,6 +7,16 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/Pages;component/Resources/MotionControlStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="ModuleSelectorItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                <Setter Property="Padding" Value="10,7"/>
+                <Setter Property="MinHeight" Value="34"/>
+                <Setter Property="ToolTip" Value="{Binding Name}"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Style.Triggers>
+                    <Trigger Property="IsSelected" Value="True"><Setter Property="FontWeight" Value="SemiBold"/></Trigger>
+                </Style.Triggers>
+            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
     <Grid Margin="12">
@@ -14,9 +24,17 @@
         <Border Style="{StaticResource MotionPanel}">
             <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <TextBlock Text="{DynamicResource ModuleTest_ModuleSelection}" FontWeight="SemiBold" Margin="0,0,0,12"/>
-                <ListBox x:Name="ModuleSelector" Grid.Row="1" ItemsSource="{Binding Modules}" SelectedItem="{Binding SelectedModule}"
-                         IsEnabled="{Binding CanSelectModule}" DisplayMemberPath="Name"
-                         ScrollViewer.HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="{DynamicResource ModuleTest_ModuleSelection}"/>
+                <Border x:Name="ModuleListPanel" Grid.Row="1" Style="{StaticResource ParameterPanelStyle}" Padding="4">
+                    <!-- 显式使用主题列表，避免嵌入页面容器时依赖系统默认底色；长名称通过提示完整查看。 -->
+                    <ListBox x:Name="ModuleSelector" Style="{StaticResource ParameterMenuStyle}" Background="Transparent"
+                             ItemContainerStyle="{StaticResource ModuleSelectorItemStyle}"
+                             ItemsSource="{Binding Modules}" SelectedItem="{Binding SelectedModule}" IsEnabled="{Binding CanSelectModule}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{DynamicResource ModuleTest_ModuleSelection}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate><TextBlock Text="{Binding Name}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/></DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Border>
             </Grid>
         </Border>
         <Grid Grid.Column="2">
