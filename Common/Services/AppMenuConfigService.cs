@@ -29,6 +29,14 @@ public sealed class AppMenuConfigService
     {
         var config = _store.Load(_defaultFactory);
         Validate(config);
+        // 升级仅补齐已存在的运动控制分组，不覆盖用户标题、隐藏状态或其他菜单配置。
+        var motion = config.Menus.FirstOrDefault(menu => menu.Name == "MotionControl");
+        if (_pageNames.Contains("ModuleTest") && motion is { Children.Count: > 0 } &&
+            !config.Menus.SelectMany(menu => menu.Children).Any(menu => menu.Name == "ModuleTest"))
+        {
+            motion.Children.Add(new AppMenuItem { Title = "Sub_Motion_ModuleTest", Name = "ModuleTest", Remark = "Sub_Motion_ModuleTestDescription" });
+            Save(config);
+        }
         return config;
     }
 

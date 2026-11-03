@@ -30,6 +30,8 @@ public abstract class ModuleBase : IAsyncDisposable
 
     private ModuleState _state = ModuleState.Idle;
     private ModuleState? _pendingState;
+    private ModuleState? _phaseTestState;
+    private bool _cancelPhaseTest;
 
     private bool ResourcesReleased
     {
@@ -119,6 +121,87 @@ public abstract class ModuleBase : IAsyncDisposable
             if (_pendingState.HasValue) throw new InvalidOperationException("模块已有待处理的状态切换，请等待其生效后再请求其他状态。");
             _pendingState = state;
         }
+    }
+
+    /// <summary>本模块及子模块线程已启动且没有未完成动作，才能受理独立阶段测试。</summary>
+    public bool CanTestPhase
+    {
+        get
+        {
+            lock (_lifecycleGate)
+            {
+                if (_disposed || _stopping || _thread is not { IsAlive: true } || _pendingState.HasValue || _phaseTestState.HasValue ||
+                    _state is not (ModuleState.Idle or ModuleState.IdleCompleted or ModuleState.HomingCompleted or
+                        ModuleState.BeforeRotationCompleted or ModuleState.RotationCompleted or ModuleState.AfterRotationCompleted or
+                        ModuleState.LoadingCompleted or ModuleState.UnloadingCompleted)) return false;
+            }
+            return Modules.Values.All(module => module.CanTestPhase);
+        }
+    }
+
+    /// <summary>仅请求一个阶段测试并返回完成次数基线，业务仍在原模块线程执行，不直接调用设备动作。</summary>
+    public long RequestPhaseTest(ModuleState state)
+    {
+        if (state is not (ModuleState.Homing or ModuleState.BeforeRotation or ModuleState.Rotating or ModuleState.AfterRotation))
+            throw new ArgumentOutOfRangeException(nameof(state), "仅支持回零及三个旋转阶段测试。");
+        if (!CanTestPhase) throw new InvalidOperationException($"模块 {Name} 或子模块尚未就绪，或仍有未完成流程。");
+        long baseline;
+        lock (_lifecycleGate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_pendingState.HasValue || _phaseTestState.HasValue) throw new InvalidOperationException("模块已有待处理请求。");
+            baseline = _stateCompletionCount;
+            _phaseTestState = state;
+            _cancelPhaseTest = false;
+            _pendingState = state;
+        }
+        SetRunPaused(false);
+        return baseline;
+    }
+
+    /// <summary>协作停止测试，阻止后续动作并转为空闲；已经进入的设备调用必须自行返回，不能强杀线程。</summary>
+    public void CancelPhaseTest()
+    {
+        lock (_lifecycleGate)
+        {
+            if (!_phaseTestState.HasValue) return;
+            _cancelPhaseTest = true;
+        }
+        MarkPhaseTestCancellation();
+        SetRunPaused(true);
+        EndPausedRun();
+    }
+
+    private void MarkPhaseTestCancellation()
+    {
+        lock (_lifecycleGate) _cancelPhaseTest = true;
+        foreach (var module in Modules.Values) module.MarkPhaseTestCancellation();
+    }
+
+    /// <summary>阶段下发与测试停止标记串行，防止停止后又覆盖子模块的空闲请求。</summary>
+    protected bool TryRequestChildPhase(ModuleBase child, ModuleState state)
+    {
+        lock (_lifecycleGate)
+        {
+            if (_cancelPhaseTest) return false;
+            child.ChangeState(state);
+            return true;
+        }
+    }
+
+    /// <summary>供包含内部等待的阶段响应测试停止；整机正常流程仍使用原有退出取消信号。</summary>
+    protected bool IsPhaseTestCancellationRequested
+    {
+        get
+        {
+            lock (_lifecycleGate) return _cancelPhaseTest;
+        }
+    }
+
+    /// <summary>默认测试入口复用模块原有阶段动作；主模块重写以避免单阶段测试启动整机生产循环。</summary>
+    protected virtual bool ExecutePhaseTest(ModuleState state, CancellationToken cancellationToken)
+    {
+        return ExecuteLoopAction(state, cancellationToken);
     }
 
     /// <summary>确认阶段已经生效或已排队，供派生模块处理紧随开始请求的运行控制。</summary>
@@ -290,7 +373,28 @@ public abstract class ModuleBase : IAsyncDisposable
         finally
         {
             // 退出或故障终止本轮运行，未执行的切换请求不可在重启时悄悄恢复。
-            lock (_lifecycleGate) _pendingState = null;
+            bool unfinishedTest;
+            lock (_lifecycleGate)
+            {
+                unfinishedTest = _phaseTestState.HasValue;
+                _pendingState = null;
+                _phaseTestState = null;
+                _cancelPhaseTest = false;
+            }
+            if (unfinishedTest)
+            {
+                // 父模块测试故障也要停止所属子树，不能在界面解除互斥后遗留设备动作。
+                MarkPhaseTestCancellation();
+                SetRunPaused(true);
+                EndPausedRun();
+                lock (_lifecycleGate)
+                {
+                    // 当前线程即将返回，不能把自己的空闲请求留给已经结束的循环消费。
+                    _state = ModuleState.Idle;
+                    _pendingState = null;
+                    _cancelPhaseTest = false;
+                }
+            }
             completion.TrySetResult();
         }
     }
@@ -299,6 +403,7 @@ public abstract class ModuleBase : IAsyncDisposable
     private void ExecuteStateCycle(CancellationToken cancellationToken)
     {
         ModuleState state;
+        bool phaseTest;
         lock (_lifecycleGate)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -308,9 +413,16 @@ public abstract class ModuleBase : IAsyncDisposable
                 _pendingState = null;
             }
             state = _state;
+            if (_cancelPhaseTest && state == ModuleState.Idle)
+            {
+                _phaseTestState = null;
+                _cancelPhaseTest = false;
+            }
+            phaseTest = _phaseTestState == state;
         }
 
         // 状态请求仍正常应用，但暂停期间不再进入旋转或上下料动作；回零不受影响，退出取消始终可执行。
+        if (IsPhaseTestCancellationRequested) return;
         if (_runPaused && state is (ModuleState.BeforeRotation or ModuleState.Rotating or ModuleState.AfterRotation or ModuleState.Loading or ModuleState.Unloading)) return;
 
         ModuleState completedState;
@@ -340,12 +452,14 @@ public abstract class ModuleBase : IAsyncDisposable
             default:
                 return;
         }
-        if (!ExecuteLoopAction(state, cancellationToken)) return;
+        if (!(phaseTest ? ExecutePhaseTest(state, cancellationToken) : ExecuteLoopAction(state, cancellationToken))) return;
 
         lock (_lifecycleGate)
         {
             // 退出请求与完成回填使用同一把锁；已取消的动作不能被标记为完成。
             cancellationToken.ThrowIfCancellationRequested();
+            if (phaseTest && _cancelPhaseTest) return;
+            if (phaseTest) _phaseTestState = null;
             if (completedState == ModuleState.HomingCompleted)
             {
                 // 与完成状态在同一临界区提交，取消或异常不能增加完成次数。
@@ -412,18 +526,19 @@ public abstract class ModuleBase : IAsyncDisposable
     protected virtual bool ExecuteIdle(CancellationToken cancellationToken) => false;
 
     /// <summary>一次阶段只下发一次，各循环只读取完成结果，未完成返回 false 让出父模块线程。</summary>
-    protected bool ExecuteChildrenPhase(ModuleState requested, ModuleState completed, CancellationToken cancellationToken, string ownerName)
+    protected bool ExecuteChildrenPhase(ModuleState requested, ModuleState completed, CancellationToken cancellationToken, string ownerName, IEnumerable<ModuleBase>? phaseChildren = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (IsPhaseTestCancellationRequested) return false;
         if (_activePhase != requested)
         {
-            var children = Modules.Values.ToArray();
+            var children = (phaseChildren ?? Modules.Values).ToArray();
             foreach (var child in children) EnsureChildRunning(child, ownerName);
             var baseline = children.Select(child => child.StateCompletionCount).ToArray();
             foreach (var child in children)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                child.ChangeState(requested);
+                if (!TryRequestChildPhase(child, requested)) return false;
             }
             // 固定本次参与实例与基线，旧完成状态不能代替本次动作，也不重复请求已完成的子模块。
             _activePhase = requested;

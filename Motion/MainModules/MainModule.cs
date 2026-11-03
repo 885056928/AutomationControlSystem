@@ -132,8 +132,24 @@ public class MainModule : ModuleBase
             return completed;
         }
 
+        ClearChildrenPhase();
         ResetRotationCycle();
         return false;
+    }
+
+    /// <summary>测试整机单阶段时只调度主塔与副塔，旋转中测试不得进入检查、上料和无限生产循环。</summary>
+    protected override bool ExecutePhaseTest(ModuleState state, CancellationToken cancellationToken)
+    {
+        if (state == ModuleState.Homing) return ExecuteHome(cancellationToken);
+        var completed = state switch
+        {
+            ModuleState.BeforeRotation => ModuleState.BeforeRotationCompleted,
+            ModuleState.Rotating => ModuleState.RotationCompleted,
+            ModuleState.AfterRotation => ModuleState.AfterRotationCompleted,
+            _ => throw new ArgumentOutOfRangeException(nameof(state))
+        };
+        return ExecuteChildrenPhase(state, completed, cancellationToken, "主模块",
+            Modules.Values.Where(module => module is MainTowerModule or FlipperModule));
     }
 
     /// <summary>执行主模块当前回零流程，结束后由基类切换到回零完成，等待下一次显式请求。</summary>
@@ -150,15 +166,21 @@ public class MainModule : ModuleBase
         {
             cancellationToken.ThrowIfCancellationRequested();
             EnsureChildRunning(module);
-            module.ChangeState(ModuleState.Homing);
+            if (!TryRequestChildPhase(module, ModuleState.Homing)) return false;
         }
 
         // 保留要求的 5 秒流程间隔；该间隔结束不代表附属模块已回零完成。
-        cancellationToken.WaitHandle.WaitOne(HomeDelay);
-        cancellationToken.ThrowIfCancellationRequested();
+        var delay = System.Diagnostics.Stopwatch.StartNew();
+        while (delay.Elapsed < HomeDelay)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (IsPhaseTestCancellationRequested) return false;
+            cancellationToken.WaitHandle.WaitOne(HomePollInterval);
+        }
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (IsPhaseTestCancellationRequested) return false;
             var allCompleted = true;
             for (var index = 0; index < children.Length; index++)
             {

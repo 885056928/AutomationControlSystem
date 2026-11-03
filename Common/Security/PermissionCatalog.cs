@@ -12,6 +12,7 @@ public static class PermissionCatalog
         "RecipeParameters",
         "Start",
         "Reset",
+        "ModuleTest",
         "SingleStep",
         "ClearAlarm",
         "SwitchRecipe"
@@ -25,6 +26,7 @@ public static class PermissionCatalog
         new FeaturePermission("Consumables", "Sub_Home_Consumables", "Menu_Home"),
         new FeaturePermission("VisionInfo", "Sub_Home_VisionInfo", "Menu_Home"),
         new FeaturePermission("AxisControl", "Sub_Motion_AxisControl", "Menu_MotionControl"),
+        new FeaturePermission("ModuleTest", "Sub_Motion_ModuleTest", "Menu_MotionControl"),
         new FeaturePermission("IOControl", "Sub_Motion_IOControl", "Menu_MotionControl"),
         new FeaturePermission("SolenoidValve", "Sub_Motion_SolenoidValve", "Menu_MotionControl"),
         new FeaturePermission("TeachControl", "Sub_Motion_TeachControl", "Menu_MotionControl"),

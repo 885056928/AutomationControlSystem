@@ -57,6 +57,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             motionManager ?? new MotionControlManager(new ConfiguredMotionController(new MotionStartupConfiguration().CreateDefaultRegistrations), new RuntimeDataStore()), userService, logService);
         AxisControl = new AxisControlViewModel(_motionSession);
         IoControl = new IoControlViewModel(_motionSession);
+        ModuleTest = new ModuleTestViewModel(Modules, userService, CanTestModules, logService);
+        ModuleTest.PropertyChanged += OnModuleTestChanged;
         _recipeConfigService = recipeConfigService;
         if (recipeConfigService is not null) RefreshCurrentRecipeName(recipeConfigService);
         Username = string.IsNullOrWhiteSpace(username) ? "operator" : username.Trim();
@@ -248,6 +250,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public AxisControlViewModel AxisControl { get; }
     public IoControlViewModel IoControl { get; }
+    public ModuleTestViewModel ModuleTest { get; }
 
     public UserManagementViewModel UserManagement { get; }
 
@@ -433,6 +436,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public Task ShutdownMotionAsync()
     {
         _motionClosing = true;
+        ModuleTest.BeginShutdown();
         _resetWaitCancellation?.Cancel();
         _modulesInitialized = false;
         RefreshSpecialActionAvailability();
@@ -447,6 +451,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         try
         {
             await Modules.DisposeAsync();
+            await ModuleTest.ActiveTask;
             AreModulesReleased = true;
             _logService?.Operation("主模块及业务模块退出完成", "ModuleStartup");
             await _motionSession.ShutdownAsync();
@@ -472,6 +477,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         RefreshSpecialActionAvailability();
         AxisControl.Dispose();
         IoControl.Dispose();
+        ModuleTest.PropertyChanged -= OnModuleTestChanged;
+        ModuleTest.Dispose();
         _motionSession.DetachNotifications();
         _clockTimer.Stop();
         _clockTimer.Tick -= OnClockTick;
@@ -507,11 +514,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ReloginRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    private bool CanTestModules() => IsStartupReady && !IsRunActive && !IsResetting && !_motionClosing && !_sessionEnded;
+
+    private void OnModuleTestChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(ModuleTest.IsBusy)) RefreshSpecialActionAvailability();
+    }
+
     /// <summary>特殊功能保留权限检查；回零和开始还要求主模块初始化完成且线程仍存活。</summary>
     private bool CanExecuteSpecialAction(object? parameter)
     {
         var action = parameter?.ToString() ?? string.Empty;
         if (_motionClosing || _sessionEnded || _isEndingProduction || !CanAccess(action)) return false;
+        if (ModuleTest.IsBusy && action is ("Reset" or "Start" or "SingleStep")) return false;
         if (action == "StopFeeding") return IsStartupReady && !IsResetting && IsRunActive
             && ((MainModule)Modules[ModuleNames.MainModule]).IsRunPaused;
         if (action == "Reset") return IsStartupReady && !IsResetting && !IsRunActive;
@@ -794,6 +809,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(StartButtonText));
         (SpecialActionCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
         (ConfirmEndFeedingCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
+        ModuleTest.RefreshAccess();
     }
 
     /// <summary>权限变化时刷新页面访问状态，当前用户失效时仅触发一次重新登录。</summary>

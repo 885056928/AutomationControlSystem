@@ -39,6 +39,7 @@ public static class AppMenuDefaults
                 Children =
                 [
                     new AppMenuItem { Title = "Sub_Motion_AxisControl", Name = "AxisControl", Remark = "Sub_Motion_AxisControlDescription" },
+                    new AppMenuItem { Title = "Sub_Motion_ModuleTest", Name = "ModuleTest", Remark = "Sub_Motion_ModuleTestDescription" },
                     new AppMenuItem { Title = "Sub_Motion_IOControl", Name = "IOControl", Remark = "Sub_Motion_IOControlDescription" },
                     new AppMenuItem { Title = "Sub_Motion_SolenoidValve", Name = "SolenoidValve", Remark = "Sub_Motion_SolenoidValveDescription" },
                     new AppMenuItem { Title = "Sub_Motion_TeachControl", Name = "TeachControl", Remark = "Sub_Motion_TeachControlDescription" },

@@ -149,6 +149,9 @@
             <DataTemplate x:Key="AxisControlPageTemplate">
                 <pages:AxisControlView DataContext="{Binding DataContext.AxisControl, RelativeSource={RelativeSource AncestorType=Window}}" />
             </DataTemplate>
+            <DataTemplate x:Key="ModuleTestPageTemplate">
+                <pages:ModuleTestView DataContext="{Binding DataContext.ModuleTest, RelativeSource={RelativeSource AncestorType=Window}}" />
+            </DataTemplate>
             <DataTemplate x:Key="IoControlPageTemplate">
                 <pages:IoControlView DataContext="{Binding DataContext.IoControl, RelativeSource={RelativeSource AncestorType=Window}}" />
             </DataTemplate>
@@ -426,6 +429,9 @@
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="UserManagement">
                                         <Setter Property="ContentTemplate" Value="{DynamicResource UserManagementPageTemplate}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="ModuleTest">
+                                        <Setter Property="ContentTemplate" Value="{DynamicResource ModuleTestPageTemplate}" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="AxisControl">
                                         <Setter Property="ContentTemplate" Value="{DynamicResource AxisControlPageTemplate}" />
