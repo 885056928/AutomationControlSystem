@@ -92,6 +92,9 @@ public sealed partial class AxisControlViewModel : ObservableObject, IDisposable
             ExecuteReciprocateAsync,
             CanReciprocate,
             Session.ReportError);
+        SaveSpeedParametersCommand = new RelayCommand(
+            ExecuteSaveSpeedParameters,
+            CanSaveSpeedParameters);
         _commands.AddRange([
             ConnectCommand, DisconnectCommand, RefreshCommand, EnableCommand, DisableCommand, HomeCommand,
             MoveAbsoluteCommand, MoveRelativeCommand, MoveVelocityPositiveCommand, MoveVelocityNegativeCommand,
@@ -536,13 +539,17 @@ public sealed partial class AxisControlViewModel : ObservableObject, IDisposable
     {
         SpeedParameters.Clear(); SpeedConfigurationMessage = string.Empty; SpeedConfigPath = string.Empty;
         OnPropertyChanged(nameof(VisibleSpeedParameters));
-        if (SelectedConfiguredAxis is null) return;
+        if (SelectedConfiguredAxis is null)
+        {
+            SpeedConfigurationMessage = LanguageManager.GetString("Motion_SelectAxisParameters");
+            return;
+        }
         try
         {
             var axis = SelectedConfiguredAxis.Configuration;
             SpeedConfigPath = _speeds.GetConfigPath(axis.AxisName);
             var exists = File.Exists(SpeedConfigPath);
-            var speed = _speeds.Load(axis, readOnly: true);
+            var speed = ReadManualSpeedConfiguration(axis);
             SynchronizeManualDrafts(speed);
             AddSpeed("Home", "Home.Mode", "Motion_HomeMode", speed.Home.Mode);
             AddSpeed("Home", "Home.SearchVelocity", "Motion_HomeSearchVelocity", speed.Home.SearchVelocity);
@@ -564,6 +571,7 @@ public sealed partial class AxisControlViewModel : ObservableObject, IDisposable
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             SpeedParameters.Clear();
+            ClearManualDrafts();
             SpeedConfigurationMessage = LanguageManager.GetString("Motion_SpeedLoadFailed") + error.Message;
         }
         OnPropertyChanged(nameof(VisibleSpeedParameters));

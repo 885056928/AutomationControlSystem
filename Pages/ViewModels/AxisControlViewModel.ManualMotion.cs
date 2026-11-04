@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using System.Text.Json;
 using System.Windows.Threading;
 using BasicConfig.Models;
@@ -23,6 +24,9 @@ public sealed partial class AxisControlViewModel
     private CancellationTokenSource? _manualCancellation;
     private bool _isManualRunActive, _isJogRun, _isActive, _manualDisposed;
     private string? _draftIdentity;
+    private string _speedSourcePath = string.Empty;
+    private string? _speedSourceText, _speedNamedText, _speedAxisText;
+    private string _parameterSaveMessage = string.Empty;
     private string _reciprocatingStart = "0", _reciprocatingEnd = "10", _reciprocatingCycles = "1", _segmentTimeout = "30";
     public AxisMotionTabViewModel HomeMotion { get; } = new("Home");
     public AxisMotionTabViewModel RelativeMotion { get; } = new("Relative");
@@ -33,9 +37,11 @@ public sealed partial class AxisControlViewModel
     public Task ManualMotionTask { get; private set; } = Task.CompletedTask;
     public bool IsManualRunActive => _isManualRunActive;
     public bool CanSelectAxis => !Session.IsBusy && !IsManualRunActive;
-    public bool CanEditParameters => CanSelectAxis && HasSelectedAxis;
+    private bool HasManualParameters => _draftIdentity is not null;
+    public bool CanEditParameters => CanSelectAxis && HasSelectedAxis && HasManualParameters && Session.HasAccess(Permission);
+    public string ParameterSaveMessage { get => _parameterSaveMessage; private set => SetProperty(ref _parameterSaveMessage, value); }
     // Jog 按压期间不能随会话忙碌禁用自身按钮，否则鼠标捕获丢失会导致刚启动就停止。
-    public bool CanJog => Session.HasAccess(Permission) && (IsManualRunActive ? _isJogRun : CanExecuteMove(null) && JogMotion.Parameters.Count > 0);
+    public bool CanJog => Session.HasAccess(Permission) && (IsManualRunActive ? _isJogRun : CanExecuteMove(null) && HasManualParameters);
     public bool IsActive
     {
         get => _isActive;
@@ -61,22 +67,28 @@ public sealed partial class AxisControlViewModel
     public RelayCommand StartJogCommand { get; }
     public RelayCommand StopJogCommand { get; }
     public AsyncRelayCommand ReciprocateCommand { get; }
+    public RelayCommand SaveSpeedParametersCommand { get; }
     #endregion
 
     #region 方法
     private void InitializeManualReadback()
     {
+        ClearManualDrafts();
         _readbackTimer.Tick += OnReadbackTick;
     }
 
-    private bool CanHomeWithParameters(object? parameter) => CanExecuteMove(parameter) && HomeMotion.Parameters.Count > 0;
-    private bool CanRelativeWithParameters(object? parameter) => CanExecuteMove(parameter) && RelativeMotion.Parameters.Count > 0;
-    private bool CanAbsoluteWithParameters(object? parameter) => CanExecuteMove(parameter) && AbsoluteMotion.Parameters.Count > 0;
+    private bool CanHomeWithParameters(object? parameter) => CanExecuteMove(parameter) && HasManualParameters;
+    private bool CanRelativeWithParameters(object? parameter) => CanExecuteMove(parameter) && HasManualParameters;
+    private bool CanAbsoluteWithParameters(object? parameter) => CanExecuteMove(parameter) && HasManualParameters;
 
+    /// <summary>保留各模式的字段结构，无目标或文件损坏时显示禁用的空输入，避免整个参数区消失。</summary>
     private void ClearManualDrafts()
     {
         _draftIdentity = null;
+        ParameterSaveMessage = string.Empty;
         foreach (var tab in ManualTabs) tab.Parameters.Clear();
+        PopulateManualDrafts(new AxisSpeedConfiguration());
+        if (SelectedConfiguredAxis is null) SpeedConfigurationMessage = LanguageManager.GetString("Motion_SelectAxisParameters");
     }
 
     /// <summary>首次选轴从配置填充草稿；回读重建同一轴及语言切换不能覆盖正在编辑的输入。</summary>
@@ -90,7 +102,14 @@ public sealed partial class AxisControlViewModel
             return;
         }
         ClearManualDrafts();
+        foreach (var tab in ManualTabs) tab.Parameters.Clear();
+        PopulateManualDrafts(speed);
         _draftIdentity = identity;
+    }
+
+    /// <summary>新模式独立加载；旧文件只有单项 Jog 时沿用原兼容来源，不在浏览时改写文件。</summary>
+    private void PopulateManualDrafts(AxisSpeedConfiguration speed)
+    {
         AddParameter(HomeMotion, "Mode", "Motion_HomeMode", speed.Home.Mode);
         AddParameter(HomeMotion, "SearchVelocity", "Motion_HomeSearchVelocity", speed.Home.SearchVelocity);
         AddParameter(HomeMotion, "CrawlVelocity", "Motion_HomeCrawlVelocity", speed.Home.CrawlVelocity);
@@ -100,9 +119,10 @@ public sealed partial class AxisControlViewModel
         AddParameter(HomeMotion, "ClearPositionAfterHome", "Motion_HomeClearPosition", speed.Home.ClearPositionAfterHome, true);
         AddMotionParameters(RelativeMotion, speed.Relative);
         AddMotionParameters(AbsoluteMotion, speed.Absolute);
-        AddMotionParameters(ReciprocatingMotion, speed.Absolute);
-        AddMotionParameters(JogMotion, speed.Velocity);
-        JogMotion.Parameters.Single(parameter => parameter.Key == "Velocity").Value = speed.JogVelocity?.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
+        AddMotionParameters(ReciprocatingMotion, speed.Reciprocating ?? speed.Absolute);
+        AddMotionParameters(JogMotion, speed.Jog ?? speed.Velocity);
+        if (speed.Jog is null)
+            JogMotion.Parameters.Single(parameter => parameter.Key == "Velocity").Value = speed.JogVelocity?.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
     }
 
     private static void AddParameter(AxisMotionTabViewModel tab, string key, string title, object? value, bool boolean = false)
@@ -137,13 +157,19 @@ public sealed partial class AxisControlViewModel
 
     private AxisManualMotionRequest CaptureRequest(AxisManualMotionMode mode, AxisMotionTabViewModel tab, string coordinate = "0", bool negative = false)
     {
-        if (SelectedAxis is null || tab.Parameters.Count == 0) throw new ArgumentException("轴速度参数不可用。");
+        if (SelectedAxis is null || !HasManualParameters) throw new ArgumentException("轴速度参数不可用。");
         var id = SelectedAxis!.AxisId;
         if (mode != AxisManualMotionMode.Home)
         {
             var value = ParseNumber(coordinate);
             return new(id, mode, value, negative, CaptureMotionParameters(tab));
         }
+        return new(id, mode, Home: CaptureHomeParameters(tab));
+    }
+
+    /// <summary>回原与保存复用同一校验；本地参数编辑不要求连接控制器。</summary>
+    private static AxisHomeParameters CaptureHomeParameters(AxisMotionTabViewModel tab)
+    {
         var modeValue = tab.Number("Mode");
         if (modeValue.HasValue && (modeValue != decimal.Truncate(modeValue.Value) || modeValue < int.MinValue || modeValue > int.MaxValue))
             throw new ArgumentException(LanguageManager.GetString("Motion_HomeMode") + "：" + LanguageManager.GetString("Motion_InvalidNumbers"));
@@ -155,7 +181,7 @@ public sealed partial class AxisControlViewModel
             ClearPositionAfterHome = tab.Flag("ClearPositionAfterHome")
         };
         home.Validate();
-        return new(id, mode, Home: home);
+        return home;
     }
 
     private static decimal ParseNumber(string input)
@@ -163,6 +189,100 @@ public sealed partial class AxisControlViewModel
         if (!decimal.TryParse(input, NumberStyles.Float, CultureInfo.CurrentCulture, out var value))
             throw new ArgumentException(LanguageManager.GetString("Motion_InvalidNumbers"));
         return value;
+    }
+
+    /// <summary>保存仅处理当前选项卡，不要求设备在线，也不下发任何控制器指令。</summary>
+    private bool CanSaveSpeedParameters(object? parameter) => CanEditParameters && SelectedAxis?.IsMoving != true
+        && ManualTabs.Any(tab => tab.Key == parameter as string);
+
+    private static string? ReadSpeedFileText(string path) => File.Exists(path) ? File.ReadAllText(path) : null;
+
+    /// <summary>保留读取时的命名文件、兼容来源及轴清单快照，防止覆盖 Tool 或外部程序的新配置。</summary>
+    private void CaptureSpeedFileSnapshot()
+    {
+        var axis = SelectedConfiguredAxis!.Configuration;
+        _speedNamedText = ReadSpeedFileText(SpeedConfigPath);
+        var legacy = Path.Combine(_speeds.DirectoryPath, "Axis" + axis.AxisNo.ToString(CultureInfo.InvariantCulture) + "Speed.json");
+        _speedSourcePath = _speedNamedText is null && File.Exists(legacy) ? legacy : SpeedConfigPath;
+        _speedSourceText = ReadSpeedFileText(_speedSourcePath);
+        _speedAxisText = File.ReadAllText(_configuration.ConfigPath);
+    }
+
+    /// <summary>读前记录来源、读后复核，避免把加载途中被外部替换的文件当成本次草稿基线。</summary>
+    private AxisSpeedConfiguration ReadManualSpeedConfiguration(AxisConfiguration axis)
+    {
+        var isNewAxis = _draftIdentity != $"{axis.ControllerId}|{axis.AxisNo}|{axis.AxisName}";
+        if (isNewAxis) CaptureSpeedFileSnapshot();
+        var speed = _speeds.Load(axis, readOnly: true);
+        if (isNewAxis) EnsureSpeedFileUnchanged();
+        return speed;
+    }
+
+    private void EnsureSpeedFileUnchanged()
+    {
+        if (_speedNamedText != ReadSpeedFileText(SpeedConfigPath) || _speedSourceText != ReadSpeedFileText(_speedSourcePath)
+            || _speedAxisText != ReadSpeedFileText(_configuration.ConfigPath))
+            throw new IOException(LanguageManager.GetString("Motion_SpeedFileChanged"));
+    }
+
+    /// <summary>校验当前组后合并到完整文件；其他组和未保存草稿独立保留，损坏或过期文件拒绝覆盖。</summary>
+    private void ExecuteSaveSpeedParameters(object? parameter)
+    {
+        if (!CanSaveSpeedParameters(parameter)) return;
+        var tab = ManualTabs.Single(item => item.Key == (string)parameter!);
+        var axis = SelectedConfiguredAxis!.Configuration;
+        var sequence = ++_operationSequence;
+        var operation = LanguageManager.GetString("Motion_SaveSpeedParameters");
+        AppendLog(sequence, axis.AxisName, operation, "Motion_LogRequest", tab.Key);
+        try
+        {
+            EnsureSpeedFileUnchanged();
+            var candidate = _speeds.Load(axis, readOnly: true);
+            switch (tab.Key)
+            {
+                case "Home":
+                    var home = CaptureHomeParameters(tab);
+                    candidate.Home = new AxisHomeConfiguration
+                    {
+                        Mode = home.Mode, SearchVelocity = home.SearchVelocity, CrawlVelocity = home.CrawlVelocity,
+                        Acceleration = home.Acceleration, Jerk = home.Jerk, Offset = home.Offset,
+                        ClearPositionAfterHome = home.ClearPositionAfterHome
+                    };
+                    break;
+                case "Relative": candidate.Relative = CaptureMotionConfiguration<AxisRelativeMotionConfiguration>(tab); break;
+                case "Absolute": candidate.Absolute = CaptureMotionConfiguration<AxisMotionConfiguration>(tab); break;
+                case "Jog":
+                    candidate.Jog = CaptureMotionConfiguration<AxisMotionConfiguration>(tab);
+                    candidate.JogVelocity = candidate.Jog.Velocity;
+                    break;
+                case "Reciprocating": candidate.Reciprocating = CaptureMotionConfiguration<AxisMotionConfiguration>(tab); break;
+            }
+            EnsureSpeedFileUnchanged();
+            _speeds.Save(candidate);
+            CaptureSpeedFileSnapshot();
+            LoadSpeedParameters();
+            ParameterSaveMessage = LanguageManager.GetString("Motion_SpeedParametersSaved") + SpeedConfigPath;
+            AppendLog(sequence, axis.AxisName, operation, "Motion_LogSuccess", SpeedConfigPath);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            ParameterSaveMessage = LanguageManager.GetString("Motion_SpeedParametersSaveFailed") + error.Message;
+            AppendLog(sequence, axis.AxisName, operation, "Motion_LogException", error.Message);
+            Session.ReportError(error);
+        }
+        RefreshAccess();
+    }
+
+    /// <summary>保存与运动复用七项曲线校验，不把目标位置、往复次数或超时写入速度文件。</summary>
+    private static T CaptureMotionConfiguration<T>(AxisMotionTabViewModel tab) where T : AxisMotionConfiguration, new()
+    {
+        var motion = CaptureMotionParameters(tab);
+        return new T
+        {
+            Velocity = motion.Velocity, StartVelocity = motion.StartVelocity, StopVelocity = motion.StopVelocity,
+            Acceleration = motion.Acceleration, Deceleration = motion.Deceleration,
+            AccelerationJerk = motion.AccelerationJerk, DecelerationJerk = motion.DecelerationJerk
+        };
     }
 
     private Task ExecuteProfileMotionAsync(AxisManualMotionMode mode, AxisMotionTabViewModel tab, string key, string coordinate = "0")
@@ -216,7 +336,7 @@ public sealed partial class AxisControlViewModel
     {
         if (_isJogRun) CancelManualMotion();
     }
-    private bool CanReciprocate(object? parameter) => CanExecuteMove(null) && ReciprocatingMotion.Parameters.Count > 0 && SelectedAxis?.IsMotionDone.HasValue == true;
+    private bool CanReciprocate(object? parameter) => CanExecuteMove(null) && HasManualParameters && SelectedAxis?.IsMotionDone.HasValue == true;
 
     private Task ExecuteReciprocateAsync(object? parameter)
     {
@@ -388,6 +508,7 @@ public sealed partial class AxisControlViewModel
         ClearAlarmCommand?.RaiseCanExecuteChanged();
         StartJogCommand?.RaiseCanExecuteChanged();
         ReciprocateCommand?.RaiseCanExecuteChanged();
+        SaveSpeedParametersCommand?.RaiseCanExecuteChanged();
     }
 
     private async void OnReadbackTick(object? sender, EventArgs args)

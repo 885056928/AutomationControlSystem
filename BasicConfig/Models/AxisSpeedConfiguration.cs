@@ -89,4 +89,14 @@ public sealed class AxisSpeedConfiguration : IJsonOnDeserialized
     [JsonPropertyName("JogVelocity")]
     public decimal? JogVelocity { get; set; }
 
+    /// <summary>完整 Jog 曲线；旧文件缺失时由界面兼容读取 Velocity 和 JogVelocity。</summary>
+    [JsonPropertyName("Jog")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AxisMotionConfiguration? Jog { get; set; }
+
+    /// <summary>独立的往复运动曲线；旧文件缺失时兼容读取 Absolute，不自动写回。</summary>
+    [JsonPropertyName("Reciprocating")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AxisMotionConfiguration? Reciprocating { get; set; }
+
 }

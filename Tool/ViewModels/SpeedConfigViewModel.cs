@@ -226,10 +226,12 @@ public sealed class SpeedConfigViewModel : ObservableObject
     private void Save()
     {
         // 完整解析全部参数组后再写文件，不能只保存当前可见的一组或忽略非法文本。
-        var candidate = new AxisSpeedConfiguration { AxisNo = SelectedAxis!.AxisNo, AxisName = SelectedAxis.AxisName };
-        foreach (var field in Fields) field.Apply(candidate);
         if (ReadText(_axisPath) != _axisText || ReadText(_loadedPath) != _namedText || ReadText(_sourcePath) != _sourceText)
             throw new IOException("轴清单或速度文件已被其他程序修改，请取消编辑并重新加载。");
+        // 保留 Main 保存的独立 Jog、往复曲线；Tool 的旧 Jog 速度入口同步更新完整曲线的运行速度。
+        var candidate = _service!.Load(SelectedAxis!, readOnly: true);
+        foreach (var field in Fields) field.Apply(candidate);
+        if (candidate.Jog is not null) candidate.Jog.Velocity = candidate.JogVelocity;
         _service!.Save(candidate);
         SetEditing(false); ConfigFilePath = _axisPath; LoadAxis(); StatusMessage = "轴速度参数已保存。";
     }

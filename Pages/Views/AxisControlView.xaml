@@ -196,20 +196,27 @@
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
                                     </Grid.RowDefinitions>
                                     <ScrollViewer MaxHeight="260" Margin="0,0,0,12" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                         <StackPanel>
                                             <TextBlock Text="{Binding SpeedConfigurationMessage}" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}" Margin="0,0,0,8"/>
+                                            <TextBlock Text="{DynamicResource Motion_AxisSpeedParameters}" Style="{StaticResource AxisSectionTitle}" Margin="0,0,0,8"/>
                                             <ContentControl Content="{Binding HomeMotion}" ContentTemplate="{StaticResource AxisManualParametersTemplate}"/>
                                             <TextBlock Text="{DynamicResource Motion_ManualParameterHint}" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,14"/>
                                         </StackPanel>
                                     </ScrollViewer>
-                                    <Button x:Name="HomeMoveButton" Content="{DynamicResource Motion_Home}" Command="{Binding HomeCommand}" Style="{StaticResource AxisExecuteButton}" HorizontalAlignment="Left" Grid.Row="1"/>
+                                    <WrapPanel Grid.Row="1">
+                                        <Button x:Name="HomeMoveButton" Content="{DynamicResource Motion_Home}" Command="{Binding HomeCommand}" Style="{StaticResource AxisExecuteButton}" HorizontalAlignment="Left"/>
+                                        <Button x:Name="SaveHomeSpeedButton" Content="{DynamicResource Motion_SaveSpeedParameters}" Command="{Binding SaveSpeedParametersCommand}" CommandParameter="Home" Style="{StaticResource AxisConsoleButton}" ToolTip="{Binding SpeedConfigPath}"/>
+                                    </WrapPanel>
+                                    <TextBlock Grid.Row="2" Text="{Binding ParameterSaveMessage}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite"/>
                                 </Grid>
                             </TabItem>
                             <TabItem x:Name="RelativeMotionTab" Header="{DynamicResource Motion_TabRelative}">
                                 <Grid>
                                     <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
                                     </Grid.RowDefinitions>
@@ -220,16 +227,22 @@
                                                 <Label Content="{DynamicResource Motion_Distance}" Target="{Binding ElementName=RelativeDistanceEditor}" Style="{StaticResource AxisFieldLabel}"/>
                                                 <TextBox x:Name="RelativeDistanceEditor" Text="{Binding RelativeDistance, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ParameterEditorStyle}"/>
                                             </StackPanel>
+                                            <TextBlock Text="{DynamicResource Motion_AxisSpeedParameters}" Style="{StaticResource AxisSectionTitle}" Margin="0,0,0,8"/>
                                             <ContentControl Content="{Binding RelativeMotion}" ContentTemplate="{StaticResource AxisManualParametersTemplate}"/>
                                             <TextBlock Text="{DynamicResource Motion_ManualParameterHint}" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,14"/>
                                         </StackPanel>
                                     </ScrollViewer>
-                                    <Button x:Name="RelativeMoveButton" Content="{DynamicResource Motion_Relative}" Command="{Binding MoveRelativeCommand}" Style="{StaticResource AxisExecuteButton}" HorizontalAlignment="Left" Grid.Row="1"/>
+                                    <WrapPanel Grid.Row="1">
+                                        <Button x:Name="RelativeMoveButton" Content="{DynamicResource Motion_Relative}" Command="{Binding MoveRelativeCommand}" Style="{StaticResource AxisExecuteButton}" HorizontalAlignment="Left"/>
+                                        <Button x:Name="SaveRelativeSpeedButton" Content="{DynamicResource Motion_SaveSpeedParameters}" Command="{Binding SaveSpeedParametersCommand}" CommandParameter="Relative" Style="{StaticResource AxisConsoleButton}" ToolTip="{Binding SpeedConfigPath}"/>
+                                    </WrapPanel>
+                                    <TextBlock Grid.Row="2" Text="{Binding ParameterSaveMessage}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite"/>
                                 </Grid>
                             </TabItem>
                             <TabItem x:Name="AbsoluteMotionTab" Header="{DynamicResource Motion_TabAbsolute}">
                                 <Grid>
                                     <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
                                     </Grid.RowDefinitions>
@@ -240,11 +253,16 @@
                                                 <Label Content="{DynamicResource Motion_Target}" Target="{Binding ElementName=TargetPositionEditor}" Style="{StaticResource AxisFieldLabel}"/>
                                                 <TextBox x:Name="TargetPositionEditor" Text="{Binding TargetPosition, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ParameterEditorStyle}"/>
                                             </StackPanel>
+                                            <TextBlock Text="{DynamicResource Motion_AxisSpeedParameters}" Style="{StaticResource AxisSectionTitle}" Margin="0,0,0,8"/>
                                             <ContentControl Content="{Binding AbsoluteMotion}" ContentTemplate="{StaticResource AxisManualParametersTemplate}"/>
                                             <TextBlock Text="{DynamicResource Motion_ManualParameterHint}" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,14"/>
                                         </StackPanel>
                                     </ScrollViewer>
-                                    <Button x:Name="AbsoluteMoveButton" Content="{DynamicResource Motion_Absolute}" Command="{Binding MoveAbsoluteCommand}" Style="{StaticResource AxisExecuteButton}" HorizontalAlignment="Left" Grid.Row="1"/>
+                                    <WrapPanel Grid.Row="1">
+                                        <Button x:Name="AbsoluteMoveButton" Content="{DynamicResource Motion_Absolute}" Command="{Binding MoveAbsoluteCommand}" Style="{StaticResource AxisExecuteButton}" HorizontalAlignment="Left"/>
+                                        <Button x:Name="SaveAbsoluteSpeedButton" Content="{DynamicResource Motion_SaveSpeedParameters}" Command="{Binding SaveSpeedParametersCommand}" CommandParameter="Absolute" Style="{StaticResource AxisConsoleButton}" ToolTip="{Binding SpeedConfigPath}"/>
+                                    </WrapPanel>
+                                    <TextBlock Grid.Row="2" Text="{Binding ParameterSaveMessage}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite"/>
                                 </Grid>
                             </TabItem>
                             <TabItem x:Name="JogMotionTab" Header="{DynamicResource Motion_TabJog}">
@@ -252,10 +270,12 @@
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
                                     </Grid.RowDefinitions>
                                     <ScrollViewer MaxHeight="260" Margin="0,0,0,12" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                         <StackPanel>
                                             <TextBlock Text="{Binding SpeedConfigurationMessage}" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}" Margin="0,0,0,8"/>
+                                            <TextBlock Text="{DynamicResource Motion_AxisSpeedParameters}" Style="{StaticResource AxisSectionTitle}" Margin="0,0,0,8"/>
                                             <ContentControl Content="{Binding JogMotion}" ContentTemplate="{StaticResource AxisManualParametersTemplate}"/>
                                             <TextBlock Text="{DynamicResource Motion_ManualParameterHint}" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,14"/>
                                             <TextBlock Text="{DynamicResource Motion_JogHint}" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,12"/>
@@ -264,12 +284,15 @@
                                     <WrapPanel Grid.Row="1">
                                         <Button x:Name="JogNegativeButton" Tag="Negative" Content="{DynamicResource Motion_JogNegative}" IsEnabled="{Binding CanJog}" Style="{StaticResource AxisExecuteButton}" PreviewMouseLeftButtonDown="OnJogMouseDown" PreviewMouseLeftButtonUp="OnJogMouseUp" LostMouseCapture="OnJogCaptureLost" PreviewKeyDown="OnJogKeyDown" PreviewKeyUp="OnJogKeyUp" LostKeyboardFocus="OnJogKeyboardFocusLost"/>
                                         <Button x:Name="JogPositiveButton" Tag="Positive" Content="{DynamicResource Motion_JogPositive}" IsEnabled="{Binding CanJog}" Style="{StaticResource AxisExecuteButton}" PreviewMouseLeftButtonDown="OnJogMouseDown" PreviewMouseLeftButtonUp="OnJogMouseUp" LostMouseCapture="OnJogCaptureLost" PreviewKeyDown="OnJogKeyDown" PreviewKeyUp="OnJogKeyUp" LostKeyboardFocus="OnJogKeyboardFocusLost"/>
+                                        <Button x:Name="SaveJogSpeedButton" Content="{DynamicResource Motion_SaveSpeedParameters}" Command="{Binding SaveSpeedParametersCommand}" CommandParameter="Jog" Style="{StaticResource AxisConsoleButton}" ToolTip="{Binding SpeedConfigPath}"/>
                                     </WrapPanel>
+                                    <TextBlock Grid.Row="2" Text="{Binding ParameterSaveMessage}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite"/>
                                 </Grid>
                             </TabItem>
                             <TabItem x:Name="ReciprocatingMotionTab" Header="{DynamicResource Motion_TabReciprocating}">
                                 <Grid>
                                     <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
                                     </Grid.RowDefinitions>
@@ -294,12 +317,17 @@
                                                     <TextBox x:Name="SegmentTimeoutEditor" Text="{Binding SegmentTimeout, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ParameterEditorStyle}"/>
                                                 </StackPanel>
                                             </WrapPanel>
+                                            <TextBlock Text="{DynamicResource Motion_AxisSpeedParameters}" Style="{StaticResource AxisSectionTitle}" Margin="0,0,0,8"/>
                                             <ContentControl Content="{Binding ReciprocatingMotion}" ContentTemplate="{StaticResource AxisManualParametersTemplate}"/>
                                             <TextBlock Text="{DynamicResource Motion_ManualParameterHint}" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,14"/>
                                             <TextBlock Text="{DynamicResource Motion_ReciprocatingHint}" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,12"/>
                                         </StackPanel>
                                     </ScrollViewer>
-                                    <Button x:Name="ReciprocateButton" Content="{DynamicResource Motion_StartReciprocating}" Command="{Binding ReciprocateCommand}" Style="{StaticResource AxisExecuteButton}" HorizontalAlignment="Left" Grid.Row="1"/>
+                                    <WrapPanel Grid.Row="1">
+                                        <Button x:Name="ReciprocateButton" Content="{DynamicResource Motion_StartReciprocating}" Command="{Binding ReciprocateCommand}" Style="{StaticResource AxisExecuteButton}" HorizontalAlignment="Left"/>
+                                        <Button x:Name="SaveReciprocatingSpeedButton" Content="{DynamicResource Motion_SaveSpeedParameters}" Command="{Binding SaveSpeedParametersCommand}" CommandParameter="Reciprocating" Style="{StaticResource AxisConsoleButton}" ToolTip="{Binding SpeedConfigPath}"/>
+                                    </WrapPanel>
+                                    <TextBlock Grid.Row="2" Text="{Binding ParameterSaveMessage}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite"/>
                                 </Grid>
                             </TabItem>
                         </TabControl>

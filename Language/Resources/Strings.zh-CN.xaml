@@ -464,7 +464,7 @@
     <sys:String x:Key="Motion_JogHint">按住按钮运动，松开、失焦或离开页面后停止。</sys:String>
     <sys:String x:Key="Motion_JogNegative">负向 Jog</sys:String>
     <sys:String x:Key="Motion_JogPositive">正向 Jog</sys:String>
-    <sys:String x:Key="Motion_ManualParameterHint">参数仅用于本次运动，不自动保存；空值或不确定项沿用控制器当前设置。</sys:String>
+    <sys:String x:Key="Motion_ManualParameterHint">参数可编辑；运动按本页参数执行，点击“保存到本地”才写入文件。空值或不确定项沿用控制器当前设置。</sys:String>
     <sys:String x:Key="Motion_Reciprocating">往复运动</sys:String>
     <sys:String x:Key="Motion_ReciprocatingStart">起点位置</sys:String>
     <sys:String x:Key="Motion_ReciprocatingEnd">终点位置</sys:String>
@@ -476,4 +476,9 @@
     <sys:String x:Key="Motion_ReciprocatingCompleted">往复运动完成。</sys:String>
     <sys:String x:Key="Motion_ManualStopped">手动运动已停止。</sys:String>
     <sys:String x:Key="Motion_ManualStopRequested">停止请求已收到，正在等待轴停止。</sys:String>
+    <sys:String x:Key="Motion_SelectAxisParameters">请选择左侧轴以加载和配置速度参数。</sys:String>
+    <sys:String x:Key="Motion_SaveSpeedParameters">保存到本地</sys:String>
+    <sys:String x:Key="Motion_SpeedFileChanged">轴清单或速度文件已被修改，请切换轴后重新选择并加载，再保存。</sys:String>
+    <sys:String x:Key="Motion_SpeedParametersSaved">速度参数已保存：</sys:String>
+    <sys:String x:Key="Motion_SpeedParametersSaveFailed">速度参数保存失败：</sys:String>
 </ResourceDictionary>

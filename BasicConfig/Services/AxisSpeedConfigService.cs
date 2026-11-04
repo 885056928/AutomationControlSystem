@@ -106,6 +106,8 @@ public sealed class AxisSpeedConfigService
         ValidateMotion(configuration.Relative, "相对运动");
         ValidateMotion(configuration.Absolute, "绝对运动");
         ValidateMotion(configuration.Velocity, "速度运动");
+        if (configuration.Jog is not null) ValidateMotion(configuration.Jog, "Jog 运动");
+        if (configuration.Reciprocating is not null) ValidateMotion(configuration.Reciprocating, "往复运动");
         var velocities = new[] { configuration.Home.SearchVelocity, configuration.Home.CrawlVelocity, configuration.JogVelocity };
         if (velocities.Any(value => value.HasValue && value.Value <= 0))
             throw new ArgumentException("已配置的轴速度必须大于零；尚未配置请使用 null。");

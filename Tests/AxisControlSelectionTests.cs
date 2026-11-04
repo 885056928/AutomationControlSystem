@@ -168,7 +168,8 @@ public sealed class AxisControlSelectionTests
                     window.Width = 720; window.UpdateLayout();
                     Assert.True(grid.ActualWidth > 0); Assert.True(tabs.ActualHeight > 0);
                     vm.ClearSearchCommand.Execute(null); window.UpdateLayout();
-                    Assert.Equal(2, grid.Items.Count); Assert.Null(grid.SelectedItem); Assert.Empty(vm.AbsoluteMotion.Parameters);
+                    Assert.Equal(2, grid.Items.Count); Assert.Null(grid.SelectedItem);
+                    Assert.Equal(7, vm.AbsoluteMotion.Parameters.Count); Assert.False(vm.CanEditParameters);
                     grid.SelectedIndex = 0; window.UpdateLayout();
                     Assert.Equal("X", vm.SelectedConfiguredAxis!.AxisName);
                     vm.SelectedGroup = vm.Groups.Single(group => group.Value is null); window.UpdateLayout();

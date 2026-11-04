@@ -462,7 +462,7 @@
     <sys:String x:Key="Motion_JogHint">Hold to move. Releasing, losing focus or leaving the page stops the axis.</sys:String>
     <sys:String x:Key="Motion_JogNegative">Jog −</sys:String>
     <sys:String x:Key="Motion_JogPositive">Jog +</sys:String>
-    <sys:String x:Key="Motion_ManualParameterHint">Parameters apply only to this move and are not saved. Blank or indeterminate fields retain controller settings.</sys:String>
+    <sys:String x:Key="Motion_ManualParameterHint">Edit parameters for this move. Only Save locally writes them to the file; blank values keep the controller settings.</sys:String>
     <sys:String x:Key="Motion_Reciprocating">Reciprocation</sys:String>
     <sys:String x:Key="Motion_ReciprocatingStart">Start position</sys:String>
     <sys:String x:Key="Motion_ReciprocatingEnd">End position</sys:String>
@@ -474,4 +474,9 @@
     <sys:String x:Key="Motion_ReciprocatingCompleted">Reciprocation completed.</sys:String>
     <sys:String x:Key="Motion_ManualStopped">Manual motion stopped.</sys:String>
     <sys:String x:Key="Motion_ManualStopRequested">Stop requested; waiting for the axis to stop.</sys:String>
+    <sys:String x:Key="Motion_SelectAxisParameters">Select an axis on the left to load and edit speed parameters.</sys:String>
+    <sys:String x:Key="Motion_SaveSpeedParameters">Save locally</sys:String>
+    <sys:String x:Key="Motion_SpeedFileChanged">The axis list or speed file has changed. Switch away and select the axis again before saving.</sys:String>
+    <sys:String x:Key="Motion_SpeedParametersSaved">Speed parameters saved: </sys:String>
+    <sys:String x:Key="Motion_SpeedParametersSaveFailed">Unable to save speed parameters: </sys:String>
 </ResourceDictionary>
