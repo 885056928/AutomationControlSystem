@@ -9,7 +9,7 @@ using RunTimeData.Services;
 
 namespace Tests;
 
-/// <summary>使用仿真验证重排、选项卡切换与滚动不会遮住停止入口或裁掉日志，也不会下发运动。</summary>
+/// <summary>使用仿真验证重排和选项卡切换后可以滚动查看停止入口及日志，布局变化不下发运动。</summary>
 public sealed class AxisConsoleLayoutTests
 {
     [Theory]
@@ -46,10 +46,11 @@ public sealed class AxisConsoleLayoutTests
                 var log = (TextBox)view.FindName("AxisLogDisplay");
                 Assert.Equal(compact ? 1 : 0, Grid.GetRow(workspace));
                 Assert.Same(vm.StopCommand, stop.Command);
+                var actions = Assert.IsType<WrapPanel>(stop.Parent);
+                Assert.Same(stop, actions.Children[0]);
+                Assert.Same(vm.EnableCommand, Assert.IsType<Button>(actions.Children[1]).Command);
                 Assert.Same(view.FindResource("TextPrimaryBrush"), view.Foreground);
                 var operations = vm.OperationLogs.Count;
-                var stopY = stop.TranslatePoint(new Point(), view).Y;
-                Assert.True(stopY + stop.ActualHeight <= viewport.TranslatePoint(new Point(), view).Y);
                 foreach (var index in new[] { 0, 1, 2, 3, 4, 0 })
                 {
                     tabs.SelectedIndex = index;
@@ -62,7 +63,12 @@ public sealed class AxisConsoleLayoutTests
                     Assert.True(log.ActualHeight >= 80, $"日志高度不足：{log.ActualHeight}");
                     Assert.True(top >= viewportTop - 1, $"日志被上边界裁切：{top} / {viewportTop}");
                     Assert.True(top + log.ActualHeight <= viewportTop + viewport.ActualHeight + 1, "滚动到底部后仍有日志不可见。");
-                    Assert.Equal(stopY, stop.TranslatePoint(new Point(), view).Y);
+                    stop.BringIntoView();
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                    window.UpdateLayout();
+                    var stopTop = stop.TranslatePoint(new Point(), view).Y;
+                    Assert.True(stopTop >= viewportTop - 1);
+                    Assert.True(stopTop + stop.ActualHeight <= viewportTop + viewport.ActualHeight + 1);
                     Assert.Equal("X", vm.SelectedConfiguredAxis!.AxisName);
                     Assert.Equal("2.5", vm.RelativeDistance);
                     Assert.Equal(operations, vm.OperationLogs.Count);

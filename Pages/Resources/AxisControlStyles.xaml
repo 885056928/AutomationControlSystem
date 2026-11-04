@@ -114,8 +114,7 @@
         <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
     </Style>
-    <Style x:Key="AxisStopButtonStyle" TargetType="Button" BasedOn="{StaticResource ManagementActionButtonStyle}">
-        <Setter Property="MinHeight" Value="42"/>
+    <Style x:Key="AxisStopButtonStyle" TargetType="Button" BasedOn="{StaticResource AxisConsoleButton}">
         <Setter Property="Padding" Value="18,6"/>
         <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
         <Setter Property="BorderThickness" Value="2"/>
