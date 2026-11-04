@@ -92,7 +92,9 @@
                     </ComboBox>
                     <Label Content="{DynamicResource Motion_IoSearch}" Target="{Binding ElementName=IoSearchBox}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Padding="0,0,8,0" />
                     <TextBox x:Name="IoSearchBox" Width="240" Height="34" Margin="0,0,8,8" Style="{StaticResource ParameterEditorStyle}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{DynamicResource Motion_IoSearchHint}" ToolTip="{DynamicResource Motion_IoSearchHint}" />
-                    <Button Content="{DynamicResource Motion_IoClearSearch}" Command="{Binding ClearSearchCommand}" Margin="0,0,0,8" />
+                    <Button Content="{DynamicResource Motion_IoClearSearch}" Command="{Binding ClearSearchCommand}" />
+                    <Button Content="{DynamicResource Motion_IoClearLogs}" Command="{Binding ClearLogsCommand}" />
+                    <Button Content="{DynamicResource Motion_LogExport}" Command="{Binding ExportLogsCommand}" ToolTip="{DynamicResource Motion_LogScopeHint}" />
                 </WrapPanel>
                 <TextBlock Text="{Binding FilterSummary}" Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite" />
                 <TextBlock Text="{DynamicResource Motion_IoSearchHint}" FontSize="11" Margin="0,4,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -241,6 +243,26 @@
             </Border>
         </Grid>
         <StackPanel Grid.Row="2" Margin="0,12,0,0">
+            <Border Style="{StaticResource MotionPanel}" Margin="0,0,0,8" Padding="12,8">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource Motion_WindowLog}" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <TextBox
+                        x:Name="IoLogDisplay"
+                        Height="94"
+                        AcceptsReturn="True"
+                        AutomationProperties.Name="{DynamicResource Motion_WindowLog}"
+                        FontFamily="Consolas"
+                        FontSize="11"
+                        HorizontalScrollBarVisibility="Disabled"
+                        IsReadOnly="True"
+                        Style="{StaticResource ParameterEditorStyle}"
+                        Text="{Binding LogText, Mode=OneWay}"
+                        TextChanged="OnLogTextChanged"
+                        TextWrapping="Wrap"
+                        VerticalScrollBarVisibility="Auto" />
+                    <TextBlock Text="{Binding LogFeedback}" FontSize="11" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+            </Border>
             <TextBlock
                 AutomationProperties.LiveSetting="Polite"
                 Foreground="{DynamicResource DangerBrush}"

@@ -5,11 +5,11 @@ using Common.Mvvm;
 using BasicConfig.Models;
 using BasicConfig.Services;
 using System.IO;
-using System.Text;
 using Language.Services;
 using Motion.Models;
 using RunTimeData.Models;
 using Pages.Models;
+using Pages.Services;
 
 namespace Pages.ViewModels;
 
@@ -430,21 +430,8 @@ public sealed partial class AxisControlViewModel : ObservableObject, IDisposable
     /// <summary>将选定路径时的窗口日志快照导出为带 BOM 的 UTF-8 文本；未传路径时先选择文件。</summary>
     private async Task ExportLogsAsync(object? parameter)
     {
-        var path = parameter as string;
-        if (path is null)
-        {
-            var dialog = new Microsoft.Win32.SaveFileDialog
-            {
-                Title = LanguageManager.GetString("Motion_LogExport"), Filter = "Text (*.txt)|*.txt",
-                FileName = $"AxisLog_{DateTime.Now:yyyyMMdd_HHmmss}.txt", DefaultExt = ".txt", AddExtension = true
-            };
-            if (dialog.ShowDialog() != true) return;
-            path = dialog.FileName;
-        }
-        // 仅导出选择路径后此刻窗口中的快照；不读取系统历史日志，也不混入随后返回的记录。
-        var visible = _operationLogs.ToArray();
-        await File.WriteAllLinesAsync(path, visible, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-        LogFeedback = LanguageManager.GetString("Motion_LogExported") + path;
+        var path = await MotionLogFile.ExportAsync(parameter as string, "AxisLog", _operationLogs);
+        if (path is not null) LogFeedback = LanguageManager.GetString("Motion_LogExported") + path;
     }
     /// <summary>按当前区域格式校验正速度输入，再按指定方向下发连续运动；无效输入仅反馈失败。</summary>
     private Task<MotionOperationResult> MoveVelocityAsync(bool negative, CancellationToken token)

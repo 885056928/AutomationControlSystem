@@ -379,6 +379,7 @@
     <sys:String x:Key="Motion_VelocityNegative">Negative velocity</sys:String>
     <sys:String x:Key="Motion_WindowLog">Current window log</sys:String>
     <sys:String x:Key="Motion_LogClear">Clear log</sys:String>
+    <sys:String x:Key="Motion_IoClearLogs">Clear log</sys:String>
     <sys:String x:Key="Motion_LogExport">Export log</sys:String>
     <sys:String x:Key="Motion_LogRequest">Request</sys:String>
     <sys:String x:Key="Motion_LogSuccess">Succeeded</sys:String>

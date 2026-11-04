@@ -4,6 +4,7 @@ using Common.Mvvm;
 using BasicConfig.Models;
 using BasicConfig.Services;
 using Pages.Models;
+using Pages.Services;
 using System.IO;
 using Motion.Models;
 using RunTimeData.Models;
@@ -20,6 +21,13 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
         ClearSearchCommand = new RelayCommand(
             ClearSearch,
             CanExecuteClearSearch);
+        ClearLogsCommand = new RelayCommand(
+            ClearLogs,
+            CanExecuteLogOperation);
+        ExportLogsCommand = new AsyncRelayCommand(
+            ExportLogsAsync,
+            CanExecuteLogOperation,
+            ReportExportLogsError);
         ConnectCommand = new AsyncRelayCommand(
             ExecuteConnectAsync,
             CanExecuteConnect,
@@ -56,6 +64,9 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
     #region 属性
     private const string Permission = "IOControl";
     private readonly IoConfigService _configuration;
+    private readonly List<string> _operationLogs = [];
+    private long _operationSequence;
+    private string _logFeedback = string.Empty;
     private List<IoPointConfiguration> _inputConfiguration = [];
     private List<IoPointConfiguration> _outputConfiguration = [];
     private string _configurationMessage = string.Empty;
@@ -84,6 +95,8 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
     public string InputEmptyMessage => LanguageManager.GetString(_allInputs.Count == 0 ? "Motion_NoInputs" : "Motion_IoNoMatches");
     public string OutputEmptyMessage => LanguageManager.GetString(_allOutputs.Count == 0 ? "Motion_NoOutputs" : "Motion_IoNoMatches");
     public string ConfigurationMessage { get => _configurationMessage; private set => SetProperty(ref _configurationMessage, value); }
+    public string LogText => string.Join(Environment.NewLine, _operationLogs);
+    public string LogFeedback { get => _logFeedback; private set => SetProperty(ref _logFeedback, value); }
     public MotionControlSessionViewModel Session { get; }
     public ObservableCollection<ConfiguredIoPoint> Inputs { get; } = [];
     public ObservableCollection<ConfiguredIoPoint> Outputs { get; } = [];
@@ -101,6 +114,8 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
 
     #region 命令
     public RelayCommand ClearSearchCommand { get; }
+    public RelayCommand ClearLogsCommand { get; }
+    public AsyncRelayCommand ExportLogsCommand { get; }
     public AsyncRelayCommand ConnectCommand { get; }
     public AsyncRelayCommand DisconnectCommand { get; }
     public AsyncRelayCommand RefreshCommand { get; }
@@ -116,6 +131,26 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
 
     /// <summary>搜索条件非空时才允许清空搜索。</summary>
     private bool CanExecuteClearSearch(object? parameter) => !string.IsNullOrEmpty(SearchText);
+
+    private bool CanExecuteLogOperation(object? parameter) => Session.HasAccess(Permission) && _operationLogs.Count > 0;
+
+    /// <summary>清空当前 IO 窗口的操作记录。</summary>
+    private void ClearLogs(object? parameter)
+    {
+        if (!CanExecuteLogOperation(parameter)) return;
+        _operationLogs.Clear();
+        LogFeedback = string.Empty;
+        NotifyLogsChanged();
+    }
+
+    private async Task ExportLogsAsync(object? parameter)
+    {
+        var path = await MotionLogFile.ExportAsync(parameter as string, "IoLog", _operationLogs);
+        if (path is not null) LogFeedback = LanguageManager.GetString("Motion_LogExported") + path;
+    }
+
+    private void ReportExportLogsError(Exception error) =>
+        LogFeedback = LanguageManager.GetString("Motion_LogExportFailed") + error.Message;
 
     /// <summary>具备 IO 控制权限且会话空闲时才允许普通操作。</summary>
     private bool CanExecuteNormalOperation(object? parameter) => Session.NormalAvailable(Permission);
@@ -143,7 +178,13 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
     private Task ExecuteDisconnectAsync(object? parameter) => Session.ExecuteAsync(Permission, Session.Manager.DisconnectAsync);
 
     /// <summary>通过会话重新读取 IO 配置与控制器运行状态。</summary>
-    private Task ExecuteRefreshAsync(object? parameter) => Session.ExecuteAsync(Permission, RefreshRuntimeDataAsync);
+    private Task ExecuteRefreshAsync(object? parameter)
+    {
+        return Session.ExecuteAsync(Permission, RefreshWithLogAsync);
+
+        Task<MotionOperationResult> RefreshWithLogAsync(CancellationToken token) =>
+            RecordOperationAsync("Motion_Refresh", "-", string.Empty, RefreshRuntimeDataAsync, token);
+    }
 
     /// <summary>通过会话将所选输出点设为逻辑开启状态。</summary>
     private Task ExecuteSetOutputOnAsync(object? parameter) => Session.ExecuteAsync(Permission, SetOutputOnAsync);
@@ -238,11 +279,66 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
         // 捕获点击行的地址与逻辑值，不用当前选中行推断目标，也不提前显示请求值。
         var logicalValue = !point.Value!.Value;
         var physicalValue = logicalValue != point.Configuration.Reverse;
-        await Session.ExecuteAsync(Permission, WriteClickedOutputAsync);
+        var pointId = point.PointId;
+        var runtimePointId = point.RuntimePointId!;
+        await Session.ExecuteAsync(Permission, ToggleWithLogAsync);
+
+        Task<MotionOperationResult> ToggleWithLogAsync(CancellationToken token) =>
+            RecordOperationAsync("Motion_IoToggle", pointId, $"{FormatValue(point.Value)} → {FormatValue(logicalValue)}",
+                WriteClickedOutputAsync, token, ReadConfirmedValue);
 
         // 向本次点击行的固定运行地址写入已换算的物理电平。
         Task<MotionOperationResult> WriteClickedOutputAsync(CancellationToken token) =>
-            Session.Manager.WriteDigitalOutputAsync(point.RuntimePointId!, physicalValue, token);
+            Session.Manager.WriteDigitalOutputAsync(runtimePointId, physicalValue, token);
+
+        // 使用未筛选的回读结果。筛选和选中项变化不影响本次日志归属。
+        string ReadConfirmedValue() => FormatValue(_allOutputs.Find(output => output.PointId == pointId)?.Value);
+    }
+
+    private static string FormatValue(bool? value) => LanguageManager.GetString(value switch
+    {
+        true => "Motion_On",
+        false => "Motion_Off",
+        null => "Motion_IoUnknown"
+    });
+
+    /// <summary>记录请求与实际返回，保留异常原因并交由会话处理失效状态。</summary>
+    private async Task<MotionOperationResult> RecordOperationAsync(string operationKey, string pointId, string request,
+        Func<CancellationToken, Task<MotionOperationResult>> execute, CancellationToken token, Func<string>? readback = null)
+    {
+        var sequence = ++_operationSequence;
+        var operation = LanguageManager.GetString(operationKey);
+        Append("Motion_LogRequest", request);
+        try
+        {
+            var result = await execute(token);
+            var message = result.Success && readback is not null ? $"{readback()} · {result.Message}" : result.Message;
+            Append(result.Success ? "Motion_LogSuccess" : "Motion_LogRejected", message);
+            return result;
+        }
+        catch (OperationCanceledException)
+        {
+            Append("Motion_LogCancelled", LanguageManager.GetString("Motion_Cancelled"));
+            throw;
+        }
+        catch (Exception error)
+        {
+            Append("Motion_LogException", error.Message);
+            throw;
+        }
+
+        void Append(string stage, string message)
+        {
+            _operationLogs.Add($"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [#{sequence}] [{pointId}] {operation} · {LanguageManager.GetString(stage)} {message}");
+            NotifyLogsChanged();
+        }
+    }
+
+    private void NotifyLogsChanged()
+    {
+        OnPropertyChanged(nameof(LogText));
+        ClearLogsCommand.RaiseCanExecuteChanged();
+        ExportLogsCommand.RaiseCanExecuteChanged();
     }
 
     /// <summary>读取并校验现场 IO 配置，失败时清空页面配置并显示原因。</summary>
@@ -303,7 +399,12 @@ public sealed class IoControlViewModel : ObservableObject, IDisposable
         }
     }
     /// <summary>根据当前会话和点位状态重新评估 IO 操作命令的可用性。</summary>
-    public void RefreshAccess() { foreach (var command in Commands) command.RaiseCanExecuteChanged(); }
+    public void RefreshAccess()
+    {
+        foreach (var command in Commands) command.RaiseCanExecuteChanged();
+        ClearLogsCommand.RaiseCanExecuteChanged();
+        ExportLogsCommand.RaiseCanExecuteChanged();
+    }
     /// <summary>解除会话与语言事件订阅，避免已退出页面继续响应更新。</summary>
     public void Dispose()
     {

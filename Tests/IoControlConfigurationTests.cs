@@ -1,5 +1,6 @@
 using BasicConfig.Models;
 using BasicConfig.Services;
+using Language.Services;
 using Motion.Services;
 using Pages.ViewModels;
 using RunTimeData.Models;
@@ -54,6 +55,8 @@ public sealed class IoControlConfigurationTests
             Assert.NotEmpty(vm.ConfigurationMessage);
             Assert.False(vm.SetOutputOnCommand.CanExecute(null));
             Assert.Equal("invalid", File.ReadAllText(config.Service.OutputConfigPath));
+            Assert.Contains(vm.ConfigurationMessage, vm.LogText);
+            Assert.Contains(LanguageManager.GetString("Motion_LogRejected"), vm.LogText);
         }
         finally { await session.ShutdownAsync(); }
     }
@@ -75,6 +78,8 @@ public sealed class IoControlConfigurationTests
         {
             using var vm = new IoControlViewModel(session, config.Service);
             Assert.False(vm.ToggleOutputCommand.CanExecute(vm.Outputs[0]));
+            Assert.False(vm.ClearLogsCommand.CanExecute(null));
+            Assert.False(vm.ExportLogsCommand.CanExecute(null));
             await vm.ConnectCommand.ExecuteAsync(null);
             Assert.True(vm.Inputs[0].Value == false);
             Assert.False(vm.ToggleOutputCommand.CanExecute(vm.Inputs[0]));
@@ -88,6 +93,28 @@ public sealed class IoControlConfigurationTests
             await vm.ToggleOutputCommand.ExecuteAsync(vm.Outputs[0]);
             Assert.False(vm.Outputs[0].Value);
             Assert.True((await controller.ReadDigitalIoAsync()).Points.Single(point => point.PointId == "DO0").Value);
+            var lines = vm.LogText.Split(Environment.NewLine);
+            var on = LanguageManager.GetString("Motion_On");
+            var off = LanguageManager.GetString("Motion_Off");
+            Assert.Equal(6, lines.Length);
+            Assert.Contains("[DO1]", lines[0]);
+            Assert.Contains($"{off} → {on}", lines[0]);
+            Assert.Contains($"{LanguageManager.GetString("Motion_LogSuccess")} {on}", lines[1]);
+            Assert.Contains("[DO0]", lines[4]);
+            Assert.Contains($"{on} → {off}", lines[4]);
+            Assert.Contains($"{LanguageManager.GetString("Motion_LogSuccess")} {off}", lines[5]);
+            var directory = Path.GetDirectoryName(config.Service.OutputConfigPath)!;
+            var path = Path.Combine(directory, "IoLog.txt");
+            await vm.ExportLogsCommand.ExecuteAsync(path);
+            Assert.Equal(lines, await File.ReadAllLinesAsync(path));
+            await vm.ExportLogsCommand.ExecuteAsync(directory);
+            Assert.StartsWith(LanguageManager.GetString("Motion_LogExportFailed"), vm.LogFeedback);
+            Assert.Equal(string.Join(Environment.NewLine, lines), vm.LogText);
+            vm.SearchText = "DO";
+            vm.ClearLogsCommand.Execute(null);
+            Assert.Equal("DO", vm.SearchText);
+            Assert.Empty(vm.LogText);
+            Assert.False(vm.ExportLogsCommand.CanExecute(null));
             await vm.EmergencyStopCommand.ExecuteAsync(null);
             Assert.False(vm.ToggleOutputCommand.CanExecute(vm.Outputs[1]));
             users.SignOut();
@@ -122,6 +149,14 @@ public sealed class IoControlConfigurationTests
                 {
                     var lists = VisualChildren(view).OfType<System.Windows.Controls.DataGrid>().ToArray();
                     Assert.Equal(2, lists.Length);
+                    var log = Assert.IsType<System.Windows.Controls.TextBox>(view.FindName("IoLogDisplay"));
+                    Assert.True(log.IsReadOnly);
+                    Assert.True(log.TranslatePoint(new System.Windows.Point(), view).Y > lists[0].TranslatePoint(new System.Windows.Point(), view).Y + lists[0].ActualHeight);
+                    var clearSearch = VisualChildren(view).OfType<System.Windows.Controls.Button>().Single(button => button.Command == vm.ClearSearchCommand);
+                    var toolbar = Assert.IsType<System.Windows.Controls.WrapPanel>(clearSearch.Parent);
+                    var clearIndex = toolbar.Children.IndexOf(clearSearch);
+                    Assert.Same(vm.ClearLogsCommand, Assert.IsType<System.Windows.Controls.Button>(toolbar.Children[clearIndex + 1]).Command);
+                    Assert.Same(vm.ExportLogsCommand, Assert.IsType<System.Windows.Controls.Button>(toolbar.Children[clearIndex + 2]).Command);
                     Assert.Equal(configuredInputs.Count, lists[0].Items.Count);
                     Assert.Equal(configuredOutputs.Count, lists[1].Items.Count);
                     Assert.True(lists[0].IsReadOnly);
