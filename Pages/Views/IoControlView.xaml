@@ -176,10 +176,6 @@
                         DockPanel.Dock="Top"
                         FontWeight="SemiBold"
                         Text="{DynamicResource Motion_Outputs}" />
-                    <WrapPanel Margin="0,12,0,0" DockPanel.Dock="Bottom">
-                        <Button Command="{Binding SetOutputOnCommand}" Content="{DynamicResource Motion_OutputOn}" />
-                        <Button Command="{Binding SetOutputOffCommand}" Content="{DynamicResource Motion_OutputOff}" />
-                    </WrapPanel>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding OutputEmptyMessage}">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">

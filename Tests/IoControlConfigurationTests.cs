@@ -107,6 +107,8 @@ public sealed class IoControlConfigurationTests
             while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "Main", "Config"))) root = root.Parent;
             Assert.NotNull(root);
             var service = new IoConfigService(Path.Combine(root.FullName, "Main", "Config", "Machine"));
+            var configuredInputs = service.LoadInputs();
+            var configuredOutputs = service.LoadOutputs();
             var session = new MotionControlSessionViewModel(new MotionControlManager(new SimulationMotionController(), new RuntimeDataStore()), new FakeUserService(), null);
             using var vm = new IoControlViewModel(session, service);
             var view = new Pages.Views.IoControlView { DataContext = vm };
@@ -120,8 +122,8 @@ public sealed class IoControlConfigurationTests
                 {
                     var lists = VisualChildren(view).OfType<System.Windows.Controls.DataGrid>().ToArray();
                     Assert.Equal(2, lists.Length);
-                    Assert.Equal(160, lists[0].Items.Count);
-                    Assert.Equal(128, lists[1].Items.Count);
+                    Assert.Equal(configuredInputs.Count, lists[0].Items.Count);
+                    Assert.Equal(configuredOutputs.Count, lists[1].Items.Count);
                     Assert.True(lists[0].IsReadOnly);
                     Assert.True(lists[1].IsReadOnly);
                     Assert.Equal(8, lists[0].Columns.Count);
@@ -133,6 +135,8 @@ public sealed class IoControlConfigurationTests
                     var background = Assert.IsType<System.Windows.Media.SolidColorBrush>(selectedCell.Background);
                     Assert.True(background.Color.R < 128 && background.Color.G < 128 && background.Color.B < 128);
                     Assert.DoesNotContain(VisualChildren(lists[0]).OfType<System.Windows.Controls.Button>(), button => button.Command == vm.ToggleOutputCommand);
+                    Assert.DoesNotContain(VisualChildren(view).OfType<System.Windows.Controls.Button>(), button =>
+                        button.Command == vm.SetOutputOnCommand || button.Command == vm.SetOutputOffCommand);
                     var toggle = VisualChildren(lists[1]).OfType<System.Windows.Controls.Button>().First(button => button.Command == vm.ToggleOutputCommand);
                     Assert.Equal(System.Windows.Visibility.Visible, toggle.Visibility);
                     Assert.Same(vm.ToggleOutputCommand, toggle.Command);
@@ -150,7 +154,7 @@ public sealed class IoControlConfigurationTests
                     lists[1].ScrollIntoView(vm.Outputs.Last(), lists[1].Columns[0]);
                     lists[1].Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ContextIdle);
                     lists[1].UpdateLayout();
-                    Assert.Contains(VisualChildren(lists[1]).OfType<System.Windows.Controls.TextBlock>(), block => block.Text == "Q0003.31");
+                    Assert.Contains(VisualChildren(lists[1]).OfType<System.Windows.Controls.TextBlock>(), block => block.Text == configuredOutputs[^1].Id);
                     Assert.False(vm.SetOutputOnCommand.CanExecute(null));
                 }
                 catch (Exception exception) { error = exception; }
