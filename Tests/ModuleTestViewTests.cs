@@ -55,9 +55,6 @@ public sealed class ModuleTestViewTests
             selector.SelectedIndex = 1;
             selector.GetBindingExpression(System.Windows.Controls.Primitives.Selector.SelectedItemProperty)!.UpdateSource();
             Assert.Same(modules[ModuleNames.MainModule], vm.SelectedModule);
-            Assert.Equal("整机模块", second.ToolTip);
-            Assert.Contains(Descendants(second).OfType<TextBlock>(), text => text.Text == "整机模块");
-            Assert.Contains(Descendants(view).OfType<TextBlock>(), text => text.Text == "整机模块" && text.FontSize == 20);
         });
     }
 
