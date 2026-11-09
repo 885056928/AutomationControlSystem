@@ -61,15 +61,27 @@
                 </ScrollViewer>
             </Border>
             <Border Grid.Row="2" Style="{StaticResource MotionPanel}">
-                <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <DockPanel Margin="0,0,0,8">
-                        <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Content="{DynamicResource ModuleTest_Clear}" Command="{Binding ClearLogCommand}"/>
+                        <Button x:Name="ExportLogButton" DockPanel.Dock="Right" Content="{DynamicResource ModuleTest_Export}" Command="{Binding ExportLogCommand}" ToolTip="{DynamicResource Motion_LogScopeHint}"/>
+                        <Button DockPanel.Dock="Right" Content="{DynamicResource ModuleTest_Clear}" Command="{Binding ClearLogCommand}"/>
                         <TextBlock Text="{DynamicResource ModuleTest_Log}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     </DockPanel>
                     <TextBox x:Name="TestLogDisplay" Grid.Row="1" Style="{StaticResource ParameterEditorStyle}"
                              Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" FontSize="11"
                              TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                              AutomationProperties.Name="{DynamicResource ModuleTest_Log}"/>
+                    <TextBlock Grid.Row="2" Text="{Binding ExportFeedback}" FontSize="11" AutomationProperties.LiveSetting="Polite">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ExportFeedback}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </Grid>
             </Border>
         </Grid>

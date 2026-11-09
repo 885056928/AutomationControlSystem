@@ -85,6 +85,9 @@ public sealed class ModuleTestViewTests
             var home = (Button)view.FindName("HomeTestButton");
             var rotation = (Button)view.FindName("RotationTestButton");
             var log = (TextBox)view.FindName("TestLogDisplay");
+            var export = (Button)view.FindName("ExportLogButton");
+            Assert.Same(vm.ExportLogCommand, export.Command);
+            Assert.False(export.IsEnabled);
             Assert.True(home.IsEnabled);
             var run = Assert.IsType<AsyncRelayCommand>(vm.TestCommand).ExecuteAsync("Rotating");
             await ModuleTestingTests.Until(() => module.Calls > 0);
@@ -110,8 +113,21 @@ public sealed class ModuleTestViewTests
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(bitmap));
             using (var file = File.Create(Path.Combine(Path.GetTempPath(), "module-test-" + theme + ".png"))) encoder.Save(file);
+            Assert.True(export.IsEnabled);
+            var exportPath = Path.GetTempFileName();
+            try
+            {
+                await vm.ExportLogCommand.ExecuteAsync(exportPath);
+                Assert.Equal(vm.LogText.Split(Environment.NewLine), await File.ReadAllLinesAsync(exportPath));
+                Assert.Contains(exportPath, vm.ExportFeedback);
+            }
+            finally
+            {
+                File.Delete(exportPath);
+            }
             vm.ClearLogCommand.Execute(null);
             Assert.Empty(vm.LogText);
+            Assert.False(export.IsEnabled);
             window.Content = null;
             await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ContextIdle);
             Assert.False(vm.IsActive);

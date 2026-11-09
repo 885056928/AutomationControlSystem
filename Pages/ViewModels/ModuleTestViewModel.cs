@@ -9,6 +9,7 @@ using Language.Services;
 using Motion.Abstractions;
 using Motion.Models;
 using Motion.Services;
+using Pages.Services;
 
 namespace Pages.ViewModels;
 
@@ -25,13 +26,17 @@ public sealed class ModuleTestViewModel : ObservableObject, IDisposable
         TestCommand = new AsyncRelayCommand(ExecuteTestAsync, CanExecuteTest, ReportError);
         StopCommand = new RelayCommand(ExecuteStop, CanExecuteStop);
         ClearLogCommand = new RelayCommand(ExecuteClearLog);
+        ExportLogCommand = new AsyncRelayCommand(
+            ExecuteExportLogAsync,
+            CanExecuteExportLog,
+            ReportExportLogError);
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         _timer.Tick += OnTick;
         LanguageManager.LanguageChanged += OnLanguageChanged;
     }
 
     #region 属性
-    private const int MaximumLogEntries = 200;
+    private const int MaximumLogEntries = 2000;
     private readonly IUserService _users;
     private readonly Func<bool> _canTest;
     private readonly ILogService? _logService;
@@ -43,6 +48,7 @@ public sealed class ModuleTestViewModel : ObservableObject, IDisposable
     private bool _isBusy, _cancelRequested, _closing, _isActive;
     private string _feedbackKey = "ModuleTest_Ready";
     private string _error = string.Empty;
+    private string _exportFeedback = string.Empty;
     public ReadOnlyCollection<ModuleBase> Modules { get; }
     public ModuleBase? SelectedModule
     {
@@ -81,6 +87,7 @@ public sealed class ModuleTestViewModel : ObservableObject, IDisposable
     public string ThreadStatus => LanguageManager.GetString(SelectedModule?.IsRunning == true ? "ModuleTest_ThreadRunning" : "ModuleTest_ThreadStopped");
     public string Feedback => LanguageManager.GetString(_feedbackKey) + _error;
     public string LogText => string.Join(Environment.NewLine, _logs);
+    public string ExportFeedback { get => _exportFeedback; private set => SetProperty(ref _exportFeedback, value); }
     public Task ActiveTask => _activeTask;
     #endregion
 
@@ -88,6 +95,7 @@ public sealed class ModuleTestViewModel : ObservableObject, IDisposable
     public ICommand TestCommand { get; }
     public ICommand StopCommand { get; }
     public ICommand ClearLogCommand { get; }
+    public AsyncRelayCommand ExportLogCommand { get; }
     #endregion
 
     #region 方法
@@ -189,8 +197,22 @@ public sealed class ModuleTestViewModel : ObservableObject, IDisposable
     private void ExecuteClearLog(object? parameter)
     {
         _logs.Clear();
+        ExportFeedback = string.Empty;
         OnPropertyChanged(nameof(LogText));
+        ExportLogCommand.RaiseCanExecuteChanged();
     }
+
+    private bool CanExecuteExportLog(object? parameter) => !_closing && _logs.Count > 0 && _users.HasPermission("ModuleTest");
+
+    /// <summary>导出选定保存位置时仍保留在当前窗口中的测试记录。</summary>
+    private async Task ExecuteExportLogAsync(object? parameter)
+    {
+        var path = await MotionLogFile.ExportAsync(parameter as string, "ModuleTestLog", _logs);
+        if (path is not null) ExportFeedback = LanguageManager.GetString("Motion_LogExported") + path;
+    }
+
+    private void ReportExportLogError(Exception error) =>
+        ExportFeedback = LanguageManager.GetString("Motion_LogExportFailed") + error.Message;
 
     private void AddLog(string key, ModuleBase module, ModuleState phase)
     {
@@ -205,6 +227,7 @@ public sealed class ModuleTestViewModel : ObservableObject, IDisposable
         if (_logs.Count >= MaximumLogEntries) _logs.Dequeue();
         _logs.Enqueue($"{DateTime.Now:HH:mm:ss.fff}  {message}");
         OnPropertyChanged(nameof(LogText));
+        ExportLogCommand.RaiseCanExecuteChanged();
     }
 
     private void ReportError(Exception error)
@@ -230,6 +253,7 @@ public sealed class ModuleTestViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ThreadStatus));
         (TestCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
         (StopCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        ExportLogCommand.RaiseCanExecuteChanged();
     }
 
     private void OnTick(object? sender, EventArgs args) => RefreshAccess();
