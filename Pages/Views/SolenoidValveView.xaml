@@ -1,0 +1,88 @@
+<UserControl x:Class="Pages.Views.SolenoidValveView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Pages;component/Resources/MotionControlStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="ValveBooleanVisibility" />
+            <DataTemplate x:Key="ValveSignalTemplate">
+                <TextBlock FontWeight="SemiBold">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="{DynamicResource Valve_Unknown}" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding}" Value="True">
+                                    <Setter Property="Text" Value="{DynamicResource Valve_Active}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding}" Value="False">
+                                    <Setter Property="Text" Value="{DynamicResource Valve_Inactive}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </DataTemplate>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="16">
+            <Border Style="{StaticResource MotionPanel}">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource Valve_Select}" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <ComboBox ItemsSource="{Binding Valves}" SelectedItem="{Binding SelectedValve}" DisplayMemberPath="DisplayName"
+                              IsEnabled="{Binding CanSelectValve}" AutomationProperties.Name="{DynamicResource Valve_Select}"
+                              MaxWidth="440" HorizontalAlignment="Left" MinWidth="220"
+                              Visibility="{Binding HasValves, Converter={StaticResource ValveBooleanVisibility}}" />
+                    <TextBlock Text="{DynamicResource Valve_Empty}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasValves}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{Binding ConfigPath}" ToolTip="{Binding ConfigPath}" TextWrapping="Wrap" Margin="0,8,0,0"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding ConfigurationMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource MotionPanel}" Margin="0,12,0,0">
+                <StackPanel>
+                    <TextBlock Text="{Binding PositionText}" FontSize="18" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
+                    <Grid Margin="0,12,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="{DynamicResource Valve_Extended}" />
+                            <TextBlock Text="{Binding SelectedValve.Configuration.ExtendedInputId}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <ContentControl Content="{Binding Extended}" ContentTemplate="{StaticResource ValveSignalTemplate}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="{DynamicResource Valve_Retracted}" />
+                            <TextBlock Text="{Binding SelectedValve.Configuration.RetractedInputId}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <ContentControl Content="{Binding Retracted}" ContentTemplate="{StaticResource ValveSignalTemplate}" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="{Binding SelectedValve.ConfigurationError}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" />
+                    <WrapPanel Margin="0,12,0,0">
+                        <Button x:Name="ExtendButton" Content="{DynamicResource Valve_Extend}" Command="{Binding ExtendCommand}" MinWidth="86" Margin="0,0,8,8" />
+                        <Button x:Name="RetractButton" Content="{DynamicResource Valve_Retract}" Command="{Binding RetractCommand}" MinWidth="86" Margin="0,0,8,8" />
+                        <Button x:Name="DetectButton" Content="{DynamicResource Valve_Detect}" Command="{Binding DetectCommand}" MinWidth="86" Margin="0,0,8,8" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding OperationMessage}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

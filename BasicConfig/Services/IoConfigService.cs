@@ -29,6 +29,10 @@ public sealed class IoConfigService
     public string OutputConfigPath => _outputs.FilePath;
     public List<IoPointConfiguration> LoadInputs() => _inputs.Load(CreateDefaultInputs);
     public List<IoPointConfiguration> LoadOutputs() => _outputs.Load(CreateDefaultOutputs);
+    /// <summary>读取已有输入点，缺失时保留现场文件状态。</summary>
+    public List<IoPointConfiguration> LoadExistingInputs() => _inputs.LoadExisting();
+    /// <summary>读取已有输出点，缺失时保留现场文件状态。</summary>
+    public List<IoPointConfiguration> LoadExistingOutputs() => _outputs.LoadExisting();
     public void SaveInputs(List<IoPointConfiguration> points) => _inputs.Save(points);
     public void SaveOutputs(List<IoPointConfiguration> points) => _outputs.Save(points);
 

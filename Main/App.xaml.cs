@@ -59,6 +59,7 @@ public partial class App : Application
         var ioConfigService = new IoConfigService();
         ioConfigService.LoadInputs();
         ioConfigService.LoadOutputs();
+        new SolenoidValveConfigService().EnsureCreated();
         // 轴配置仅在缺失时创建示例，已有现场参数不随启动被覆盖。
         var axes = new AxisConfigService().Load();
         // 每轴速度仅补齐缺失文件，已有现场速度不随启动被覆盖。
