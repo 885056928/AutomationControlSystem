@@ -2,7 +2,10 @@ using BasicConfig.Models;
 using BasicConfig.Services;
 using Common.Services;
 using System.IO;
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Tool.ViewModels;
 
@@ -10,6 +13,73 @@ namespace Tests;
 
 public sealed class SolenoidValveConfigEditorTests
 {
+    [Fact]
+    public async Task ValveDropdown_UsesDarkPopupAndKeepsPointTextEditable()
+    {
+        await StaTestRunner.RunAsync(() =>
+        {
+            var view = new Tool.Views.SolenoidValveConfigView();
+            view.Resources.MergedDictionaries.Add(new ResourceDictionary
+            {
+                Source = new Uri("/WpfControlLibrary;component/Themes/IndustrialTheme.xaml", UriKind.Relative)
+            });
+            view.Resources.MergedDictionaries.Add(new ResourceDictionary
+            {
+                Source = new Uri("/Tool;component/Resources/ToolTheme.xaml", UriKind.Relative)
+            });
+            view.Measure(new Size(960, 600));
+            view.Arrange(new Rect(0, 0, 960, 600));
+
+            var boxes = LogicalChildren(view).OfType<ComboBox>().ToArray();
+            Assert.Equal(4, boxes.Length);
+            foreach (var box in boxes)
+            {
+                box.ApplyTemplate();
+                Assert.Same(view.FindResource("IndustrialComboBoxStyle"), box.Style);
+                var popup = Assert.IsType<Popup>(box.Template.FindName("PART_Popup", box));
+                var surface = Assert.IsType<Border>(popup.Child);
+                Assert.Equal(BrushColor(view.FindResource("SurfaceBrush")), BrushColor(surface.Background));
+                Assert.Equal(BrushColor(view.FindResource("TextPrimaryBrush")), BrushColor(box.Foreground));
+
+                if (!box.IsEditable) continue;
+                var editor = Assert.IsType<TextBox>(box.Template.FindName("PART_EditableTextBox", box));
+                Assert.Equal(Visibility.Visible, editor.Visibility);
+                box.Text = "Q0000.14";
+                Assert.Equal(box.Text, editor.Text);
+                Assert.Equal(BrushColor(box.Foreground), BrushColor(editor.Foreground));
+                editor.Text = "Q0000.15";
+                Assert.Equal(editor.Text, box.Text);
+            }
+
+            var editable = boxes.First(box => box.IsEditable);
+            var item = new HighlightedComboBoxItem { Style = editable.ItemContainerStyle, Content = "Q0000.14" };
+            editable.ItemsSource = null;
+            editable.Items.Add(item);
+            item.ApplyTemplate();
+            var itemBorder = Assert.IsType<Border>(item.Template.FindName("ItemBorder", item));
+            item.Highlight();
+            Assert.Equal(BrushColor(view.FindResource("BorderBrush")), BrushColor(itemBorder.Background));
+            item.IsSelected = true;
+            Assert.Equal(BrushColor(view.FindResource("AccentBrush")), BrushColor(itemBorder.BorderBrush));
+        });
+    }
+
+    private static Color BrushColor(object brush) => Assert.IsType<SolidColorBrush>(brush).Color;
+
+    private sealed class HighlightedComboBoxItem : ComboBoxItem
+    {
+        public void Highlight() => IsHighlighted = true;
+    }
+
+    private static IEnumerable<DependencyObject> LogicalChildren(DependencyObject parent)
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
+        {
+            yield return child;
+            foreach (var descendant in LogicalChildren(child)) yield return descendant;
+        }
+    }
+
     [Fact]
     public async Task Editor_SavesMainFormatAndKeepsDraftOnValidationOrFileConflict()
     {

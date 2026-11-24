@@ -64,16 +64,20 @@
                             <TextBox Text="{Binding Draft.Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="电磁阀名称" Margin="0,4,0,10" />
                             <TextBlock Text="输出点位" />
                             <ComboBox ItemsSource="{Binding OutputIds}" Text="{Binding Draft.OutputId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                      IsEditable="True" IsTextSearchEnabled="False" AutomationProperties.Name="输出点位" Margin="0,4,0,10" />
+                                      IsEditable="True" IsTextSearchEnabled="False" Style="{DynamicResource IndustrialComboBoxStyle}"
+                                      Height="32" AutomationProperties.Name="输出点位" Margin="0,4,0,10" />
                             <TextBlock Text="伸出到位输入" />
                             <ComboBox ItemsSource="{Binding InputIds}" Text="{Binding Draft.ExtendedInputId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                      IsEditable="True" IsTextSearchEnabled="False" AutomationProperties.Name="伸出到位输入" Margin="0,4,0,10" />
+                                      IsEditable="True" IsTextSearchEnabled="False" Style="{DynamicResource IndustrialComboBoxStyle}"
+                                      Height="32" AutomationProperties.Name="伸出到位输入" Margin="0,4,0,10" />
                             <TextBlock Text="缩回到位输入" />
                             <ComboBox ItemsSource="{Binding InputIds}" Text="{Binding Draft.RetractedInputId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                      IsEditable="True" IsTextSearchEnabled="False" AutomationProperties.Name="缩回到位输入" Margin="0,4,0,10" />
+                                      IsEditable="True" IsTextSearchEnabled="False" Style="{DynamicResource IndustrialComboBoxStyle}"
+                                      Height="32" AutomationProperties.Name="缩回到位输入" Margin="0,4,0,10" />
                             <TextBlock Text="伸出时的逻辑输出" />
                             <ComboBox x:Name="ExtendOnEditor" SelectedIndex="{Binding Draft.ExtendOnIndex, Mode=TwoWay}" AutomationProperties.Name="伸出时的逻辑输出"
-                                      ToolTip="按 IO 反向设置换算后的 ON 或 OFF" Margin="0,4,0,10">
+                                      ToolTip="按 IO 反向设置换算后的 ON 或 OFF" Style="{DynamicResource IndustrialComboBoxStyle}"
+                                      Height="32" Margin="0,4,0,10">
                                 <ComboBoxItem Content="未指定" />
                                 <ComboBoxItem Content="ON" />
                                 <ComboBoxItem Content="OFF" />

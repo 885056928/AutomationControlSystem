@@ -208,12 +208,27 @@
                             </ToggleButton>
 
                             <ContentPresenter
+                                x:Name="SelectionPresenter"
                                 Margin="12,0,36,0"
                                 VerticalAlignment="Center"
                                 Content="{TemplateBinding SelectionBoxItem}"
                                 ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"
                                 ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
                                 IsHitTestVisible="False" />
+
+                            <!-- 保留 WPF 的可编辑部件，让点位下拉框继续支持手动输入和键盘操作。 -->
+                            <TextBox
+                                x:Name="PART_EditableTextBox"
+                                Margin="12,0,36,0"
+                                Padding="0"
+                                VerticalContentAlignment="Center"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Foreground="{TemplateBinding Foreground}"
+                                CaretBrush="{DynamicResource AccentBrush}"
+                                IsReadOnly="{TemplateBinding IsReadOnly}"
+                                Style="{x:Null}"
+                                Visibility="Collapsed" />
 
                             <Path
                                 Width="10"
@@ -257,6 +272,10 @@
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsEditable" Value="True">
+                            <Setter TargetName="SelectionPresenter" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible" />
+                        </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="OuterBorder" Property="BorderBrush" Value="{DynamicResource TextSecondaryBrush}" />
                         </Trigger>
