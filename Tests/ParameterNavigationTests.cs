@@ -44,9 +44,9 @@ public sealed class ParameterNavigationTests : IDisposable
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ParameterWindow_ContainsOnlyInformationPage(bool device)
+    [InlineData(true, "IndustrialTheme.xaml")]
+    [InlineData(false, "IndustrialLightTheme.xaml")]
+    public async Task ParameterWindow_RendersRoundedShadowAndInformationPage(bool device, string theme)
     {
         await StaTestRunner.RunAsync(() =>
         {
@@ -55,10 +55,40 @@ public sealed class ParameterNavigationTests : IDisposable
                 : new RecipeConfig.Views.RecipeParametersWindow(new RecipeConfigService(Path.Combine(_directory, "recipes.json")));
             try
             {
-                var content = (System.Windows.FrameworkElement)window.Content;
-                content.Measure(new System.Windows.Size(900, 520));
-                content.Arrange(new System.Windows.Rect(0, 0, 900, 520));
-                content.UpdateLayout();
+                window.Resources.MergedDictionaries.Insert(0, new System.Windows.ResourceDictionary
+                {
+                    Source = new Uri("/WpfControlLibrary;component/Themes/" + theme, UriKind.Relative)
+                });
+                window.ShowInTaskbar = false;
+                window.Opacity = 0;
+                window.Show();
+                window.UpdateLayout();
+
+                Assert.True(window.AllowsTransparency);
+                Assert.Equal(System.Windows.WindowStyle.None, window.WindowStyle);
+                var frame = Assert.IsType<System.Windows.Controls.Border>(window.Template.FindName("WindowFrame", window));
+                Assert.Equal(new System.Windows.CornerRadius(12), frame.CornerRadius);
+                var frameOrigin = frame.TranslatePoint(new System.Windows.Point(), window);
+                var root = (System.Windows.FrameworkElement)System.Windows.Media.VisualTreeHelper.GetChild(window, 0);
+                var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                    (int)window.ActualWidth, (int)window.ActualHeight, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                bitmap.Render(root);
+
+                // 透明边缘应逐渐过渡到阴影，再过渡到不透明的窗体。
+                var centerX = (int)(frameOrigin.X + frame.ActualWidth / 2);
+                var frameBottom = (int)(frameOrigin.Y + frame.ActualHeight);
+                Assert.Equal(0, AlphaAt(centerX, bitmap.PixelHeight - 1));
+                Assert.InRange(AlphaAt(centerX, frameBottom + 7), 1, 254);
+                Assert.Equal(255, AlphaAt(centerX, frameBottom - 3));
+                Assert.InRange(AlphaAt((int)frameOrigin.X + 1, (int)frameOrigin.Y + 1), 0, 254);
+
+                int AlphaAt(int x, int y)
+                {
+                    var pixel = new byte[4];
+                    bitmap.CopyPixels(new System.Windows.Int32Rect(x, y, 1, 1), pixel, 4, 0);
+                    return pixel[3];
+                }
+
                 var menu = (System.Windows.Controls.ListBox)window.FindName("ParameterMenu");
                 var host = (System.Windows.Controls.ContentControl)window.FindName("ParameterContentHost");
                 var item = Assert.IsType<System.Windows.Controls.ListBoxItem>(Assert.Single(menu.Items.Cast<object>()));
@@ -66,7 +96,10 @@ public sealed class ParameterNavigationTests : IDisposable
                 Assert.Equal(0, menu.SelectedIndex);
                 Assert.Same(window.DataContext, host.Content);
             }
-            finally { window.Close(); }
+            finally
+            {
+                window.Close();
+            }
         });
     }
 

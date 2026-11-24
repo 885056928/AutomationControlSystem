@@ -16,7 +16,7 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="68" />
         </Grid.RowDefinitions>
-        <Border MouseLeftButtonDown="OnHeaderMouseLeftButtonDown" Padding="20,0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+        <Border MouseLeftButtonDown="OnHeaderMouseLeftButtonDown" Padding="20,0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" CornerRadius="11,11,0,0">
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center" Margin="0,0,18,0">
@@ -76,7 +76,7 @@
                 </ContentControl>
             </Border>
         </Grid>
-        <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+        <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" CornerRadius="0,0,11,11">
             <Grid Margin="18,8">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <TextBlock Margin="0,0,16,0" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap"
