@@ -170,11 +170,8 @@ public sealed class SolenoidValveViewModel : ObservableObject, IDisposable
 
     private static SolenoidValveControl.IoPoint? ResolvePoint(IReadOnlyList<IoPointConfiguration> points, string id)
     {
-        if (string.IsNullOrWhiteSpace(id)) return null;
-        var matches = points.Where(point => point is not null && SameId(point.Id, id)).Take(2).ToArray();
-        if (matches.Length != 1 || !matches[0].IsEnabled || string.IsNullOrWhiteSpace(matches[0].ControllerId)) return null;
-        var point = matches[0];
-        return new SolenoidValveControl.IoPoint(point.Id.Trim(), point.ControllerId.Trim(), point.Reverse);
+        var point = SolenoidValveConfigService.FindEnabledPoint(points, id);
+        return point is null ? null : new SolenoidValveControl.IoPoint(point.Id.Trim(), point.ControllerId.Trim(), point.Reverse);
     }
 
     private static bool SameId(string? first, string? second) => string.Equals(first?.Trim(), second?.Trim(), StringComparison.OrdinalIgnoreCase);

@@ -20,6 +20,7 @@
             <DataTemplate x:Key="SpeedConfigPage"><views:SpeedConfigView DataContext="{Binding SpeedConfig}" /></DataTemplate>
             <DataTemplate x:Key="AxisConfigPage"><views:AxisConfigView DataContext="{Binding AxisConfig}" /></DataTemplate>
             <DataTemplate x:Key="IoConfigPage"><views:IoConfigView DataContext="{Binding IoConfig}" /></DataTemplate>
+            <DataTemplate x:Key="SolenoidValveConfigPage"><views:SolenoidValveConfigView DataContext="{Binding SolenoidValveConfig}" /></DataTemplate>
             <DataTemplate x:Key="DatabasePage">
                 <views:DatabaseView DataContext="{Binding Database}" />
             </DataTemplate>
@@ -68,6 +69,10 @@
                                 <DataTrigger Binding="{Binding SelectedPageName}" Value="IoConfig">
                                     <Setter Property="Visibility" Value="Visible" />
                                     <Setter Property="ContentTemplate" Value="{StaticResource IoConfigPage}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding SelectedPageName}" Value="SolenoidValveConfig">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                    <Setter Property="ContentTemplate" Value="{StaticResource SolenoidValveConfigPage}" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding SelectedPageName}" Value="Database">
                                     <Setter Property="Visibility" Value="Visible" />

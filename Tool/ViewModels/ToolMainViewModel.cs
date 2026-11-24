@@ -19,6 +19,7 @@ public sealed class ToolMainViewModel : ObservableObject, IDisposable
         SpeedConfig.PropertyChanged += OnDatabaseChanged;
         AxisConfig.PropertyChanged += OnDatabaseChanged;
         IoConfig.PropertyChanged += OnDatabaseChanged;
+        SolenoidValveConfig.PropertyChanged += OnDatabaseChanged;
         Database.PropertyChanged += OnDatabaseChanged;
         MainMenuConfig.PropertyChanged += OnDatabaseChanged;
         // 状态栏时钟在 UI 线程通知，退出时解除订阅。
@@ -33,6 +34,7 @@ public sealed class ToolMainViewModel : ObservableObject, IDisposable
     public SpeedConfigViewModel SpeedConfig { get; } = new();
     public AxisConfigViewModel AxisConfig { get; } = new();
     public IoConfigViewModel IoConfig { get; } = new();
+    public SolenoidValveConfigViewModel SolenoidValveConfig { get; } = new();
     public DatabaseViewModel Database { get; } = new();
     public MainMenuConfigViewModel MainMenuConfig { get; }
     public AppMenuItem? SelectedMenu
@@ -46,13 +48,22 @@ public sealed class ToolMainViewModel : ObservableObject, IDisposable
                 if (value?.Name == "SpeedConfig") SpeedConfig.LoadExisting();
                 if (value?.Name == "AxisConfig") AxisConfig.LoadExisting();
                 if(value?.Name=="IoConfig") IoConfig.LoadExisting();
+                if (value?.Name == "SolenoidValveConfig") SolenoidValveConfig.LoadExisting();
                 if(value?.Name=="MainMenuConfig") MainMenuConfig.LoadExisting();
                 OnPropertyChanged(nameof(SelectedPageName));OnPropertyChanged(nameof(StatusMessage));
             }
         }
     }
     public string? SelectedPageName => SelectedMenu?.Name;
-    public string StatusMessage => SelectedPageName == "SpeedConfig" ? SpeedConfig.StatusMessage : SelectedPageName == "AxisConfig" ? AxisConfig.StatusMessage : SelectedPageName == "IoConfig" ? IoConfig.StatusMessage : SelectedPageName=="MainMenuConfig" ? MainMenuConfig.StatusMessage : Database.StatusMessage;
+    public string StatusMessage => SelectedPageName switch
+    {
+        "SpeedConfig" => SpeedConfig.StatusMessage,
+        "AxisConfig" => AxisConfig.StatusMessage,
+        "IoConfig" => IoConfig.StatusMessage,
+        "SolenoidValveConfig" => SolenoidValveConfig.StatusMessage,
+        "MainMenuConfig" => MainMenuConfig.StatusMessage,
+        _ => Database.StatusMessage
+    };
     public string CurrentTime => DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
     public string ToolVersion => Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
     #endregion
@@ -73,6 +84,7 @@ public sealed class ToolMainViewModel : ObservableObject, IDisposable
         SpeedConfig.PropertyChanged -= OnDatabaseChanged;
         AxisConfig.PropertyChanged -= OnDatabaseChanged;
         IoConfig.PropertyChanged -= OnDatabaseChanged;
+        SolenoidValveConfig.PropertyChanged -= OnDatabaseChanged;
         Database.PropertyChanged -= OnDatabaseChanged;
         MainMenuConfig.PropertyChanged -= OnDatabaseChanged;
     }
