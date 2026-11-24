@@ -77,7 +77,7 @@ public sealed class MainModuleStartupTests
     }
 
     [Fact]
-    public async Task NoConfiguredDevices_StillInitializesMainAndItsNineModules()
+    public async Task NoConfiguredDevices_StillInitializesMainAndItsSevenModules()
     {
         var router = new ConfiguredMotionController(() => []);
         using var vm = new MainViewModel("operator", new FakeUserService(), null, null, null,
@@ -87,7 +87,7 @@ public sealed class MainModuleStartupTests
             await vm.InitializeMotionAsync();
             var main = vm.Modules[ModuleNames.MainModule];
             Assert.True(main.IsRunning);
-            Assert.Equal(9, main.Modules.Count);
+            Assert.Equal(7, main.Modules.Count);
             Assert.All(main.Modules.Values, module => Assert.True(module.IsRunning));
         }
         finally
@@ -103,7 +103,7 @@ public sealed class MainModuleStartupTests
         using var vm = Create(controller);
         try
         {
-            // 第二个一级模块不可初始化，验证此前启动的第一个模块也得到回收。
+            // 第二个测高模块不可初始化，验证此前启动的第一个模块也得到回收。
             await vm.Modules[ModuleNames.MTMeasureHigh].DisposeAsync();
             await vm.InitializeMotionAsync();
             Assert.Contains("MTMeasureHigh", vm.MotionStartupMessage);

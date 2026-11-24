@@ -15,23 +15,25 @@ public sealed class MainModuleRegistrationTests
         await using var main = new MainModule();
         main.Initialize(modules);
 
-        var expected = typeof(MainModule).Assembly.GetTypes()
-            .Where(type => type.Namespace == typeof(MainModule).Namespace && type != typeof(MainModule)
-                && !type.IsAbstract && typeof(ModuleBase).IsAssignableFrom(type))
-            .Select(type => type.Name).Order().ToArray();
-        Assert.Equal(24, modules.Count);
-        var childNames = new[]
+        Assert.Equal(57, modules.Count);
+        Assert.Equal(new[]
         {
-            ModuleNames.PickChipModule, ModuleNames.IDBModule, ModuleNames.FlipperToMainModule,
-            ModuleNames.MainToFlipperModule, ModuleNames.AlignerChipModule, ModuleNames.SD5SModule,
-            ModuleNames.BraidModule, ModuleNames.ClearModule,
-            ModuleNames.DropChipModule, ModuleNames.PDBModule, ModuleNames.SealingFilm,
-            ModuleNames.SDBModule, ModuleNames.CutBraidModule, ModuleNames.LoadBraid, ModuleNames.UnLoadBraid
-        };
-        Assert.Equal(expected.Concat(childNames).Order(), modules.Keys.Order());
+            ModuleNames.MeasureHighModule, ModuleNames.NozzleCheckModule, ModuleNames.WaferLoadUnLoad,
+            ModuleNames.FlipperModule, ModuleNames.MainTowerModule, ModuleNames.DebugModule, ModuleNames.MonitorModule
+        }, main.Modules.Keys);
+        Assert.Equal(new[] { ModuleNames.FTMeasureHigh, ModuleNames.MTMeasureHigh }, main.Modules[ModuleNames.MeasureHighModule].Modules.Keys);
+        Assert.Equal(new[] { ModuleNames.MTNozzleCheck, ModuleNames.FTNozzleCheck }, main.Modules[ModuleNames.NozzleCheckModule].Modules.Keys);
+        Assert.Equal(new[] { ModuleNames.WaferStageMove, ModuleNames.WaferMapPathPlanning, ModuleNames.NozzlePick, ModuleNames.EjectorPinPush },
+            modules[ModuleNames.PickChipModule].Modules.Keys);
+        Assert.Equal(new[] { ModuleNames.MarktableBeforeVision, ModuleNames.LaserModule, ModuleNames.MarktableAfterVision },
+            modules[ModuleNames.MarktableModule].Modules.Keys);
+        foreach (var parent in modules.Values.Prepend(main))
+        {
+            Assert.All(parent.Modules, pair => Assert.Same(modules[pair.Key], pair.Value));
+        }
         Assert.False(modules.ContainsKey(ModuleNames.MainModule));
         Assert.All(modules.Values, module => Assert.True(module.IsRunning));
-        Assert.Equal(9, main.Modules.Count);
+        Assert.Equal(7, main.Modules.Count);
         Assert.All(main.Modules, pair => Assert.Same(modules[pair.Key], pair.Value));
         Assert.True(main.IsRunning);
 
@@ -52,7 +54,7 @@ public sealed class MainModuleRegistrationTests
 
         Assert.Same(flipper, modules[ModuleNames.FlipperModule]);
         Assert.True(flipper.State is ModuleState.BeforeRotation or ModuleState.BeforeRotationCompleted);
-        Assert.Equal(24, modules.Count);
+        Assert.Equal(57, modules.Count);
     }
 
     [Fact]
@@ -63,7 +65,7 @@ public sealed class MainModuleRegistrationTests
         var main = Assert.IsType<MainModule>(modules[ModuleNames.MainModule]);
         main.Initialize(modules);
 
-        Assert.Equal(25, modules.Count);
+        Assert.Equal(58, modules.Count);
         Assert.All(modules, pair => Assert.Same(previous[pair.Key], pair.Value));
     }
 

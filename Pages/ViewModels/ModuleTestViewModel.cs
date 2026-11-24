@@ -56,7 +56,11 @@ public sealed class ModuleTestViewModel : ObservableObject, IDisposable
         set
         {
             if (IsBusy || value is null || !Modules.Contains(value)) return;
-            if (SetProperty(ref _selectedModule, value)) RefreshAccess();
+            if (SetProperty(ref _selectedModule, value))
+            {
+                OnPropertyChanged(nameof(ShowWaferTestControls));
+                RefreshAccess();
+            }
         }
     }
     public bool IsBusy
@@ -72,6 +76,7 @@ public sealed class ModuleTestViewModel : ObservableObject, IDisposable
         }
     }
     public bool CanSelectModule => !IsBusy;
+    public bool ShowWaferTestControls => SelectedModule?.SupportsPhaseTest(ModuleState.Loading) == true;
     public bool IsActive
     {
         get => _isActive;
@@ -102,13 +107,15 @@ public sealed class ModuleTestViewModel : ObservableObject, IDisposable
     private bool CanExecuteTest(object? parameter)
     {
         return !_closing && !IsBusy && _users.HasPermission("ModuleTest") && _canTest()
-            && SelectedModule?.CanTestPhase == true && TryGetPhase(parameter, out _);
+            && SelectedModule?.CanTestPhase == true && TryGetPhase(parameter, out var phase)
+            && SelectedModule.SupportsPhaseTest(phase);
     }
 
     private static bool TryGetPhase(object? parameter, out ModuleState phase)
     {
         return Enum.TryParse(parameter?.ToString(), out phase) &&
-            phase is ModuleState.Homing or ModuleState.BeforeRotation or ModuleState.Rotating or ModuleState.AfterRotation;
+            phase is ModuleState.Homing or ModuleState.BeforeRotation or ModuleState.Rotating or ModuleState.AfterRotation
+                or ModuleState.Loading or ModuleState.Unloading;
     }
 
     private Task ExecuteTestAsync(object? parameter)
@@ -136,6 +143,8 @@ public sealed class ModuleTestViewModel : ObservableObject, IDisposable
                 ModuleState.Homing => ModuleState.HomingCompleted,
                 ModuleState.BeforeRotation => ModuleState.BeforeRotationCompleted,
                 ModuleState.Rotating => ModuleState.RotationCompleted,
+                ModuleState.Loading => ModuleState.LoadingCompleted,
+                ModuleState.Unloading => ModuleState.UnloadingCompleted,
                 _ => ModuleState.AfterRotationCompleted
             };
             while (true)

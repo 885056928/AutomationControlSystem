@@ -8,6 +8,45 @@ namespace Tests;
 public sealed class MainProductionStagesTests
 {
     [Fact]
+    public async Task WaferHandling_AutomaticAndManualRequestsReachOnlyTheirOwnStations()
+    {
+        await using var common = new ModuleCollection();
+        var wafer = (WaferLoadUnLoad)common[ModuleNames.WaferLoadUnLoad];
+        wafer.Initialize();
+        var automatic = wafer.Modules[ModuleNames.WaferAutomaticModule];
+        var manual = wafer.Modules[ModuleNames.WaferManualModule];
+        Assert.Same(common[ModuleNames.AutomaticLoad], automatic.Modules[ModuleNames.AutomaticLoad]);
+        Assert.Same(common[ModuleNames.ManualLoad], manual.Modules[ModuleNames.ManualLoad]);
+
+        wafer.ChangeState(ModuleState.Loading);
+        await Until(() => wafer.State == ModuleState.LoadingCompleted);
+        Assert.Equal(1, common[ModuleNames.AutomaticLoad].StateCompletionCount);
+        Assert.Equal(0, common[ModuleNames.AutomaticUnload].StateCompletionCount);
+        Assert.Equal(0, manual.StateCompletionCount);
+
+        wafer.ChangeState(ModuleState.Unloading);
+        await Until(() => wafer.State == ModuleState.UnloadingCompleted);
+        Assert.Equal(1, common[ModuleNames.AutomaticUnload].StateCompletionCount);
+
+        var users = new FakeUserService();
+        Assert.True(users.Authenticate("engineer", "123456"));
+        using var viewModel = new Pages.ViewModels.ModuleTestViewModel(common, users, () => true);
+        viewModel.SelectedModule = manual;
+        Assert.True(viewModel.ShowWaferTestControls);
+        var command = Assert.IsType<Common.Mvvm.AsyncRelayCommand>(viewModel.TestCommand);
+        Assert.False(command.CanExecute(ModuleState.Rotating));
+        await command.ExecuteAsync(ModuleState.Loading).WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.Equal(ModuleState.LoadingCompleted, manual.State);
+        Assert.Equal(1, common[ModuleNames.ManualLoad].StateCompletionCount);
+        Assert.Equal(0, common[ModuleNames.ManualUnload].StateCompletionCount);
+        await command.ExecuteAsync(ModuleState.Unloading).WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.Equal(ModuleState.UnloadingCompleted, manual.State);
+        Assert.Equal(1, common[ModuleNames.ManualUnload].StateCompletionCount);
+        Assert.Equal(1, common[ModuleNames.AutomaticLoad].StateCompletionCount);
+        Assert.Equal(1, common[ModuleNames.AutomaticUnload].StateCompletionCount);
+    }
+
+    [Fact]
     public async Task Checks_MustCompleteBeforeTowerProductionStarts()
     {
         await using var common = new ModuleCollection(Array.Empty<ModuleBase>());

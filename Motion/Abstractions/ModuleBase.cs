@@ -41,8 +41,11 @@ public abstract class ModuleBase : IAsyncDisposable
         }
     }
 
-    /// <summary>模块名称，与具体类名一致，用于模块集合中的字符串查找。</summary>
-    public string Name => GetType().Name;
+    /// <summary>注册时指定的唯一标识，供同类型的多个工位实例分别查找。</summary>
+    internal string? RegistrationName { get; init; }
+
+    /// <summary>模块标识，未指定注册名称时使用具体类名。</summary>
+    public string Name => RegistrationName ?? GetType().Name;
 
     /// <summary>当前模块独立的子模块集合，与公共集合共享实例；初始化及释放沿该集合递归执行。</summary>
     public ModuleCollection Modules { get; } = new ModuleCollection(Array.Empty<ModuleBase>());
@@ -139,11 +142,15 @@ public abstract class ModuleBase : IAsyncDisposable
         }
     }
 
+    /// <summary>判断该模块提供哪些独立阶段测试。上下料模式可提供额外的上料与下料入口。</summary>
+    public virtual bool SupportsPhaseTest(ModuleState state) =>
+        state is ModuleState.Homing or ModuleState.BeforeRotation or ModuleState.Rotating or ModuleState.AfterRotation;
+
     /// <summary>仅请求一个阶段测试并返回完成次数基线，业务仍在原模块线程执行，不直接调用设备动作。</summary>
     public long RequestPhaseTest(ModuleState state)
     {
-        if (state is not (ModuleState.Homing or ModuleState.BeforeRotation or ModuleState.Rotating or ModuleState.AfterRotation))
-            throw new ArgumentOutOfRangeException(nameof(state), "仅支持回零及三个旋转阶段测试。");
+        if (!SupportsPhaseTest(state))
+            throw new ArgumentOutOfRangeException(nameof(state), "当前模块不支持此阶段测试。");
         if (!CanTestPhase) throw new InvalidOperationException($"模块 {Name} 或子模块尚未就绪，或仍有未完成流程。");
         long baseline;
         lock (_lifecycleGate)
@@ -285,7 +292,7 @@ public abstract class ModuleBase : IAsyncDisposable
             _thread = new Thread(() => RunLoop(token, completion))
             {
                 IsBackground = true,
-                Name = GetType().Name + ".Loop"
+                Name = Name + ".Loop"
             };
             try
             {

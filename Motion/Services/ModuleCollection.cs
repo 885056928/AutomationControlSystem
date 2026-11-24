@@ -2,44 +2,19 @@ using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 using Motion.Abstractions;
 using Motion.MainModules;
-using Motion.SubModules;
+using Motion.Models;
 
 namespace Motion.Services;
 
-/// <summary>持有业务模块，通过区分大小写的类名查找，并负责集合中模块的异步释放。</summary>
+/// <summary>持有业务模块，通过区分大小写的注册标识查找，并负责集合中模块的异步释放。</summary>
 /// <remarks>构造仅创建模块实例，不启动线程；同一集合中的查找始终返回同一个实例。</remarks>
 public sealed class ModuleCollection : IReadOnlyDictionary<string, ModuleBase>, IAsyncDisposable
 {
     public ModuleCollection()
-        : this(new ModuleBase[]
-        {
-            new MainModule(),
-            new AlignerChipModule(),
-            new BraidModule(),
-            new ClearModule(),
-            new CutBraidModule(),
-            new DebugModule(),
-            new DropChipModule(),
-            new FTMeasureHigh(),
-            new FTNozzleCheck(),
-            new FlipperModule(),
-            new FlipperToMainModule(),
-            new IDBModule(),
-            new LoadBraid(),
-            new MTMeasureHigh(),
-            new MTNozzleCheck(),
-            new MainToFlipperModule(),
-            new MainTowerModule(),
-            new MonitorModule(),
-            new PDBModule(),
-            new PickChipModule(),
-            new SD5SModule(),
-            new SDBModule(),
-            new SealingFilm(),
-            new UnLoadBraid(),
-            new WaferLoadUnLoad(),
-        })
+        : this(Array.Empty<ModuleBase>())
     {
+        var main = AddIfMissing<MainModule>(ModuleNames.MainModule);
+        main.RegisterModules(this);
     }
 
     /// <summary>使用指定实例创建集合，允许传入空集合，由主模块初始化时补齐一级模块。</summary>
@@ -68,7 +43,7 @@ public sealed class ModuleCollection : IReadOnlyDictionary<string, ModuleBase>, 
         }
     }
 
-    /// <summary>全部模块名称，值与 ModuleNames 中的常量一致。</summary>
+    /// <summary>全部模块标识。同名工位的标识包含所属编带编号。</summary>
     public IEnumerable<string> Keys
     {
         get
@@ -126,7 +101,7 @@ public sealed class ModuleCollection : IReadOnlyDictionary<string, ModuleBase>, 
             {
                 return existing as TModule ?? throw new InvalidOperationException($"模块 {name} 的已注册类型与 {typeof(TModule).Name} 不一致。");
             }
-            var module = new TModule();
+            var module = new TModule { RegistrationName = name };
             _modules.Add(name, module);
             return module;
         }

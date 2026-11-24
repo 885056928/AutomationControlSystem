@@ -7,6 +7,7 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/Pages;component/Resources/MotionControlStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="WaferTestVisibility"/>
             <Style x:Key="ModuleSelectorItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
                 <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
                 <Setter Property="Padding" Value="10,7"/>
@@ -53,6 +54,10 @@
                         <Button Content="{DynamicResource ModuleTest_Before}" Command="{Binding TestCommand}" CommandParameter="BeforeRotation"/>
                         <Button x:Name="RotationTestButton" Content="{DynamicResource ModuleTest_Rotation}" Command="{Binding TestCommand}" CommandParameter="Rotating"/>
                         <Button Content="{DynamicResource ModuleTest_After}" Command="{Binding TestCommand}" CommandParameter="AfterRotation"/>
+                        <Button Content="{DynamicResource ModuleTest_Load}" Command="{Binding TestCommand}" CommandParameter="Loading"
+                                Visibility="{Binding ShowWaferTestControls, Converter={StaticResource WaferTestVisibility}}"/>
+                        <Button Content="{DynamicResource ModuleTest_Unload}" Command="{Binding TestCommand}" CommandParameter="Unloading"
+                                Visibility="{Binding ShowWaferTestControls, Converter={StaticResource WaferTestVisibility}}"/>
                         <Button Content="{DynamicResource ModuleTest_Stop}" Command="{Binding StopCommand}" Foreground="{DynamicResource DangerBrush}"/>
                     </WrapPanel>
                     <TextBlock Text="{Binding Feedback}" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"/>

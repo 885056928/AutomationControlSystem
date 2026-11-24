@@ -422,6 +422,8 @@
     <sys:String x:Key="ModuleTest_Stop">Stop test</sys:String>
     <sys:String x:Key="ModuleTest_Clear">Clear history</sys:String>
     <sys:String x:Key="ModuleTest_Export">Export history</sys:String>
+    <sys:String x:Key="ModuleTest_Load">Test loading</sys:String>
+    <sys:String x:Key="ModuleTest_Unload">Test unloading</sys:String>
     <sys:String x:Key="ModuleTest_Log">Test history (latest 200 entries)</sys:String>
     <sys:String x:Key="ModuleTest_Ready">Select a module and phase. Tests require initialized modules and no active production or reset.</sys:String>
     <sys:String x:Key="ModuleTest_Running">Test running; waiting for this phase to complete.</sys:String>

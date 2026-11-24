@@ -161,13 +161,13 @@ public sealed class FlipperModuleTests
         await using var main = new MainModule();
         main.Initialize(common);
         var flipper = Assert.IsType<FlipperModule>(main.Modules[ModuleNames.FlipperModule]);
-        Assert.Equal(3, flipper.Modules.Count);
-        foreach (var name in new[] { ModuleNames.PickChipModule, ModuleNames.IDBModule, ModuleNames.FlipperToMainModule })
+        Assert.Equal(4, flipper.Modules.Count);
+        foreach (var name in new[] { ModuleNames.PickChipModule, ModuleNames.IDBModule, ModuleNames.FlipperToMainModule, ModuleNames.FlipperCleanModule })
         {
             Assert.Same(common[name], flipper.Modules[name]);
             Assert.True(flipper.Modules[name].IsRunning);
         }
-        Assert.Equal(9, main.Modules.Count);
+        Assert.Equal(7, main.Modules.Count);
     }
 
     [Fact]
@@ -178,7 +178,7 @@ public sealed class FlipperModuleTests
         {
             flipper.Initialize();
             var children = flipper.Modules.Values.ToArray();
-            Assert.Equal(3, children.Length);
+            Assert.Equal(4, children.Length);
             flipper.Initialize();
             Assert.Equal(children, flipper.Modules.Values);
             Assert.All(children, child => Assert.True(child.IsRunning));

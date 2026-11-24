@@ -424,6 +424,8 @@
     <sys:String x:Key="ModuleTest_Stop">停止测试</sys:String>
     <sys:String x:Key="ModuleTest_Clear">清除记录</sys:String>
     <sys:String x:Key="ModuleTest_Export">导出记录</sys:String>
+    <sys:String x:Key="ModuleTest_Load">上料测试</sys:String>
+    <sys:String x:Key="ModuleTest_Unload">下料测试</sys:String>
     <sys:String x:Key="ModuleTest_Log">测试记录（最近 200 条）</sys:String>
     <sys:String x:Key="ModuleTest_Ready">选择模块和阶段。模块初始化完成且生产、复位均未运行时可测试。</sys:String>
     <sys:String x:Key="ModuleTest_Running">测试执行中，等待本次流程完成。</sys:String>

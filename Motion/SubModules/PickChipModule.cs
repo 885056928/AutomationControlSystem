@@ -1,13 +1,16 @@
 using Motion.Abstractions;
+using Motion.Models;
+using Motion.Services;
 
 namespace Motion.SubModules;
 
-/// <summary>副塔模块下的挑料二级模块。</summary>
-public class PickChipModule : ModuleBase
+public class PickChipModule : ModuleGroup
 {
-    /// <summary>初始化自身集合中的模块，再启动本模块循环线程；重复调用不额外创建线程。</summary>
-    public override void Initialize()
+    protected override void ConfigureChildren(ModuleCollection? common)
     {
-        base.Initialize();
+        AddChild<StationModule>(common, ModuleNames.WaferStageMove);
+        AddChild<StationModule>(common, ModuleNames.WaferMapPathPlanning);
+        AddChild<StationModule>(common, ModuleNames.NozzlePick);
+        AddChild<StationModule>(common, ModuleNames.EjectorPinPush);
     }
 }

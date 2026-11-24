@@ -39,45 +39,19 @@ ConfiguredMotionController 延迟创建启动注册表，依 ControllerId 串行
 
 ## 设备业务模块
 
-`MainModules` 存放主模块及保留的一级模块（共 10 个类），命名空间为 `Motion.MainModules`；`SubModules` 存放子模块（共 15 个类），命名空间为 `Motion.SubModules`。AlignerChipModule、FlipperToMainModule、SD5SModule 已从 MainModules 移入 SubModules，并同步修改命名空间；下方保留业务逻辑层级说明，不据文件位置另行指定上级模块。每个模块独立一个同名 C# 文件，中文注释说明用途及所属层级，类名称沿用需求中的拼写。
+MainModule 下设上下料、测高、吸嘴检测、副塔、主塔、调试及硬件监控七个分支。公共集合共 58 个实例，父模块的私有集合引用相同实例。模块测试可在列表中按唯一标识选择工位。
 
-公共基类位于 `Abstractions/ModuleBase.cs`，完整类型名为 `Motion.Abstractions.ModuleBase`。该类为抽象类，主模块及所有一级、二级和以下模块（共 25 个类）统一直接继承它。基类提供每个模块实例独立的循环线程及初始化、启动、协作退出和异步释放入口；构造时不启动线程。
+- `WaferLoadUnLoad` 包含 `WaferAutomaticModule` 和 `WaferManualModule`，各有独立的上料、下料工位。生产使用自动模式。模块测试选中对应模式后可单独触发上料或下料测试。
+- `MeasureHighModule` 与 `NozzleCheckModule` 各管理主、副塔的检查。生产启动时等待两组全部通过，再进入上料。检查失败时保留出错模块并恢复空闲。
+- `FlipperModule` 包含挑料 `PickChipModule`、正面检测 `IDBModule`、交接 `FlipperToMainModule` 和副塔清料 `FlipperCleanModule`。挑料下设晶圆台移动、WaferMap 路径规划、吸嘴取料及刺针顶料。
+- `MainTowerModule` 包含交接 `MainToFlipperModule`、返工、两套碰撞与吸嘴校正、两次芯片测试、打标、正面视觉、两处侧边检测、两套编带及清料 `ClearModule`。打标下设打标前视觉、激光打标与打标后视觉。
+- `TableReelModule1` 和 `TableReelModule2` 各有放料、背面检测、封膜、封膜视觉、切带、供料、收料七个工位。两套分别持有自己的模块实例，使用 `TableReelModule1.DropModule`、`TableReelModule2.DropModule` 这样的标识区分。
 
-逻辑层级如下（二级及以下类统一放在 SubModules，不额外创建多层目录）：
-
-```text
-MainModule（主模块）
-├─ FTMeasureHigh（副塔测高）
-├─ MTMeasureHigh（主塔测高）
-├─ FTNozzleCheck（副塔吸嘴检测）
-├─ MTNozzleCheck（主塔吸嘴检测）
-├─ WaferLoadUnLoad（上下料）
-├─ FlipperModule（副塔）
-│  ├─ PickChipModule（挑料）
-│  ├─ IDBModule（正面检测）
-│  └─ FlipperToMainModule（副塔向主塔交接）
-├─ MainTowerModule（主塔）
-│  ├─ MainToFlipperModule（主塔向副塔交接）
-│  ├─ AlignerChipModule（校正）
-│  ├─ SD5SModule（SD5S）
-│  ├─ BraidModule（编带）
-│  │  ├─ DropChipModule（放料）
-│  │  ├─ PDBModule（背面检测）
-│  │  ├─ SealingFilm（封合）
-│  │  ├─ SDBModule（封合检测）
-│  │  ├─ CutBraidModule（切带）
-│  │  ├─ LoadBraid（放卷）
-│  │  └─ UnLoadBraid（收卷）
-│  └─ ClearModule（清料）
-├─ DebugModule（调试）
-└─ MonitorModule（硬件）
-```
-
-当前提供模块类骨架、层级说明、公共集合和各模块的私有集合。MainModule 初始化时登记并初始化 9 个一级模块，副塔同时登记并初始化其三个子模块，主塔登记并初始化其五个子模块；其余模块的下级业务组合及具体设备动作尚待补充。现有控制器、轴/IO 路由和启动流程保持原有行为。
+生产沿用检查、自动上料、主副塔阶段循环、自动下料的顺序，首轮只执行旋转后。新工位目前使用空阶段骨架。轴与 IO 地址、视觉及激光接口、主副塔交接握手，以及具体工位动作顺序需按现场条件接入。
 
 ## 模块循环线程
 
-每个 ModuleBase 实例在构造时不创建线程，调用 Initialize() 或 Start() 后创建一个具名后台 Thread。重复启动不会额外创建线程，正常退出后可通过 Start() 重新创建线程。所有 25 个业务模块继承这一能力；显式构造 ModuleCollection 会创建全部模块，Main 程序登录后、显示主窗口前，待运控初始化成功或确认无设备配置后，自动初始化主模块及其私有的 9 个一级模块；副塔下属三个及主塔下属五个 SubModules 模块随所属塔模块递归启动，编带下属七个工位随编带递归启动，默认公共集合中全部 25 个业务模块均接入整机初始化链路。
+每个 ModuleBase 实例在构造时不创建线程，调用 Initialize() 或 Start() 后创建一个具名后台 Thread。重复启动不会额外创建线程，正常退出后可通过 Start() 重新创建线程。默认 ModuleCollection 组装 58 个实例，Main 登录并完成运控初始化后递归启动。
 
 - Initialize()：先依次初始化私有 Modules 集合中的全部模块，再启动当前模块的循环线程。
 - Start()：启动；线程仍在运行时直接返回，退出等待期间拒绝重新启动。
@@ -143,13 +117,9 @@ MainModule 显式重写 Initialize()、ExecuteLoopAction(ModuleState, Cancellati
 
 MainModule 通过重写循环单轮业务入口 ExecuteLoopAction 判断是否回零（Homing）和是否运行（Rotating），分别执行 ExecuteHome 和 ExecuteRotation；其他状态保持等待，不自动执行旋转前、旋转后或空闲动作。阶段判断依据仍为基类传入的状态快照；IsRunPaused 在基类中递归暂停三个旋转阶段动作，不改变执行阶段；IsRunning 仍表示循环线程存活。完成状态不重复执行动作，线程取消、异常、10ms 周期间隔及状态完成回填仍由基类统一处理。其他模块沿用基类原有五阶段分发，ExecuteCycle 通用周期扩展仍在判断之后每轮执行。
 
-全部 25 个具体业务模块均显式重写 Initialize()，调用 base.Initialize() 依次初始化自己集合中的模块，再启动自身循环线程；重复初始化不额外创建线程，初始化不自动下发设备动作。每个模块的 Modules 集合独立保存，默认均为空。
-
 ## 模块名称与集合
 
-`ModuleBase.Name` 为只读名称，取具体类名，例如 MainModule 的名称为 "MainModule"。`Models/ModuleNames.cs` 提供全部 25 个模块的同名字符串常量，使用 nameof 与对应类名保持一致。
-
-`Services/ModuleCollection.cs` 实现 IReadOnlyDictionary<string, ModuleBase>，构造时创建全部 25 个模块，支持字符串索引、ContainsKey、TryGetValue 及遍历。名称区分大小写；未知名称的索引访问抛出 KeyNotFoundException，TryGetValue 返回 false。调用方通过只读字典访问注册项，主模块初始化时可补齐缺少的一级模块；同一集合重复查找返回同一实例，不同集合各自持有独立实例。
+`ModuleBase.Name` 是只读注册标识，未指定时取具体类名。公共集合支持区分大小写的字符串索引、ContainsKey、TryGetValue 和遍历。两套编带使用各自的工位前缀，重复查找同一标识返回同一实例。
 
 ```csharp
 using Motion.Models;
@@ -173,7 +143,7 @@ if (modules.TryGetValue("FlipperModule", out var flipper))
 
 每个 ModuleBase 实例均有独立的 `Modules` 私有模块集合，初始为空，不包含自身，也不与其他模块共用集合容器。私有集合只保存当前模块直接管理的模块；公共集合保存统一按名查找的实例。同一模块同时出现在两个集合时，引用的是同一个对象，不重复创建。
 
-MainModule.Initialize(ModuleCollection modules) 接收调用方管理的公共集合，将 MainModules 文件夹中的其他 9 个模块同时登记到公共集合和主模块的 Modules：FTMeasureHigh、MTMeasureHigh、FTNozzleCheck、MTNozzleCheck、WaferLoadUnLoad、FlipperModule、MainTowerModule、DebugModule、MonitorModule。已有实例及其状态保持不变，不重复登记自己，副塔另外登记挑料、正面检测和交接三个子模块，主塔另外登记交接、校正、SD5S、编带和清料五个子模块；其他一级模块不自动配置下级模块。
+MainModule.Initialize(ModuleCollection modules) 将七个一级分支及全部子工位登记到公共集合。各父模块只持有直接子模块。
 
 登记完毕后调用 Initialize()，由基类依次初始化私有集合中的全部模块，再启动当前模块线程；各模块同样遵循这个规则，因此已配置的子模块集合会递归初始化。Start() 和 ExitAsync() 仍只管理当前模块线程。某个子模块初始化失败会立即抛出，当前模块不继续启动；此前已启动的子模块仍由 DisposeAsync 回收。
 
@@ -188,11 +158,11 @@ main.Initialize(commonModules);
 
 var flipper = main.Modules["FlipperModule"];
 var sameFlipper = commonModules["FlipperModule"]; // 同一个已初始化的实例。
-// main.Modules 有 9 个模块；flipper.Modules 是另一个独立集合，目前为空。
+// main.Modules 有七个分支，flipper.Modules 单独持有四个直接工位。
 // 离开作用域先释放 main 及其子模块，再释放公共集合。
 ```
 
-ModuleCollection(IEnumerable<ModuleBase>) 支持显式提供初始实例或空集合；无参构造仍默认创建全部 25 个模块，各模块自身的 Modules 则全部为空。使用默认完整集合时，可通过 `((MainModule)commonModules["MainModule"]).Initialize(commonModules)` 初始化其中的主模块；它的私有集合只加入上述 9 个实例，其他 15 个 SubModules 模块不被自动启动。
+ModuleCollection(IEnumerable<ModuleBase>) 支持显式提供已有模块或空集合，整机初始化时补齐所需分支。无参构造直接组装完整模块树，方便启动前读取全部模块。
 
 其他模块可在自己的初始化流程中使用基类 `RegisterModule<TModule>(commonModules, name)` 同时登记公共及私有集合，再调用 base.Initialize()。公共集合与私有集合必须不同；同名的不同类型或不同实例会明确报错，避免串用其他集合的模块。集合开始释放后不再接受新登记。
 
@@ -202,7 +172,7 @@ ModuleCollection(IEnumerable<ModuleBase>) 支持显式提供初始实例或空�
 
 登录成功后、显示主窗口前调用 MainViewModel.InitializeMotionAsync，先完成轴、IO、控制器连接及状态回读，再使用当前会话公共集合中的 MainModule 调用 Initialize(Modules)。未配置需要连接的设备也允许初始化业务模块；连接失败、用户已退出登录或关闭已开始时不启动业务线程。初始化复用同一任务，不重复连接或创建模块线程，也不自动回零或运动。
 
-主模块初始化失败时立即回收此前已启动的模块，将模块失败原因交给登录页显示，并将详情写入 ModuleStartup 日志，不显示未就绪的主窗口。MainViewModel.Modules 提供公共模块按名查找；其中 MainModule.Modules 仅保存自己管理的 9 个一级模块，并与公共集合共享实例。
+主模块初始化失败时立即回收此前已启动的模块，将模块失败原因交给登录页显示，并将详情写入 ModuleStartup 日志，不显示未就绪的主窗口。MainViewModel.Modules 提供公共模块按名查找；其中 MainModule.Modules 仅保存自己管理的七个一级模块，并与公共集合共享实例。
 
 窗口关闭及重新登录先阻止新的界面运控操作，等待全部业务模块及其取消回调退出，再关闭运控会话与控制器，并等待启动流程结束后允许窗口退出。模块退出失败或超时时，窗口保留并显示错误，允许再次关闭以重试；底层运控释放失败仍沿用已有记录错误后退出的行为。每次重新登录使用新的 MainViewModel 与模块集合。同步 Dispose 只解除界面订阅，调用方仍须先 await ShutdownMotionAsync。
 
@@ -272,36 +242,9 @@ MainModule.RequestSingleCycle 在运行状态已生效或已排队时接收一�
 
 ## 主模块完整生产流程
 
-1. 启动时触发主塔测高、副塔测高、主塔吸嘴检测、副塔吸嘴检测，使用各检查模块的 `ExecuteRotation` 入口，等待四项本次运行全部完成。检查报错或模块停止时，保留模块名和原始错误，结束本次生产，等待所属模块实际空闲后由界面报告错误并恢复“开始”。主线程保留；用户再次开始时可重试故障检查模块。
+1. 启动时触发测高和吸嘴检测组的 `ExecuteRotation`，等待四项本次运行全部完成。检查报错或模块停止时，保留模块名和原始错误，结束本次生产，等待所属模块实际空闲后由界面报告错误并恢复“开始”。主线程保留；用户再次开始时可重试故障检查模块。
 2. 触发 `WaferLoadUnLoad` 的 `Loading`，由 `ExecuteLoad` 执行上料，确认 `LoadingCompleted` 和本次完成计数后进入旋转。
 3. 主塔、副塔首轮仍只执行旋转后；后续依次执行旋转前、旋转中、旋转后，并在每个阶段等待两者完成。暂停保留当前进度，继续恢复；单步完成当前循环后暂停，不进入下料。
 4. 结束上料仍须暂停时确认“是”，再点击“继续”才提交结束标志。完成当前循环后触发 `WaferLoadUnLoad` 的 `Unloading`，由 `ExecuteUnload` 下料；确认本次下料真实完成后才结束生产，所属模块转为空闲，主按钮恢复“开始”。等待下料不再使用原先固定五秒超时，关闭和重新登录仍可退出等待。
 
 `Loading/LoadingCompleted/Unloading/UnloadingCompleted` 追加到枚举末尾，原状态数值不变。上料、下料和检查的空动作沿用默认完成约定，具体设备指令、参数、传感器条件仍需在对应模块重写实现；框架中的完成信号不代表已经操作真实设备。初始化、整机回零及启动后必须先复位的限制不变。
-
-
-## 副塔模块初始化、回零与生产流程
-
-`FlipperModule` 管理 `PickChipModule`（挑料）、`IDBModule`（正面检测）、`FlipperToMainModule`（副塔向主塔交接）。主模块初始化时先将三个子模块同时登记到公共集合和副塔私有集合，两处共享同一实例；随后按既有顺序先初始化子模块再启动副塔线程，主模块仍只直接持有九个一级模块。整机空公共集合现含九个一级模块、副塔三个子模块、主塔五个子模块及编带七个工位，共 24 个；默认公共集合仍为原有 25 个模块。独立调用 `FlipperModule.Initialize()` 会补齐自身缺失子模块，`Initialize(commonModules)` 支持公共集合；重复初始化不会创建新实例或重置正在执行的阶段。
-
-副塔回零向三个子模块分别下发本次回零请求，只有三者本次完成次数增加且均处于回零完成状态，才报告副塔回零完成。生产按主模块下发的旋转前、旋转中、旋转后三个阶段执行：每阶段向三个子模块各下发一次同名阶段，全部完成后才反馈副塔完成，不自行跳转到下一阶段；支持首轮只执行旋转后、暂停继续、单步和再次生产。三个子模块可以在各自的阶段方法中实现对应动作，未规定实际设备步骤前不额外假定挑料、检测、交接的跨模块动作先后顺序。
-
-等待阶段每轮先检查全部子模块线程，任一停止或故障都会保留子模块名称和原始异常向上反馈，不因其他子模块仍在等待而漏报。空闲时清除旧阶段等待记录；退出与释放沿用基类取消和递归释放机制。当前具体子模块仍为空动作默认完成，尚未接入实际轴、IO、检测算法或交接握手；流程完成不代表真实设备动作已执行。
-
-
-## 主塔模块初始化、回零与生产流程
-
-`MainTowerModule` 直接管理五个子模块：`MainToFlipperModule`（交接）、`AlignerChipModule`（校正）、`SD5SModule`、`BraidModule`（编带）、`ClearModule`（清料）。整机初始化先将五者登记到公共集合与主塔私有集合，两处共享实例，再依次初始化子模块及主塔线程；主模块仍直接持有九个一级模块。空公共集合初始化后共有 24 个模块（9 个一级模块、副塔 3 个子模块、主塔 5 个子模块、编带 7 个工位模块），默认公共集合仍为 25 个模块。支持独立初始化、公共集合初始化及重复初始化，重复调用不重置当前阶段或重复创建实例。
-
-主塔回零下发五个子模块本次回零请求并等待全部完成。旋转前、旋转中、旋转后三个生产阶段同样各下发一次、等待五者本次状态和完成计数均符合后才报告主塔完成，主塔不自行推进到下一阶段；首轮仅执行旋转后的规则保持不变。暂停继续保留阶段进度，空闲清除旧等待记录，退出与释放沿基类机制执行。任一子模块停止或故障均保留模块名及原始异常向上报告，不因其他模块尚未完成而漏报。
-
-主塔、副塔相同的子模块阶段等待逻辑复用 `ModuleBase.ExecuteChildrenPhase`，每个父模块独立持有阶段快照及计数基线。五个子模块目前仍是空动作默认完成，尚未指定实际轴、IO、校正、SD5S、编带或清料动作；具体设备步骤需在各自阶段方法中实现，不额外假定不同子模块的物理动作先后顺序。SD5S、编带和清料作为主塔直属子模块；编带另行登记并初始化自己的七个工位模块。
-
-
-## 编带模块初始化、回零与生产流程
-
-`BraidModule` 归属于主塔，直接管理七个工位：`DropChipModule`（放料）、`PDBModule`（背面检测）、`SealingFilm`（封合）、`SDBModule`（封合检测）、`CutBraidModule`（切带）、`LoadBraid`（放卷）、`UnLoadBraid`（收卷）。主塔登记编带模块时，将七个工位同步登记到公共集合和编带私有集合，复用同一实例；初始化顺序仍为子模块在前、父模块在后。独立 `Initialize()` 可补齐缺失工位，`Initialize(commonModules)` 可使用公共集合；重复调用不重置当前阶段或重复创建实例。
-
-编带回零只下发一次本次回零请求，七个工位全部真实完成后才报告回零完成。生产按主塔下发的旋转前、旋转中、旋转后三个阶段调用，各阶段等待七者本次完成计数增加且均处于对应完成状态，再向主塔反馈完成；不自行跳转阶段。沿用首轮仅旋转后、暂停继续、单步及空闲清理规则；某工位停止或故障保留工位名和原始异常，退出及释放沿现有递归机制执行。
-
-阶段等待复用 `ModuleBase.ExecuteChildrenPhase`，不新增线程或定时器来等待结果。七个工位当前仍为空动作默认完成，实际放料、视觉检测、封合、切带、放卷和收卷动作、参数及互锁需在各自阶段方法中实现；在设备步骤未明确前不假定七个工位之间的实际运动顺序或下发设备指令。

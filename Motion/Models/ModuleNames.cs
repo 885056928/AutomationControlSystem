@@ -1,8 +1,38 @@
 namespace Motion.Models;
 
-/// <summary>设备业务模块的名称常量，值与模块类名一致。</summary>
+/// <summary>设备业务模块的注册标识，允许同一类型按工位分别注册。</summary>
 public static class ModuleNames
 {
+    public const string MarktableBeforeVision = nameof(MarktableBeforeVision);
+    public const string LaserModule = nameof(LaserModule);
+    public const string MarktableAfterVision = nameof(MarktableAfterVision);
+    public const string WaferStageMove = nameof(WaferStageMove);
+    public const string WaferMapPathPlanning = nameof(WaferMapPathPlanning);
+    public const string NozzlePick = nameof(NozzlePick);
+    public const string EjectorPinPush = nameof(EjectorPinPush);
+    public const string FlipperCleanModule = nameof(FlipperCleanModule);
+    public const string DetapeModule = nameof(DetapeModule);
+    public const string BumpAlignerModule1 = nameof(BumpAlignerModule1);
+    public const string AlignerModule1 = nameof(AlignerModule1);
+    public const string TestModule1 = nameof(TestModule1);
+    public const string TestModule2 = nameof(TestModule2);
+    public const string MarktableModule = nameof(MarktableModule);
+    public const string BumpAlignerModule2 = nameof(BumpAlignerModule2);
+    public const string AlignerModule2 = nameof(AlignerModule2);
+    public const string BumpVisionModule = nameof(BumpVisionModule);
+    public const string SideWall1 = nameof(SideWall1);
+    public const string SideWall2 = nameof(SideWall2);
+    public const string TableReelModule1 = nameof(TableReelModule1);
+    public const string TableReelModule2 = nameof(TableReelModule2);
+    public const string MeasureHighModule = nameof(MeasureHighModule);
+    public const string NozzleCheckModule = nameof(NozzleCheckModule);
+    public const string WaferAutomaticModule = nameof(WaferAutomaticModule);
+    public const string WaferManualModule = nameof(WaferManualModule);
+    public const string AutomaticLoad = nameof(AutomaticLoad);
+    public const string AutomaticUnload = nameof(AutomaticUnload);
+    public const string ManualLoad = nameof(ManualLoad);
+    public const string ManualUnload = nameof(ManualUnload);
+
     /// <summary>设备主模块，提供整机初始化、回零及旋转中的流程入口。</summary>
     public const string MainModule = nameof(MainModules.MainModule);
 

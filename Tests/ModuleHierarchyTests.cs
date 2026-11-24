@@ -9,12 +9,12 @@ namespace Tests;
 public sealed class ModuleHierarchyTests
 {
     [Fact]
-    public async Task EveryModule_HasAnIndependentInitiallyEmptyCollection()
+    public async Task EveryModule_HasAnIndependentChildCollection()
     {
         await using var common = new ModuleCollection();
         var collections = common.Values.Select(module => module.Modules).ToArray();
-        Assert.Equal(25, collections.Distinct(ReferenceEqualityComparer.Instance).Count());
-        Assert.All(collections, collection => Assert.Empty(collection));
+        Assert.Equal(common.Count, collections.Distinct(ReferenceEqualityComparer.Instance).Count());
+        Assert.All(common.Values, module => Assert.False(module.IsRunning));
     }
 
     [Fact]
@@ -26,10 +26,10 @@ public sealed class ModuleHierarchyTests
         {
             main.Initialize(common);
             Assert.All(main.Modules.Values, module => Assert.True(module.IsRunning));
-            Assert.Equal(3, main.Modules[ModuleNames.FlipperModule].Modules.Count);
-            Assert.Equal(5, main.Modules[ModuleNames.MainTowerModule].Modules.Count);
-            Assert.Equal(7, main.Modules[ModuleNames.MainTowerModule].Modules[ModuleNames.BraidModule].Modules.Count);
-            Assert.All(main.Modules.Values.Where(module => module is not (FlipperModule or MainTowerModule)), module => Assert.Empty(module.Modules));
+            Assert.Equal(4, main.Modules[ModuleNames.FlipperModule].Modules.Count);
+            Assert.Equal(15, main.Modules[ModuleNames.MainTowerModule].Modules.Count);
+            Assert.Equal(7, main.Modules[ModuleNames.MainTowerModule].Modules[ModuleNames.TableReelModule1].Modules.Count);
+            Assert.All(main.Modules.Values.Where(module => module is DebugModule or MonitorModule), module => Assert.Empty(module.Modules));
         }
         finally
         {

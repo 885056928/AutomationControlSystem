@@ -1,4 +1,3 @@
-using System.Reflection;
 using Motion.MainModules;
 using Motion.Models;
 using Motion.Services;
@@ -12,20 +11,12 @@ public sealed class ModuleCollectionTests
     public async Task DefaultCollection_RegistersAllNamedModulesWithoutStartingThreads()
     {
         await using var modules = new ModuleCollection();
-        var names = typeof(ModuleNames).GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Where(field => field.IsLiteral && field.FieldType == typeof(string))
-            .Select(field => (string)field.GetRawConstantValue()!).ToArray();
-
-        Assert.Equal(25, modules.Count);
-        Assert.Equal(modules.Count, names.Length);
-        Assert.Equal(names.Order(), modules.Keys.Order());
-        foreach (var name in names)
+        Assert.Equal(58, modules.Count);
+        foreach (var (name, module) in modules)
         {
-            Assert.True(modules.TryGetValue(name, out var module));
-            Assert.NotNull(module);
-            Assert.Same(module, modules[name]);
+            Assert.True(modules.TryGetValue(name, out var found));
+            Assert.Same(module, found);
             Assert.Equal(name, module.Name);
-            Assert.Equal(name, module.GetType().Name);
             Assert.False(module.IsRunning);
         }
         Assert.IsType<MainModule>(modules["MainModule"]);
@@ -39,7 +30,7 @@ public sealed class ModuleCollectionTests
         Assert.Null(missing);
         Assert.Throws<KeyNotFoundException>(() => modules["UnknownModule"]);
         Assert.Throws<ArgumentNullException>(() => modules[null!]);
-        Assert.Equal(25, modules.Count);
+        Assert.Equal(58, modules.Count);
     }
 
     [Fact]

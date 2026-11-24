@@ -34,7 +34,7 @@ public sealed class MainRunStateTests
                     await vm.InitializeMotionAsync();
                     await MainResetTestHelper.CompleteResetAsync(vm);
                     var main = (MainModule)vm.Modules[ModuleNames.MainModule];
-                    await main.Modules[ModuleNames.MTMeasureHigh].ExitAsync();
+                    await vm.Modules[ModuleNames.MTMeasureHigh].ExitAsync();
                     await Assert.IsType<AsyncRelayCommand>(vm.SpecialActionCommand).ExecuteAsync("Start");
                     await WaitUntil(() => !vm.IsRunActive);
                     Assert.True(main.IsProductionIdle);

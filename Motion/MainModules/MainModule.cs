@@ -90,24 +90,27 @@ public class MainModule : ModuleBase
         base.Initialize();
     }
 
-    /// <summary>将 MainModules 中的其他模块同时登记到公共与私有集合，再依次初始化。</summary>
+    /// <summary>将七个一级分支及其下属工位登记到公共与各父模块集合，再递归初始化。</summary>
     /// <remarks>两个集合共享实例；已有实例保持原有状态，公共集合由调用方负责释放。</remarks>
     public void Initialize(ModuleCollection modules)
+    {
+        RegisterModules(modules);
+        Initialize();
+    }
+
+    /// <summary>在启动线程前组装完整层级，让模块测试列表和生产流程访问同一批实例。</summary>
+    internal void RegisterModules(ModuleCollection modules)
     {
         ArgumentNullException.ThrowIfNull(modules);
 
         // 主模块不向集合注册自身，避免误创建另一个主模块或递归初始化。
-        RegisterModule<FTMeasureHigh>(modules, ModuleNames.FTMeasureHigh);
-        RegisterModule<MTMeasureHigh>(modules, ModuleNames.MTMeasureHigh);
-        RegisterModule<FTNozzleCheck>(modules, ModuleNames.FTNozzleCheck);
-        RegisterModule<MTNozzleCheck>(modules, ModuleNames.MTNozzleCheck);
-        RegisterModule<WaferLoadUnLoad>(modules, ModuleNames.WaferLoadUnLoad);
+        RegisterModule<MeasureHighModule>(modules, ModuleNames.MeasureHighModule).RegisterModules(modules);
+        RegisterModule<NozzleCheckModule>(modules, ModuleNames.NozzleCheckModule).RegisterModules(modules);
+        RegisterModule<WaferLoadUnLoad>(modules, ModuleNames.WaferLoadUnLoad).RegisterModules(modules);
         RegisterModule<FlipperModule>(modules, ModuleNames.FlipperModule).RegisterModules(modules);
         RegisterModule<MainTowerModule>(modules, ModuleNames.MainTowerModule).RegisterModules(modules);
         RegisterModule<DebugModule>(modules, ModuleNames.DebugModule);
         RegisterModule<MonitorModule>(modules, ModuleNames.MonitorModule);
-
-        Initialize();
     }
 
     /// <summary>重写主模块的循环业务，只判断是否回零及是否运行，其他状态保持等待。</summary>
@@ -245,10 +248,14 @@ public class MainModule : ModuleBase
                 if (_stageChildren is null)
                 {
                     Volatile.Write(ref _lastProductionError, null);
-                    _stageChildren = Modules.Values.Where(module => module is MTMeasureHigh or FTMeasureHigh or MTNozzleCheck or FTNozzleCheck).ToArray();
+                    _stageChildren = Modules.Values.Where(module => module is MeasureHighModule or NozzleCheckModule
+                        or MTMeasureHigh or FTMeasureHigh or MTNozzleCheck or FTNozzleCheck).ToArray();
                     // 检查故障后允许用户再次开始重试；只在新的人工启动边界重启已故障的检查模块。
                     foreach (var module in _stageChildren)
+                    {
                         if (!module.IsRunning && module.LastException is not null) module.Initialize();
+                        if (module is StartupCheckGroup group) group.PrepareCheck();
+                    }
                 }
                 if (RunProductionStage(ModuleState.Rotating, ModuleState.RotationCompleted)) AdvanceProductionStage(ProductionStage.Loading);
                 return false;
@@ -281,7 +288,12 @@ public class MainModule : ModuleBase
     private bool RunProductionStage(ModuleState requested, ModuleState completed)
     {
         var children = _stageChildren!;
-        foreach (var child in children) EnsureChildRunning(child);
+        foreach (var child in children)
+        {
+            EnsureChildRunning(child);
+            if (child is StartupCheckGroup { CheckError: { } error })
+                throw new InvalidOperationException(error.Message, error);
+        }
         if (!_stageRequested)
         {
             _stageBaseline = children.Select(module => module.StateCompletionCount).ToArray();

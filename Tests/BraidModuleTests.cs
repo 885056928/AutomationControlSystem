@@ -215,15 +215,25 @@ public sealed class BraidModuleTests
         await using var main = new MainModule();
         main.Initialize(common);
         var tower = main.Modules[ModuleNames.MainTowerModule];
-        var braid = Assert.IsType<Braid>(tower.Modules[ModuleNames.BraidModule]);
-        Assert.Equal(7, braid.Modules.Count);
-        foreach (var name in new[] { ModuleNames.DropChipModule, ModuleNames.PDBModule, ModuleNames.SealingFilm, ModuleNames.SDBModule, ModuleNames.CutBraidModule, ModuleNames.LoadBraid, ModuleNames.UnLoadBraid })
+        var first = Assert.IsType<Braid>(tower.Modules[ModuleNames.TableReelModule1]);
+        var second = Assert.IsType<Braid>(tower.Modules[ModuleNames.TableReelModule2]);
+        var stations = new[] { "DropModule", "PocketBackVision", "SealingFilmModule", "SealingVision", "CutModule", "LoadBraidModule", "UnLoadBraidModule" };
+        Assert.Equal(stations.Length, first.Modules.Count);
+        Assert.Equal(stations.Length, second.Modules.Count);
+        foreach (var station in stations)
         {
-            Assert.Same(common[name], braid.Modules[name]);
-            Assert.True(braid.Modules[name].IsRunning);
-            Assert.False(tower.Modules.ContainsKey(name));
+            var left = first.Modules[$"{first.Name}.{station}"];
+            var right = second.Modules[$"{second.Name}.{station}"];
+            Assert.NotSame(left, right);
+            Assert.Same(common[left.Name], left);
+            Assert.Same(common[right.Name], right);
+            Assert.True(left.IsRunning);
+            Assert.True(right.IsRunning);
         }
-        Assert.Equal(5, tower.Modules.Count);
-        Assert.Equal(9, main.Modules.Count);
+
+        first.ChangeState(ModuleState.BeforeRotation);
+        await Until(() => first.State == ModuleState.BeforeRotationCompleted);
+        Assert.All(first.Modules.Values, child => Assert.Equal(1, child.StateCompletionCount));
+        Assert.All(second.Modules.Values, child => Assert.Equal(0, child.StateCompletionCount));
     }
 }
