@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.IO;
 using BasicConfig.Models;
 using BasicConfig.Services;
@@ -7,12 +6,12 @@ using Microsoft.Win32;
 
 namespace BasicConfig.ViewModels;
 
-/// <summary>Main 和 Tool 共用的示教点编辑器，保存与轴运动相互独立。</summary>
+/// <summary>Main 只读加载示教点，Tool 可选择文件并维护示教点。</summary>
 public sealed class TeachPointConfigViewModel : ObservableObject
 {
-    public TeachPointConfigViewModel(bool canChooseFile = false, string? configPath = null)
+    public TeachPointConfigViewModel(bool canEditPoints = false, string? configPath = null)
     {
-        CanChooseFile = canChooseFile;
+        CanEditPoints = canEditPoints;
         _filePath = new TeachPointConfigService(configPath).ConfigPath;
         BrowseCommand = new RelayCommand(Browse, CanBrowse);
         LoadCommand = new RelayCommand(Load, CanLoad);
@@ -42,7 +41,7 @@ public sealed class TeachPointConfigViewModel : ObservableObject
     private bool _deletePending;
     private bool _hasLoaded;
 
-    public bool CanChooseFile { get; }
+    public bool CanEditPoints { get; }
     public string DisplayPath => _filePath;
     public string Status { get => _status; private set => SetProperty(ref _status, value); }
     public IReadOnlyList<TeachPointConfiguration> Points { get => _points; private set => SetProperty(ref _points, value); }
@@ -56,7 +55,6 @@ public sealed class TeachPointConfigViewModel : ObservableObject
         }
     }
     public TeachPointDraft? Draft => _draft;
-    public AxisConfiguration? DraftAxis => Draft?.Axis;
     public bool IsEditing => _draft is not null;
     public bool IsDeletePending => _deletePending;
     public bool CanNavigate => !_locked && !IsEditing && !IsDeletePending;
@@ -85,18 +83,18 @@ public sealed class TeachPointConfigViewModel : ObservableObject
     #region 方法
     public void LoadOnEntry()
     {
-        if (!CanLoad(null) || (CanChooseFile && _hasLoaded)) return;
+        if (!CanLoad(null) || (CanEditPoints && _hasLoaded)) return;
         _hasLoaded = true;
         Run(LoadExisting);
     }
 
-    private bool CanBrowse(object? parameter) => CanChooseFile && CanNavigate;
+    private bool CanBrowse(object? parameter) => CanEditPoints && CanNavigate;
     private bool CanLoad(object? parameter) => CanNavigate;
-    private bool CanAdd(object? parameter) => CanNavigate && _service is not null && Axes.Count > 0;
+    private bool CanAdd(object? parameter) => CanEditPoints && CanNavigate && _service is not null && Axes.Count > 0;
     private bool CanEdit(object? parameter) => CanAdd(parameter) && SelectedPoint is not null;
-    private bool CanSave(object? parameter) => !IsLocked && IsEditing;
-    private bool CanDelete(object? parameter) => CanNavigate && SelectedPoint is not null;
-    private bool CanConfirmDelete(object? parameter) => !IsLocked && IsDeletePending;
+    private bool CanSave(object? parameter) => CanEditPoints && !IsLocked && IsEditing;
+    private bool CanDelete(object? parameter) => CanEditPoints && CanNavigate && SelectedPoint is not null;
+    private bool CanConfirmDelete(object? parameter) => CanEditPoints && !IsLocked && IsDeletePending;
 
     private void Browse(object? parameter)
     {
@@ -121,7 +119,7 @@ public sealed class TeachPointConfigViewModel : ObservableObject
 
     private void Load(object? parameter)
     {
-        if (CanLoad(parameter)) Run(CreateOrLoad);
+        if (CanLoad(parameter)) Run(CanEditPoints ? CreateOrLoad : LoadExisting);
     }
 
     private void CreateOrLoad()
@@ -142,7 +140,8 @@ public sealed class TeachPointConfigViewModel : ObservableObject
         RefreshCommands();
         if (!File.Exists(path))
         {
-            Status = "配置文件尚未创建。点击加载可创建空配置，或选择其他程序目录中的现有文件。";
+            Status = CanEditPoints ? "配置文件尚未创建。点击加载可创建空配置，或选择其他程序目录中的现有文件。"
+                : "未找到示教点配置文件，请在 Tool 的示教配置中维护后重新加载。";
             return;
         }
 
@@ -175,18 +174,11 @@ public sealed class TeachPointConfigViewModel : ObservableObject
         _editingPoint = point;
         var axis = point is null ? null : Axes.FirstOrDefault(item => TeachPointConfigService.MatchesAxis(point, item));
         _draft = new TeachPointDraft(point, axis);
-        _draft.PropertyChanged += OnDraftChanged;
         RefreshModes();
-    }
-
-    private void OnDraftChanged(object? sender, PropertyChangedEventArgs args)
-    {
-        if (args.PropertyName == nameof(TeachPointDraft.Axis)) OnPropertyChanged(nameof(DraftAxis));
     }
 
     private void EndEdit()
     {
-        if (_draft is not null) _draft.PropertyChanged -= OnDraftChanged;
         _draft = null;
         _editingPoint = null;
         RefreshModes();
@@ -269,7 +261,6 @@ public sealed class TeachPointConfigViewModel : ObservableObject
     private void RefreshModes()
     {
         OnPropertyChanged(nameof(Draft));
-        OnPropertyChanged(nameof(DraftAxis));
         OnPropertyChanged(nameof(IsEditing));
         OnPropertyChanged(nameof(IsDeletePending));
         OnPropertyChanged(nameof(CanNavigate));

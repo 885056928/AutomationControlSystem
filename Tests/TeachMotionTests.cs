@@ -67,24 +67,42 @@ public sealed class TeachMotionTests
     }
 
     [Fact]
-    public async Task MainEditor_CapturesActualPositionAndRejectsStaleOrInvalidSettings()
+    public async Task MainShowsReadOnlyPointsWhileToolEditsAndMainRejectsStaleTargets()
     {
         var directory = Path.Combine(Path.GetTempPath(), $"teach-{Guid.NewGuid():N}");
         try
         {
             new AxisConfigService(directory).Save([new() { AxisNo = 2, AxisName = "X", ControllerId = "Test" }]);
             var service = new TeachPointConfigService(Path.Combine(directory, TeachPointConfigService.FileName));
-            service.EnsureCreated();
             await StaTestRunner.RunAsync(() =>
             {
                 var store = new RuntimeDataStore();
                 var manager = new MotionControlManager(new SimulationMotionController(axes: [InitialAxis()]), store);
                 var session = new MotionControlSessionViewModel(manager, new FakeUserService(), null);
-                var editor = new TeachPointConfigViewModel(configPath: service.ConfigPath);
-                using var vm = new TeachControlViewModel(session, () => true, editor);
+                using var vm = new TeachControlViewModel(session, () => true, service.ConfigPath);
+                var editor = vm.Editor;
                 try
                 {
                     vm.SetActive(true);
+                    editor.LoadCommand.Execute(null);
+                    Assert.False(File.Exists(service.ConfigPath));
+
+                    var toolEditor = new TeachPointConfigViewModel(canEditPoints: true, configPath: service.ConfigPath);
+                    toolEditor.LoadCommand.Execute(null);
+                    toolEditor.AddCommand.Execute(null);
+                    var draft = Assert.IsType<TeachPointDraft>(toolEditor.Draft);
+                    draft.Axis = Assert.Single(toolEditor.Axes);
+                    draft.Name = "上料位";
+                    draft.Position = "-5";
+                    draft.Velocity = "invalid";
+                    toolEditor.SaveCommand.Execute(null);
+                    Assert.Same(draft, toolEditor.Draft);
+                    Assert.Empty(service.LoadExisting());
+                    draft.Velocity = "12";
+                    toolEditor.SaveCommand.Execute(null);
+                    Assert.Equal(-5m, Assert.Single(service.LoadExisting()).Position);
+
+                    editor.LoadCommand.Execute(null);
                     Assert.True(manager.ConnectAsync().IsCompletedSuccessfully);
                     var view = new TeachControlView { DataContext = vm };
                     view.Resources.MergedDictionaries.Add(new ResourceDictionary
@@ -97,25 +115,21 @@ public sealed class TeachMotionTests
                     var dock = Assert.IsType<DockPanel>(view.Content);
                     var editorView = Assert.Single(dock.Children.OfType<BasicConfig.Views.TeachPointConfigView>());
                     Assert.Same(editor, editorView.DataContext);
-                    Assert.IsType<DataGrid>(editorView.FindName("TeachPointsGrid"));
-
-                    editor.AddCommand.Execute(null);
-                    var draft = Assert.IsType<TeachPointDraft>(editor.Draft);
-                    draft.Axis = Assert.Single(editor.Axes);
-                    Assert.True(vm.CaptureCommand.CanExecute(null));
-                    Assert.True(vm.CaptureCommand.ExecuteAsync(null).IsCompletedSuccessfully);
-                    Assert.Equal(17m, decimal.Parse(draft.Position, CultureInfo.CurrentCulture));
-                    Assert.Empty(service.LoadExisting());
-                    draft.Name = "上料位";
-                    draft.Velocity = "invalid";
-                    editor.SaveCommand.Execute(null);
-                    Assert.Same(draft, editor.Draft);
-                    Assert.Empty(service.LoadExisting());
-
-                    draft.Position = "-5";
-                    draft.Velocity = "12";
-                    editor.SaveCommand.Execute(null);
-                    Assert.Equal(-5, Assert.Single(service.LoadExisting()).Position);
+                    var grid = Assert.IsType<DataGrid>(editorView.FindName("TeachPointsGrid"));
+                    Assert.Equal(Visibility.Collapsed, Assert.IsType<Border>(editorView.FindName("TeachEditPanel")).Visibility);
+                    Assert.Equal(Visibility.Collapsed, Assert.IsType<WrapPanel>(editorView.FindName("TeachEditActions")).Visibility);
+                    Assert.True(grid.ActualWidth > 850);
+                    Assert.True(grid.IsReadOnly);
+                    Assert.Equal(17m.ToString("F3", CultureInfo.CurrentCulture), vm.ActualPosition);
+                    var saved = File.ReadAllText(service.ConfigPath);
+                    foreach (var command in new[] { editor.AddCommand, editor.EditCommand, editor.DeleteCommand, editor.SaveCommand, editor.ConfirmDeleteCommand })
+                    {
+                        Assert.False(command.CanExecute(null));
+                        command.Execute(null);
+                    }
+                    Assert.Null(editor.Draft);
+                    Assert.False(editor.IsDeletePending);
+                    Assert.Equal(saved, File.ReadAllText(service.ConfigPath));
                     Assert.True(vm.MoveCommand.CanExecute(null));
                     File.AppendAllText(service.ConfigPath, Environment.NewLine);
                     Assert.True(vm.MoveCommand.ExecuteAsync(null).IsCompletedSuccessfully);
@@ -126,17 +140,23 @@ public sealed class TeachMotionTests
                     Assert.True(vm.MoveCommand.ExecuteAsync(null).IsCompletedSuccessfully);
                     Assert.Equal(-5, store.Current.Axes[0].Position);
 
-                    var toolEditor = new TeachPointConfigViewModel(canChooseFile: true, configPath: service.ConfigPath);
-                    toolEditor.LoadOnEntry();
+                    toolEditor.LoadCommand.Execute(null);
+                    var staleToolEditor = new TeachPointConfigViewModel(canEditPoints: true, configPath: service.ConfigPath);
+                    staleToolEditor.LoadOnEntry();
+                    staleToolEditor.EditCommand.Execute(null);
                     toolEditor.EditCommand.Execute(null);
-                    editor.EditCommand.Execute(null);
                     toolEditor.Draft!.Name = "Tool 保存的位置";
                     toolEditor.SaveCommand.Execute(null);
-                    editor.Draft!.Position = "8";
-                    editor.SaveCommand.Execute(null);
-                    Assert.Contains("文件已变更", editor.Status);
-                    Assert.NotNull(editor.Draft);
+                    staleToolEditor.Draft!.Position = "8";
+                    staleToolEditor.SaveCommand.Execute(null);
+                    Assert.Contains("文件已变更", staleToolEditor.Status);
+                    Assert.NotNull(staleToolEditor.Draft);
                     Assert.Equal("Tool 保存的位置", Assert.Single(service.LoadExisting()).Name);
+
+                    toolEditor.DeleteCommand.Execute(null);
+                    Assert.True(toolEditor.IsDeletePending);
+                    toolEditor.ConfirmDeleteCommand.Execute(null);
+                    Assert.Empty(service.LoadExisting());
                 }
                 finally
                 {

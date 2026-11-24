@@ -19,7 +19,6 @@
                     <TextBlock Text="{Binding ActualPosition}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
                 </WrapPanel>
                 <WrapPanel>
-                    <Button Content="读取当前位置" Command="{Binding CaptureCommand}" />
                     <Button Content="绝对运动到示教点" Command="{Binding MoveCommand}" />
                     <Button Content="{DynamicResource Motion_Stop}" Command="{Binding StopCommand}" Foreground="{DynamicResource DangerBrush}" />
                 </WrapPanel>

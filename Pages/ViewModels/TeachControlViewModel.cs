@@ -10,16 +10,15 @@ using RunTimeData.Models;
 
 namespace Pages.ViewModels;
 
-/// <summary>将示教点草稿、实际位置读取和已保存点位的运动分开处理。</summary>
+/// <summary>读取已保存的示教点、显示实际位置并执行单轴绝对运动。</summary>
 public sealed class TeachControlViewModel : ObservableObject, IDisposable
 {
-    public TeachControlViewModel(MotionControlSessionViewModel session, Func<bool> canMoveMachine, TeachPointConfigViewModel? editor = null)
+    public TeachControlViewModel(MotionControlSessionViewModel session, Func<bool> canMoveMachine, string? configPath = null)
     {
         _session = session;
         _canMoveMachine = canMoveMachine;
         _motion = new TeachMotionControl(session.Manager);
-        Editor = editor ?? new TeachPointConfigViewModel();
-        CaptureCommand = new AsyncRelayCommand(CaptureAsync, CanCapture, _session.ReportError);
+        Editor = new TeachPointConfigViewModel(configPath: configPath);
         MoveCommand = new AsyncRelayCommand(MoveAsync, CanMove, _session.ReportError);
         StopCommand = new AsyncRelayCommand(StopAsync, CanStop, _session.ReportError);
         Editor.PropertyChanged += OnEditorChanged;
@@ -46,7 +45,7 @@ public sealed class TeachControlViewModel : ObservableObject, IDisposable
     {
         get
         {
-            if (IsMotionInterlocked || Editor.IsEditing || Editor.SelectedPoint is not { } point) return string.Empty;
+            if (IsMotionInterlocked || Editor.SelectedPoint is not { } point) return string.Empty;
             if (!_canMoveMachine()) return "设备当前状态不允许示教运动。";
             if (!_session.IsStateConfirmed) return "轴状态未确认。";
             return _motion.GetMoveBlockReason(ToIdentity(point), point.Position) ?? string.Empty;
@@ -55,7 +54,6 @@ public sealed class TeachControlViewModel : ObservableObject, IDisposable
     #endregion
 
     #region 命令
-    public AsyncRelayCommand CaptureCommand { get; }
     public AsyncRelayCommand MoveCommand { get; }
     public AsyncRelayCommand StopCommand { get; }
     #endregion
@@ -79,41 +77,11 @@ public sealed class TeachControlViewModel : ObservableObject, IDisposable
         return _readbackTask;
     }
 
-    private bool CanCapture(object? parameter) => _active && Editor.IsEditing && !Editor.IsLocked && _session.NormalAvailable(Permission)
-        && _canMoveMachine() && ReadConfirmedAxis() is { IsMoving: false, IsHomed: true, IsMotionDone: true };
-
     private bool CanMove(object? parameter) => _active && Editor.CanNavigate && Editor.SelectedPoint is not null &&
         _session.NormalAvailable(Permission) && !IsMotionInterlocked && string.IsNullOrEmpty(Availability);
 
     private bool CanStop(object? parameter) => _session.HasAccess(Permission) &&
         (_moveCancellation is { IsCancellationRequested: false } || _unconfirmedAxis is not null && _session.IsConnected && !_session.IsBusy);
-
-    private Task CaptureAsync(object? parameter) => _session.ExecuteAsync(Permission, CapturePositionAsync);
-
-    private async Task<MotionOperationResult> CapturePositionAsync(CancellationToken token)
-    {
-        var draft = Editor.Draft;
-        var identity = CurrentIdentity();
-        try
-        {
-            await _readbackTask;
-            await _session.Manager.RefreshRuntimeDataAsync(token);
-        }
-        catch (Exception error)
-        {
-            Status = error.Message;
-            throw;
-        }
-        if (!_active || !_session.HasAccess(Permission) || !_canMoveMachine() || draft is null || !ReferenceEquals(draft, Editor.Draft)
-            || identity != CurrentIdentity() || ReadConfirmedAxis() is not { IsMoving: false, IsHomed: true, IsMotionDone: true } axis)
-        {
-            Status = "未能确认当前轴的实际位置。";
-            return MotionOperationResult.Failed(Status);
-        }
-        draft.Position = axis.Position.ToString(CultureInfo.CurrentCulture);
-        Status = "已将实际位置填入草稿，请确认后保存。";
-        return MotionOperationResult.Ok(Status, axis.AxisId);
-    }
 
     private async Task MoveAsync(object? parameter)
     {
@@ -211,16 +179,14 @@ public sealed class TeachControlViewModel : ObservableObject, IDisposable
         }
     }
 
-    private TeachAxis? CurrentIdentity() => Editor.IsEditing
-        ? Editor.DraftAxis is { } axis ? new TeachAxis(axis.AxisName, axis.AxisNo, axis.ControllerId.Trim()) : null
-        : Editor.SelectedPoint is { } point ? ToIdentity(point) : null;
+    private TeachAxis? CurrentIdentity() => Editor.SelectedPoint is { } point ? ToIdentity(point) : null;
 
     private AxisRuntimeState? ReadConfirmedAxis() => _session.IsStateConfirmed && CurrentIdentity() is { } identity ? _motion.ReadAxis(identity) : null;
     private static TeachAxis ToIdentity(TeachPointConfiguration point) => new(point.AxisName, point.AxisNo, point.ControllerId);
 
     private void OnEditorChanged(object? sender, PropertyChangedEventArgs args)
     {
-        if (args.PropertyName is nameof(Editor.SelectedPoint) or nameof(Editor.DraftAxis) or nameof(Editor.CanNavigate)) RefreshState();
+        if (args.PropertyName is nameof(Editor.SelectedPoint) or nameof(Editor.CanNavigate)) RefreshState();
     }
 
     private void OnSessionChanged(object? sender, PropertyChangedEventArgs args)
@@ -247,7 +213,6 @@ public sealed class TeachControlViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ActualPosition));
         OnPropertyChanged(nameof(AxisName));
         OnPropertyChanged(nameof(Availability));
-        CaptureCommand.RaiseCanExecuteChanged();
         MoveCommand.RaiseCanExecuteChanged();
         StopCommand.RaiseCanExecuteChanged();
     }

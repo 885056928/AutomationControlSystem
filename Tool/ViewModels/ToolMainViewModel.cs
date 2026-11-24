@@ -40,7 +40,7 @@ public sealed class ToolMainViewModel : ObservableObject, IDisposable
     public AxisConfigViewModel AxisConfig { get; } = new();
     public IoConfigViewModel IoConfig { get; } = new();
     public SolenoidValveConfigViewModel SolenoidValveConfig { get; } = new();
-    public TeachPointConfigViewModel TeachPointConfig { get; } = new(canChooseFile: true,
+    public TeachPointConfigViewModel TeachPointConfig { get; } = new(canEditPoints: true,
         configPath: Path.Combine(ToolConfigPaths.MachineDirectory, TeachPointConfigService.FileName));
     public DatabaseViewModel Database { get; } = new();
     public MainMenuConfigViewModel MainMenuConfig { get; }
