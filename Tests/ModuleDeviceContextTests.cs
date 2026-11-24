@@ -37,6 +37,19 @@ public sealed class ModuleDeviceContextTests
         });
         Assert.Equal(21m, Assert.Single(standalone.Devices.Axes).Position);
         Assert.True(Assert.Single(main.Devices.IoPoints).Value);
+        var child = standalone.Modules.Values.First();
+        Assert.Equal(21m, child.FindAxis(" x ")?.Position);
+        Assert.True(child.FindIoPoint(" i0 ")?.Value);
+        Assert.Null(child.FindAxis("不存在"));
+        Assert.Null(child.FindIoPoint(null));
+
+        store.Publish(new MotionRuntimeSnapshot
+        {
+            Axes = [new() { AxisId = "X", Position = 42 }],
+            DigitalIo = new DigitalIoSnapshot { Points = [new() { PointId = "I0" }, new() { PointId = "i0" }] }
+        });
+        Assert.Equal(42m, child.FindAxis("X")?.Position);
+        Assert.Null(child.FindIoPoint("I0"));
     }
 
     [Fact]
@@ -83,6 +96,12 @@ public sealed class ModuleDeviceContextTests
             Assert.Equal(8m, point.Request.Motion?.Velocity);
             Assert.Equal(200m, point.Request.Motion?.Deceleration);
             Assert.Equal(TimeSpan.FromSeconds(15), point.Timeout);
+            await using var module = new DebugModule();
+            module.Initialize(devices);
+            Assert.Same(devices.SolenoidValves["V1"], module.FindSolenoidValve(" v1 "));
+            Assert.Same(point, module.FindTeachPoint(" 上料位 "));
+            Assert.Null(module.FindSolenoidValve("V3"));
+            Assert.Null(module.FindTeachPoint("旧轴位置"));
         }
         finally
         {

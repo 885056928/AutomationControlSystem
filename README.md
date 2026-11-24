@@ -368,6 +368,8 @@ Main 在启动模块线程前调用 `MainModule.Initialize(Modules, devices)`，
 
 电磁阀和示教点从 `Config/Machine` 中的现有文件加载。有歧义或与当前控制器不匹配的绑定会写入报警日志。修改这些绑定后，重新登录再由模块使用。会话负责释放控制器，模块使用 `Devices.Motion` 复用同一个运控管理器。
 
+各子模块可直接调用 `FindAxis("X")`、`FindIoPoint("I0000.00")`、`FindSolenoidValve("V1")` 和 `FindTeachPoint("上料位")`。查找忽略大小写及查询值两端的空白。空值、未找到或轴与 IO 标识不唯一时返回 `null`。
+
 关闭或重新登录时先停止接收界面运控操作，等待模块线程及取消回调退出，再释放控制器，并等待启动流程完成后退出。模块退出失败时保留窗口供排查及重试关闭；每次重新登录创建独立的模块集合。上述初始化不自动回零、运动或写 IO；具体行为见 [Motion/README.md](Motion/README.md#main-程序启动接入)。
 
 Main 主界面“整机复位”现请求当前 MainModule 的 Homing 状态，循环线程执行 ExecuteHome；“开始”请求 Rotating 状态，执行 ExecuteRotation。两按钮保留 Reset/Start 权限检查，并要求主模块已初始化、线程存活且会话未进入退出流程，初始化与关闭时同步刷新可用状态。状态冲突显示实际错误并写日志；当前回零和运行函数仍为设备流程入口，尚未增加实际轴动作。

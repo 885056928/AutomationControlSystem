@@ -1,6 +1,7 @@
 using System.Runtime.ExceptionServices;
 using Motion.Models;
 using Motion.Services;
+using RunTimeData.Models;
 
 namespace Motion.Abstractions;
 
@@ -53,6 +54,35 @@ public abstract class ModuleBase : IAsyncDisposable
 
     /// <summary>本模块及其子模块共用的设备集合，开始执行后保持同一个上下文。</summary>
     public ModuleDeviceContext Devices => Volatile.Read(ref _devices) ?? ModuleDeviceContext.Empty;
+
+    /// <summary>按轴名称从最新快照查找轴，找不到或名称有歧义时返回 null。</summary>
+    public AxisRuntimeState? FindAxis(string? axisName) => FindUnique(Devices.Axes, axisName, static axis => axis.AxisId);
+
+    /// <summary>按 IO 编号从最新快照查找输入或输出点，找不到或编号有歧义时返回 null。</summary>
+    public DigitalIoRuntimeState? FindIoPoint(string? pointId) => FindUnique(Devices.IoPoints, pointId, static point => point.PointId);
+
+    /// <summary>按编号查找已绑定的电磁阀控制对象，找不到时返回 null。</summary>
+    public SolenoidValveControl? FindSolenoidValve(string? valveId) =>
+        string.IsNullOrWhiteSpace(valveId) ? null : Devices.SolenoidValves.GetValueOrDefault(valveId.Trim());
+
+    /// <summary>按名称查找已绑定的示教点，找不到时返回 null。</summary>
+    public ModuleTeachPoint? FindTeachPoint(string? pointName) =>
+        string.IsNullOrWhiteSpace(pointName) ? null : Devices.TeachPoints.GetValueOrDefault(pointName.Trim());
+
+    private static T? FindUnique<T>(IReadOnlyList<T> items, string? key, Func<T, string> getId) where T : class
+    {
+        if (string.IsNullOrWhiteSpace(key)) return null;
+        var id = key.Trim();
+        T? match = null;
+        foreach (var item in items)
+        {
+            if (!string.Equals(getId(item), id, StringComparison.OrdinalIgnoreCase)) continue;
+            // 编号不唯一时不猜测物理点位，避免调用者拿错对象。
+            if (match is not null) return null;
+            match = item;
+        }
+        return match;
+    }
 
     /// <summary>已完成的回零次数，用于区分本轮请求与上一次回零完成状态。</summary>
     public long HomeCompletionCount => Interlocked.Read(ref _homeCompletionCount);
