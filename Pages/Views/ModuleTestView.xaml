@@ -8,15 +8,66 @@
                 <ResourceDictionary Source="/Pages;component/Resources/MotionControlStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="WaferTestVisibility"/>
-            <Style x:Key="ModuleSelectorItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+            <Style x:Key="ModuleBranchToggleStyle" TargetType="ToggleButton">
+                <Setter Property="Focusable" Value="False"/>
+                <Setter Property="ClickMode" Value="Press"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <Grid Width="16" Background="Transparent">
+                                <Path x:Name="Arrow" Data="M 0,0 L 4,4 L 0,8" Stroke="{DynamicResource TextSecondaryBrush}"
+                                      StrokeThickness="1.5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="Arrow" Property="Data" Value="M 0,0 L 4,4 L 8,0"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style TargetType="TreeViewItem">
                 <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-                <Setter Property="Padding" Value="10,7"/>
-                <Setter Property="MinHeight" Value="34"/>
-                <Setter Property="ToolTip" Value="{Binding Name}"/>
-                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-                <Style.Triggers>
-                    <Trigger Property="IsSelected" Value="True"><Setter Property="FontWeight" Value="SemiBold"/></Trigger>
-                </Style.Triggers>
+                <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+                <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=OneWay}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="TreeViewItem">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="16"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ToggleButton x:Name="Expander" Style="{StaticResource ModuleBranchToggleStyle}"
+                                                  IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"/>
+                                    <Border x:Name="Chrome" Grid.Column="1" MinHeight="32" Margin="0,1" Padding="6,5"
+                                            Background="Transparent" BorderThickness="2,0,0,0" CornerRadius="4">
+                                        <ContentPresenter x:Name="PART_Header" ContentSource="Header" VerticalAlignment="Center"/>
+                                    </Border>
+                                </Grid>
+                                <ItemsPresenter x:Name="ItemsHost" Margin="12,0,0,0"/>
+                            </StackPanel>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="HasItems" Value="False">
+                                    <Setter TargetName="Expander" Property="Visibility" Value="Hidden"/>
+                                </Trigger>
+                                <Trigger Property="IsExpanded" Value="False">
+                                    <Setter TargetName="ItemsHost" Property="Visibility" Value="Collapsed"/>
+                                </Trigger>
+                                <Trigger SourceName="Chrome" Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SurfaceRaisedBrush}"/>
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SurfaceRaisedBrush}"/>
+                                    <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
             </Style>
         </ResourceDictionary>
     </UserControl.Resources>
@@ -26,15 +77,17 @@
             <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <TextBlock Text="{DynamicResource ModuleTest_ModuleSelection}" FontWeight="SemiBold" Margin="0,0,0,12"/>
                 <Border x:Name="ModuleListPanel" Grid.Row="1" Style="{StaticResource ParameterPanelStyle}" Padding="4">
-                    <!-- 显式使用主题列表，避免嵌入页面容器时依赖系统默认底色；长名称通过提示完整查看。 -->
-                    <ListBox x:Name="ModuleSelector" Style="{StaticResource ParameterMenuStyle}" Background="Transparent"
-                             ItemContainerStyle="{StaticResource ModuleSelectorItemStyle}"
-                             ItemsSource="{Binding Modules}" SelectedItem="{Binding SelectedModule}" IsEnabled="{Binding CanSelectModule}"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{DynamicResource ModuleTest_ModuleSelection}">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate><TextBlock Text="{Binding Name}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/></DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                    <TreeView x:Name="ModuleSelector" Background="Transparent" BorderThickness="0"
+                              ItemsSource="{Binding ModuleRoots}" SelectedItemChanged="OnModuleSelectionChanged"
+                              IsEnabled="{Binding CanSelectModule}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                              AutomationProperties.Name="{DynamicResource ModuleTest_ModuleSelection}">
+                        <TreeView.ItemTemplate>
+                            <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                                <TextBlock Text="{Binding DisplayName}" ToolTip="{Binding Module.Name}"
+                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                            </HierarchicalDataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
                 </Border>
             </Grid>
         </Border>

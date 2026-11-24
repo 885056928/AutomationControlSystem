@@ -22,7 +22,9 @@ public sealed class ModuleTestViewModel : ObservableObject, IDisposable
         _canTest = canTest;
         _logService = logService;
         Modules = new ReadOnlyCollection<ModuleBase>(modules.Values.ToList());
-        _selectedModule = Modules.FirstOrDefault();
+        ModuleRoots = BuildModuleTree();
+        _selectedModule = ModuleRoots.FirstOrDefault()?.Module;
+        if (_selectedModule is not null) SelectTreeNode(_selectedModule);
         TestCommand = new AsyncRelayCommand(ExecuteTestAsync, CanExecuteTest, ReportError);
         StopCommand = new RelayCommand(ExecuteStop, CanExecuteStop);
         ClearLogCommand = new RelayCommand(ExecuteClearLog);
@@ -42,6 +44,8 @@ public sealed class ModuleTestViewModel : ObservableObject, IDisposable
     private readonly ILogService? _logService;
     private readonly DispatcherTimer _timer;
     private readonly Queue<string> _logs = new();
+    private readonly Dictionary<ModuleBase, ModuleTreeNode> _moduleNodes = new(ReferenceEqualityComparer.Instance);
+    private ModuleTreeNode? _selectedNode;
     private ModuleBase? _selectedModule;
     private ModuleBase? _runningModule;
     private Task _activeTask = Task.CompletedTask;
@@ -50,6 +54,7 @@ public sealed class ModuleTestViewModel : ObservableObject, IDisposable
     private string _error = string.Empty;
     private string _exportFeedback = string.Empty;
     public ReadOnlyCollection<ModuleBase> Modules { get; }
+    public IReadOnlyList<ModuleTreeNode> ModuleRoots { get; }
     public ModuleBase? SelectedModule
     {
         get => _selectedModule;
@@ -58,6 +63,7 @@ public sealed class ModuleTestViewModel : ObservableObject, IDisposable
             if (IsBusy || value is null || !Modules.Contains(value)) return;
             if (SetProperty(ref _selectedModule, value))
             {
+                SelectTreeNode(value);
                 OnPropertyChanged(nameof(ShowWaferTestControls));
                 RefreshAccess();
             }
@@ -104,6 +110,37 @@ public sealed class ModuleTestViewModel : ObservableObject, IDisposable
     #endregion
 
     #region 方法
+    /// <summary>根据实际父模块集合找出根节点，测试仍使用当前公共集合中的原实例。</summary>
+    private IReadOnlyList<ModuleTreeNode> BuildModuleTree()
+    {
+        var registered = Modules.ToHashSet(ReferenceEqualityComparer.Instance);
+        var childrenByModule = Modules.ToDictionary(module => module,
+            module => module.Modules.Values.Where(registered.Contains).ToArray());
+        var children = childrenByModule.Values.SelectMany(value => value).ToHashSet(ReferenceEqualityComparer.Instance);
+        return Modules.Where(module => !children.Contains(module)).Select(module => BuildNode(module, null)).ToArray();
+
+        ModuleTreeNode BuildNode(ModuleBase module, ModuleTreeNode? parent)
+        {
+            var node = new ModuleTreeNode(module, parent) { IsExpanded = parent is null };
+            _moduleNodes.Add(module, node);
+            node.Children = childrenByModule[module].Select(child => BuildNode(child, node)).ToArray();
+            return node;
+        }
+    }
+
+    /// <summary>程序切换选中模块时同步展开祖先，页面重新加载也能恢复到原选择。</summary>
+    private void SelectTreeNode(ModuleBase module)
+    {
+        if (!_moduleNodes.TryGetValue(module, out var node)) return;
+        if (_selectedNode is not null) _selectedNode.IsSelected = false;
+        _selectedNode = node;
+        for (var parent = node.Parent; parent is not null; parent = parent.Parent)
+        {
+            parent.IsExpanded = true;
+        }
+        node.IsSelected = true;
+    }
+
     private bool CanExecuteTest(object? parameter)
     {
         return !_closing && !IsBusy && _users.HasPermission("ModuleTest") && _canTest()

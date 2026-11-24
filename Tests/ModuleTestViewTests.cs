@@ -23,11 +23,11 @@ public sealed class ModuleTestViewTests
     [Theory]
     [InlineData("IndustrialTheme.xaml", "#FF20262A", "#FFE9EDF0")]
     [InlineData("IndustrialLightTheme.xaml", "#FFFFFFFF", "#FF1B2226")]
-    public async Task ModuleList_InPageTemplateUsesThemeColorsAndKeepsSelectionVisible(string theme, string surface, string foreground)
+    public async Task ModuleTree_InPageTemplateExpandsBranchesAndSelectsCorrectReel(string theme, string surface, string foreground)
     {
         await InWindow(async window =>
         {
-            await using var modules = new ModuleCollection([new ModuleTestingTests.ControlledModule(), new MainModule()]);
+            await using var modules = new ModuleCollection();
             var users = new FakeUserService();
             users.Authenticate("engineer", "123456");
             using var vm = new ModuleTestViewModel(modules, users, () => false);
@@ -39,22 +39,43 @@ public sealed class ModuleTestViewTests
             await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ContextIdle);
             window.UpdateLayout();
             var view = Assert.IsType<ModuleTestView>(VisualTreeHelper.GetChild(presenter, 0));
-            var selector = Assert.Single(Descendants(view).OfType<ListBox>());
-            // 页面嵌入容器后也要显式使用主题列表样式，不能回退到系统白底。
-            Assert.Same(view.FindResource("ParameterMenuStyle"), selector.Style);
+            var selector = Assert.Single(Descendants(view).OfType<TreeView>());
+            Assert.Same(Brushes.Transparent, selector.Background);
             var panel = Assert.Single(Descendants(view).OfType<Border>(), border => border.Name == "ModuleListPanel");
             Assert.Equal(surface, Assert.IsType<SolidColorBrush>(panel.Background).Color.ToString());
             Assert.True(panel.CornerRadius.TopLeft > 0);
-            var first = (ListBoxItem)selector.ItemContainerGenerator.ContainerFromIndex(0);
-            var second = (ListBoxItem)selector.ItemContainerGenerator.ContainerFromIndex(1);
-            Assert.Equal(foreground, Assert.IsType<SolidColorBrush>(second.Foreground).Color.ToString());
-            Assert.True(first.IsSelected);
-            var chrome = (Border)first.Template.FindName("Chrome", first);
+            var rootNode = Assert.IsType<ModuleTreeNode>(Assert.Single(selector.Items));
+            Assert.Same(modules[ModuleNames.MainModule], rootNode.Module);
+            var root = FindItem(selector, rootNode);
+            Assert.Equal(foreground, Assert.IsType<SolidColorBrush>(root.Foreground).Color.ToString());
+            Assert.True(root.IsSelected);
+            Assert.True(root.IsExpanded);
+            var chrome = (Border)root.Template.FindName("Chrome", root);
             Assert.Same(view.FindResource("AccentBrush"), chrome.BorderBrush);
             Assert.Equal(ScrollBarVisibility.Disabled, ScrollViewer.GetHorizontalScrollBarVisibility(selector));
-            selector.SelectedIndex = 1;
-            selector.GetBindingExpression(System.Windows.Controls.Primitives.Selector.SelectedItemProperty)!.UpdateSource();
-            Assert.Same(modules[ModuleNames.MainModule], vm.SelectedModule);
+            var tower = FindItem(root, rootNode.Children.Single(node => node.Module.Name == ModuleNames.MainTowerModule));
+            Assert.False(tower.IsExpanded);
+            tower.SetCurrentValue(TreeViewItem.IsExpandedProperty, true);
+            window.UpdateLayout();
+            var towerNode = (ModuleTreeNode)tower.DataContext;
+            var firstReel = towerNode.Children.Single(node => node.Module.Name == ModuleNames.TableReelModule1);
+            var secondReel = towerNode.Children.Single(node => node.Module.Name == ModuleNames.TableReelModule2);
+            var firstDrop = firstReel.Children.Single(node => node.DisplayName == "DropModule");
+            var secondDrop = secondReel.Children.Single(node => node.DisplayName == "DropModule");
+            var secondReelItem = FindItem(tower, secondReel);
+            secondReelItem.SetCurrentValue(TreeViewItem.IsExpandedProperty, true);
+            window.UpdateLayout();
+            FindItem(secondReelItem, secondDrop).SetCurrentValue(TreeViewItem.IsSelectedProperty, true);
+            Assert.Same(modules["TableReelModule2.DropModule"], vm.SelectedModule);
+
+            vm.SelectedModule = firstDrop.Module;
+            window.UpdateLayout();
+            Assert.True(firstReel.IsExpanded);
+            Assert.Same(firstDrop, selector.SelectedItem);
+            Assert.Same(modules["TableReelModule1.DropModule"], vm.SelectedModule);
+
+            static TreeViewItem FindItem(ItemsControl parent, ModuleTreeNode node) =>
+                Assert.IsType<TreeViewItem>(parent.ItemContainerGenerator.ContainerFromItem(node));
         });
     }
 
