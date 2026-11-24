@@ -146,6 +146,9 @@
                 </Border>
             </DataTemplate>
 
+            <DataTemplate x:Key="ProductInfoPageTemplate">
+                <pages:ProductInfoView DataContext="{Binding DataContext.ProductInfo, RelativeSource={RelativeSource AncestorType=Window}}" />
+            </DataTemplate>
             <DataTemplate x:Key="AxisControlPageTemplate">
                 <pages:AxisControlView DataContext="{Binding DataContext.AxisControl, RelativeSource={RelativeSource AncestorType=Window}}" />
             </DataTemplate>
@@ -427,6 +430,9 @@
                             <Style TargetType="ContentControl">
                                 <Setter Property="ContentTemplate" Value="{DynamicResource DefaultPageTemplate}" />
                                 <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="ProductInfo">
+                                        <Setter Property="ContentTemplate" Value="{DynamicResource ProductInfoPageTemplate}" />
+                                    </DataTrigger>
                                     <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="UserManagement">
                                         <Setter Property="ContentTemplate" Value="{DynamicResource UserManagementPageTemplate}" />
                                     </DataTrigger>

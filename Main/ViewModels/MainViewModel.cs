@@ -5,6 +5,7 @@ using Motion.MainModules;
 using Motion.Models;
 using Main.Startup;
 using RunTimeData.Services;
+using RunTimeData.Models;
 using Pages.ViewModels;
 using Common.Mvvm;
 using Common.Logging;
@@ -89,6 +90,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             Interval = TimeSpan.FromSeconds(1)
         };
         _clockTimer.Tick += OnClockTick;
+        _clockTimer.Tick += OnProductInfoReadbackTick;
+        _motionSession.PropertyChanged += OnProductInfoMotionChanged;
         _clockTimer.Start();
         LanguageManager.LanguageChanged += OnLanguageChanged;
     }
@@ -96,6 +99,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     #region 属性
 
     private readonly MotionControlSessionViewModel _motionSession;
+    private bool _productInfoReadbackPending;
+    public ProductInfoViewModel ProductInfo { get; } = new();
     private Task? _motionInitializationTask;
     private Task? _motionShutdownTask;
     private bool _modulesInitialized;
@@ -140,7 +145,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         get => _isRunActive;
         private set
         {
-            if (SetProperty(ref _isRunActive, value)) OnPropertyChanged(nameof(StartButtonText));
+            if (SetProperty(ref _isRunActive, value))
+            {
+                OnPropertyChanged(nameof(StartButtonText));
+                UpdateProductInfo();
+            }
         }
     }
 
@@ -479,9 +488,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         IoControl.Dispose();
         ModuleTest.PropertyChanged -= OnModuleTestChanged;
         ModuleTest.Dispose();
+        _motionSession.PropertyChanged -= OnProductInfoMotionChanged;
         _motionSession.DetachNotifications();
         _clockTimer.Stop();
         _clockTimer.Tick -= OnClockTick;
+        _clockTimer.Tick -= OnProductInfoReadbackTick;
         LanguageManager.LanguageChanged -= OnLanguageChanged;
         LogManagement.Dispose();
         UserManagement.Dispose();
@@ -805,6 +816,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private void RefreshSpecialActionAvailability()
     {
         SynchronizeRunState();
+        UpdateProductInfo();
         // 单步完成后的暂停由模块线程设置，复用时钟把按钮同步为“继续”。
         OnPropertyChanged(nameof(StartButtonText));
         (SpecialActionCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
@@ -884,6 +896,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// <summary>语言切换后刷新配方、运控状态及导航菜单的本地化显示。</summary>
     private void OnLanguageChanged(object? sender, EventArgs eventArgs)
     {
+        ProductInfo.RefreshDisplay();
         OnPropertyChanged(nameof(RecipeStatusMessage));
         OnPropertyChanged(nameof(MotionStartupMessage));
         OnPropertyChanged(nameof(ResetDialogMessage));
@@ -895,6 +908,63 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         OnPropertyChanged(nameof(SelectedMenuItem));
         OnPropertyChanged(nameof(SelectedSubMenuItem));
+    }
+
+    /// <summary>只统计已进入运行会话的时间，并区分设备动作、待机、报警和回读未确认。</summary>
+    private void UpdateProductInfo()
+    {
+        var main = (MainModule)Modules[ModuleNames.MainModule];
+        var activity = GetEquipmentActivity(main);
+        var produced = main.ProducedUnits;
+        ProductInfo.Update(activity, produced > 0 ? produced : null);
+    }
+
+    private EquipmentActivity GetEquipmentActivity(MainModule main)
+    {
+        if (!_modulesInitialized || _motionClosing || _sessionEnded) return EquipmentActivity.NotReady;
+        var snapshot = _motionSession.Snapshot;
+        var confirmed = _motionSession.IsConnected && _motionSession.IsStateConfirmed;
+        if (main.LastProductionError is not null || Modules.Values.Any(module => module.LastException is not null)
+            || _motionSession.Manager.ConnectionState == MotionConnectionState.Fault
+            || (confirmed && (snapshot.EmergencyStopActive || snapshot.Axes.Any(axis =>
+                axis.AlarmCode != 0 || axis.DriveAlarmCode > 0 || axis.DriveAlarmActive == true))))
+        {
+            return EquipmentActivity.Alarm;
+        }
+        if (!confirmed && !string.IsNullOrEmpty(_motionSession.ControllerName)) return EquipmentActivity.Unconfirmed;
+        if (IsRunActive && !main.IsRunPaused) return EquipmentActivity.Production;
+        if (IsResetInProgress || ModuleTest.IsBusy || (confirmed && snapshot.IsRunning)) return EquipmentActivity.Setup;
+        return EquipmentActivity.Standby;
+    }
+
+    private void OnProductInfoMotionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName is nameof(_motionSession.Snapshot) or nameof(_motionSession.IsStateConfirmed))
+        {
+            if (_clockTimer.Dispatcher.CheckAccess()) UpdateProductInfo();
+            else _clockTimer.Dispatcher.BeginInvoke(UpdateProductInfo);
+        }
+    }
+
+    // 仅产品信息页需要主动更新回读，沿用运控会话的串行与关闭规则，不新建控制器。
+    private async void OnProductInfoReadbackTick(object? sender, EventArgs args)
+    {
+        if (!IsStartupReady || SelectedSubMenuItem?.PageKey != "ProductInfo" || !_motionSession.IsConnected
+            || _motionSession.IsBusy || _productInfoReadbackPending) return;
+
+        _productInfoReadbackPending = true;
+        try
+        {
+            await _motionSession.RefreshReadbackAsync("ProductInfo");
+        }
+        catch (Exception error)
+        {
+            _logService?.Alarm("产品信息运控回读失败", "ProductInfo", exception: error);
+        }
+        finally
+        {
+            _productInfoReadbackPending = false;
+        }
     }
 
     #endregion

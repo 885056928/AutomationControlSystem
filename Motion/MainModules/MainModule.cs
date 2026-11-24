@@ -9,6 +9,17 @@ public class MainModule : ModuleBase
 {
     private readonly object _runModeGate = new();
     private bool _singleCycleRequested;
+    private long _producedUnits;
+
+    /// <summary>当前登录会话已确认的成品数量。空阶段或旋转次数不会计为产量。</summary>
+    public long ProducedUnits => Interlocked.Read(ref _producedUnits);
+
+    /// <summary>由现场工位在确认新增成品实际完成后上报一次，支持两套编带线程分别上报。</summary>
+    public void ReportProducedUnits(int quantity)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
+        Interlocked.Add(ref _producedUnits, quantity);
+    }
 
     /// <summary>单次循环已请求且尚未到达旋转后完成边界，不累计重复请求。</summary>
     public bool IsSingleCyclePending
