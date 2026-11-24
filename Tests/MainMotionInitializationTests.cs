@@ -28,6 +28,13 @@ public sealed class MainMotionInitializationTests
             else { Assert.Contains("SelectedCard", vm.MotionStartupMessage); Assert.True(vm.AxisControl.Session.IsStateConfirmed); }
             var main = vm.Modules[ModuleNames.MainModule];
             Assert.Equal(!rejected, main.IsRunning);
+            if (!rejected)
+            {
+                Assert.Same(vm.AxisControl.Session.Manager, main.Devices.Motion);
+                Assert.All(vm.Modules.Values, module => Assert.Same(main.Devices, module.Devices));
+                Assert.Equal("SelectedCard", Assert.Single(main.Devices.Axes).AxisId);
+                Assert.Equal("QSelectedCard", Assert.Single(main.Devices.IoPoints).PointId);
+            }
             Assert.Equal(7, main.Modules.Count);
             Assert.All(main.Modules, pair =>
             {

@@ -421,7 +421,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             _logService?.Operation("开始初始化主模块", "ModuleStartup");
             var main = (MainModule)Modules[ModuleNames.MainModule];
-            main.Initialize(Modules);
+            var devices = new ModuleDeviceContextLoader(_logService).Load(_motionSession.Manager);
+            main.Initialize(Modules, devices);
             _logService?.Operation("主模块及一级模块初始化完成", "ModuleStartup", new { ModuleCount = main.Modules.Count });
             _modulesInitialized = true;
             RefreshSpecialActionAvailability();

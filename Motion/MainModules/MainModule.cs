@@ -109,6 +109,14 @@ public class MainModule : ModuleBase
         Initialize();
     }
 
+    /// <summary>将同一设备上下文传入完整模块树，然后初始化各工位循环。</summary>
+    public void Initialize(ModuleCollection modules, ModuleDeviceContext devices)
+    {
+        ArgumentNullException.ThrowIfNull(modules);
+        BindDevices(devices);
+        Initialize(modules);
+    }
+
     /// <summary>在启动线程前组装完整层级，让模块测试列表和生产流程访问同一批实例。</summary>
     internal void RegisterModules(ModuleCollection modules)
     {

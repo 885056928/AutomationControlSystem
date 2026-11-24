@@ -153,26 +153,14 @@ public sealed class SolenoidValveViewModel : ObservableObject, IDisposable
         IReadOnlyList<IoPointConfiguration> inputs, IReadOnlyList<IoPointConfiguration> outputs)
     {
         if (!config.IsEnabled) return new ValveItem(config, null, LanguageManager.GetString("Motion_IoDisabled"));
-        if (string.IsNullOrWhiteSpace(config.Id) || string.IsNullOrWhiteSpace(config.Name) || !config.ExtendOn.HasValue || config.TimeoutMs <= 0)
-            return new ValveItem(config, null, "请填写阀编号、名称、伸出逻辑输出值及有效的到位超时。");
-        if (enabled.Count(item => SameId(item.Id, config.Id) || SameId(item.OutputId, config.OutputId)) > 1)
-            return new ValveItem(config, null, "已启用的电磁阀编号或输出点位重复。");
+        var binding = SolenoidValveConfigService.ResolveEnabledBinding(config, enabled, inputs, outputs, out var error);
+        if (binding is not { } points) return new ValveItem(config, null, error);
 
-        var output = ResolvePoint(outputs, config.OutputId);
-        var extended = ResolvePoint(inputs, config.ExtendedInputId);
-        var retracted = ResolvePoint(inputs, config.RetractedInputId);
-        if (output is null || extended is null || retracted is null || SameId(extended.Id, retracted.Id))
-            return new ValveItem(config, null, "请配置一个已启用的输出和两个不同且已启用的到位输入。");
-
-        return new ValveItem(config, new SolenoidValveControl(output, extended, retracted, config.ExtendOn.Value,
+        return new ValveItem(config, new SolenoidValveControl(ToIoPoint(points.Output), ToIoPoint(points.Extended), ToIoPoint(points.Retracted), config.ExtendOn!.Value,
             TimeSpan.FromMilliseconds(config.TimeoutMs)), string.Empty);
     }
 
-    private static SolenoidValveControl.IoPoint? ResolvePoint(IReadOnlyList<IoPointConfiguration> points, string id)
-    {
-        var point = SolenoidValveConfigService.FindEnabledPoint(points, id);
-        return point is null ? null : new SolenoidValveControl.IoPoint(point.Id.Trim(), point.ControllerId.Trim(), point.Reverse);
-    }
+    private static SolenoidValveControl.IoPoint ToIoPoint(IoPointConfiguration point) => new(point.Id.Trim(), point.ControllerId.Trim(), point.Reverse);
 
     private static bool SameId(string? first, string? second) => string.Equals(first?.Trim(), second?.Trim(), StringComparison.OrdinalIgnoreCase);
 

@@ -362,6 +362,12 @@ MainModule 已重写循环单轮业务入口 ExecuteLoopAction：按 Homing 判�
 
 Main 程序现已自动初始化主模块：登录成功后先初始化控制器和轴/IO，确认成功或无设备配置再初始化 MainModule 及其七个一级分支，下属工位随各自父模块递归初始化。连接失败或启动期间关闭则不启动模块；模块初始化失败会回收已启动部分并显示、记录错误。当前会话公共集合可通过 MainViewModel.Modules 按名访问。
 
+### 模块共享设备集合
+
+Main 在启动模块线程前调用 `MainModule.Initialize(Modules, devices)`，将同一份 `ModuleDeviceContext` 传给各级工位。任意 `ModuleBase` 子类也可通过 `Initialize(devices)` 独立接收设备对象。模块通过 `Devices.Axes`、`Devices.IoPoints` 读取当前运行时回读，通过 `Devices.SolenoidValves` 按阀编号查找控制对象，通过 `Devices.TeachPoints` 按名称查找绝对位置、轴身份、速度曲线和超时。需要同一帧的轴和 IO 值时，先取 `Devices.Snapshot`。IO 的 `Direction` 区分输入输出，`Value` 为控制器原始回读。
+
+电磁阀和示教点从 `Config/Machine` 中的现有文件加载。有歧义或与当前控制器不匹配的绑定会写入报警日志。修改这些绑定后，重新登录再由模块使用。会话负责释放控制器，模块使用 `Devices.Motion` 复用同一个运控管理器。
+
 关闭或重新登录时先停止接收界面运控操作，等待模块线程及取消回调退出，再释放控制器，并等待启动流程完成后退出。模块退出失败时保留窗口供排查及重试关闭；每次重新登录创建独立的模块集合。上述初始化不自动回零、运动或写 IO；具体行为见 [Motion/README.md](Motion/README.md#main-程序启动接入)。
 
 Main 主界面“整机复位”现请求当前 MainModule 的 Homing 状态，循环线程执行 ExecuteHome；“开始”请求 Rotating 状态，执行 ExecuteRotation。两按钮保留 Reset/Start 权限检查，并要求主模块已初始化、线程存活且会话未进入退出流程，初始化与关闭时同步刷新可用状态。状态冲突显示实际错误并写日志；当前回零和运行函数仍为设备流程入口，尚未增加实际轴动作。

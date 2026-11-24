@@ -31,7 +31,7 @@ public abstract class ModuleGroup : ModuleBase
     {
         if (common is null)
         {
-            Modules.AddIfMissing<TModule>(name);
+            ShareDevicesWith(Modules.AddIfMissing<TModule>(name));
             return;
         }
 

@@ -21,6 +21,7 @@ public abstract class ModuleBase : IAsyncDisposable
     private volatile bool _runPaused;
     private bool _disposed;
     private bool _resourcesDisposed;
+    private ModuleDeviceContext? _devices;
     private long _homeCompletionCount;
     private long _rotationCompletionCount;
     private long _stateCompletionCount;
@@ -49,6 +50,9 @@ public abstract class ModuleBase : IAsyncDisposable
 
     /// <summary>当前模块独立的子模块集合，与公共集合共享实例；初始化及释放沿该集合递归执行。</summary>
     public ModuleCollection Modules { get; } = new ModuleCollection(Array.Empty<ModuleBase>());
+
+    /// <summary>本模块及其子模块共用的设备集合，开始执行后保持同一个上下文。</summary>
+    public ModuleDeviceContext Devices => Volatile.Read(ref _devices) ?? ModuleDeviceContext.Empty;
 
     /// <summary>已完成的回零次数，用于区分本轮请求与上一次回零完成状态。</summary>
     public long HomeCompletionCount => Interlocked.Read(ref _homeCompletionCount);
@@ -235,6 +239,37 @@ public abstract class ModuleBase : IAsyncDisposable
         }
     }
 
+    /// <summary>传入设备集合后再执行原有初始化，具体工位进入初始化时即可访问设备。</summary>
+    public void Initialize(ModuleDeviceContext devices)
+    {
+        BindDevices(devices);
+        Initialize();
+    }
+
+    protected void BindDevices(ModuleDeviceContext devices)
+    {
+        ArgumentNullException.ThrowIfNull(devices);
+        lock (_lifecycleGate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (!ReferenceEquals(_devices, devices))
+            {
+                if (_devices is not null || _stopping || _thread is { IsAlive: true })
+                    throw new InvalidOperationException($"模块 {Name} 已绑定设备或正在执行，无法更换设备上下文。");
+                Volatile.Write(ref _devices, devices);
+            }
+        }
+
+        // 重试也核对全部已有子模块，避免首次绑定中途报错后直接放行。
+        foreach (var module in Modules.Values) module.BindDevices(devices);
+    }
+
+    /// <summary>为绑定上下文后才登记的工位补上同一设备对象。</summary>
+    protected void ShareDevicesWith(ModuleBase module)
+    {
+        if (Volatile.Read(ref _devices) is { } devices) module.BindDevices(devices);
+    }
+
     /// <summary>依次初始化私有集合中的模块，再启动本模块线程；重复初始化不额外创建线程。</summary>
     public virtual void Initialize()
     {
@@ -265,6 +300,7 @@ public abstract class ModuleBase : IAsyncDisposable
             if (_stopping) throw new InvalidOperationException("模块正在退出，不能登记子模块。");
             var module = commonModules.AddIfMissing<TModule>(name);
             if (ReferenceEquals(module, this)) throw new InvalidOperationException("模块不能将自身登记为子模块。");
+            ShareDevicesWith(module);
             Modules.AddReference(module);
             return module;
         }
