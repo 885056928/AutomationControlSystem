@@ -1,9 +1,13 @@
 using System.ComponentModel;
+using System.IO;
 using System.Reflection;
 using System.Windows.Threading;
+using BasicConfig.Services;
+using BasicConfig.ViewModels;
 using Common.Models;
 using Common.Mvvm;
 using Common.Services;
+using Tool.Services;
 
 namespace Tool.ViewModels;
 
@@ -20,6 +24,7 @@ public sealed class ToolMainViewModel : ObservableObject, IDisposable
         AxisConfig.PropertyChanged += OnDatabaseChanged;
         IoConfig.PropertyChanged += OnDatabaseChanged;
         SolenoidValveConfig.PropertyChanged += OnDatabaseChanged;
+        TeachPointConfig.PropertyChanged += OnTeachConfigChanged;
         Database.PropertyChanged += OnDatabaseChanged;
         MainMenuConfig.PropertyChanged += OnDatabaseChanged;
         // 状态栏时钟在 UI 线程通知，退出时解除订阅。
@@ -35,6 +40,8 @@ public sealed class ToolMainViewModel : ObservableObject, IDisposable
     public AxisConfigViewModel AxisConfig { get; } = new();
     public IoConfigViewModel IoConfig { get; } = new();
     public SolenoidValveConfigViewModel SolenoidValveConfig { get; } = new();
+    public TeachPointConfigViewModel TeachPointConfig { get; } = new(canChooseFile: true,
+        configPath: Path.Combine(ToolConfigPaths.MachineDirectory, TeachPointConfigService.FileName));
     public DatabaseViewModel Database { get; } = new();
     public MainMenuConfigViewModel MainMenuConfig { get; }
     public AppMenuItem? SelectedMenu
@@ -49,6 +56,7 @@ public sealed class ToolMainViewModel : ObservableObject, IDisposable
                 if (value?.Name == "AxisConfig") AxisConfig.LoadExisting();
                 if(value?.Name=="IoConfig") IoConfig.LoadExisting();
                 if (value?.Name == "SolenoidValveConfig") SolenoidValveConfig.LoadExisting();
+                if (value?.Name == "TeachPointConfig") TeachPointConfig.LoadOnEntry();
                 if(value?.Name=="MainMenuConfig") MainMenuConfig.LoadExisting();
                 OnPropertyChanged(nameof(SelectedPageName));OnPropertyChanged(nameof(StatusMessage));
             }
@@ -61,6 +69,7 @@ public sealed class ToolMainViewModel : ObservableObject, IDisposable
         "AxisConfig" => AxisConfig.StatusMessage,
         "IoConfig" => IoConfig.StatusMessage,
         "SolenoidValveConfig" => SolenoidValveConfig.StatusMessage,
+        "TeachPointConfig" => TeachPointConfig.Status,
         "MainMenuConfig" => MainMenuConfig.StatusMessage,
         _ => Database.StatusMessage
     };
@@ -75,6 +84,10 @@ public sealed class ToolMainViewModel : ObservableObject, IDisposable
     {
         if (args.PropertyName == nameof(Database.StatusMessage)) OnPropertyChanged(nameof(StatusMessage));
     }
+    private void OnTeachConfigChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(TeachPointConfig.Status)) OnPropertyChanged(nameof(StatusMessage));
+    }
     /// <summary>在界面时钟触发时通知状态栏刷新当前时间。</summary>
     private void OnClockTick(object? sender, EventArgs args) => OnPropertyChanged(nameof(CurrentTime));
     /// <summary>停止界面时钟并解除时钟和各维护页面的事件订阅，释放主窗口持有的回调。</summary>
@@ -85,6 +98,7 @@ public sealed class ToolMainViewModel : ObservableObject, IDisposable
         AxisConfig.PropertyChanged -= OnDatabaseChanged;
         IoConfig.PropertyChanged -= OnDatabaseChanged;
         SolenoidValveConfig.PropertyChanged -= OnDatabaseChanged;
+        TeachPointConfig.PropertyChanged -= OnTeachConfigChanged;
         Database.PropertyChanged -= OnDatabaseChanged;
         MainMenuConfig.PropertyChanged -= OnDatabaseChanged;
     }

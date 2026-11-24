@@ -60,6 +60,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         IoControl = new IoControlViewModel(_motionSession);
         SolenoidValve = new SolenoidValveViewModel(_motionSession, CanOperateSolenoidValve);
         SolenoidValve.PropertyChanged += OnSolenoidValveChanged;
+        TeachControl = new TeachControlViewModel(_motionSession, CanOperateTeachControl);
+        TeachControl.PropertyChanged += OnTeachControlChanged;
         ModuleTest = new ModuleTestViewModel(Modules, userService, CanTestModules, logService);
         ModuleTest.PropertyChanged += OnModuleTestChanged;
         _recipeConfigService = recipeConfigService;
@@ -93,7 +95,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         };
         _clockTimer.Tick += OnClockTick;
         _clockTimer.Tick += OnProductInfoReadbackTick;
-        _clockTimer.Tick += OnSolenoidValveReadbackTick;
+        _clockTimer.Tick += OnManualPageReadbackTick;
         _motionSession.PropertyChanged += OnProductInfoMotionChanged;
         _clockTimer.Start();
         LanguageManager.LanguageChanged += OnLanguageChanged;
@@ -263,6 +265,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public AxisControlViewModel AxisControl { get; }
     public IoControlViewModel IoControl { get; }
     public SolenoidValveViewModel SolenoidValve { get; }
+    public TeachControlViewModel TeachControl { get; }
     public ModuleTestViewModel ModuleTest { get; }
 
     public UserManagementViewModel UserManagement { get; }
@@ -292,6 +295,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (SetProperty(ref _selectedSubMenuItem, value))
             {
                 _logService?.Operation("切换二级菜单", "MainNavigation", new { Page = value?.PageKey });
+                TeachControl.SetActive(value?.PageKey == "TeachControl");
                 // 页面进入时加载对应配置，周期回读由各页面按需触发。
                 if (value?.PageKey == "AxisControl") AxisControl.RefreshCommand.Execute(null);
                 else if (value?.PageKey == "IOControl") IoControl.RefreshCommand.Execute(null);
@@ -451,6 +455,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         _motionClosing = true;
         ModuleTest.BeginShutdown();
+        TeachControl.CancelMotion();
         _resetWaitCancellation?.Cancel();
         _modulesInitialized = false;
         RefreshSpecialActionAvailability();
@@ -493,6 +498,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         IoControl.Dispose();
         SolenoidValve.PropertyChanged -= OnSolenoidValveChanged;
         SolenoidValve.Dispose();
+        TeachControl.PropertyChanged -= OnTeachControlChanged;
+        TeachControl.Dispose();
         ModuleTest.PropertyChanged -= OnModuleTestChanged;
         ModuleTest.Dispose();
         _motionSession.PropertyChanged -= OnProductInfoMotionChanged;
@@ -500,7 +507,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _clockTimer.Stop();
         _clockTimer.Tick -= OnClockTick;
         _clockTimer.Tick -= OnProductInfoReadbackTick;
-        _clockTimer.Tick -= OnSolenoidValveReadbackTick;
+        _clockTimer.Tick -= OnManualPageReadbackTick;
         LanguageManager.LanguageChanged -= OnLanguageChanged;
         LogManagement.Dispose();
         UserManagement.Dispose();
@@ -533,15 +540,22 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ReloginRequested?.Invoke(this, EventArgs.Empty);
     }
 
-    private bool CanTestModules() => CanUseManualMachineControls() && !SolenoidValve.IsActuating;
+    private bool CanTestModules() => CanUseManualMachineControls() && !SolenoidValve.IsActuating && !TeachControl.IsMotionInterlocked;
 
-    private bool CanOperateSolenoidValve() => CanUseManualMachineControls() && !ModuleTest.IsBusy;
+    private bool CanOperateSolenoidValve() => CanUseManualMachineControls() && !ModuleTest.IsBusy && !TeachControl.IsMotionInterlocked;
+
+    private bool CanOperateTeachControl() => CanUseManualMachineControls() && !ModuleTest.IsBusy && !SolenoidValve.IsActuating;
 
     private bool CanUseManualMachineControls() => IsStartupReady && !IsRunActive && !IsResetting && !_motionClosing && !_sessionEnded;
 
     private void OnSolenoidValveChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
     {
         if (args.PropertyName == nameof(SolenoidValve.IsActuating)) RefreshSpecialActionAvailability();
+    }
+
+    private void OnTeachControlChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(TeachControl.IsMotionInterlocked)) RefreshSpecialActionAvailability();
     }
 
     private void OnModuleTestChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
@@ -554,7 +568,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         var action = parameter?.ToString() ?? string.Empty;
         if (_motionClosing || _sessionEnded || _isEndingProduction || !CanAccess(action)) return false;
-        if ((ModuleTest.IsBusy || SolenoidValve.IsActuating) && action is ("Reset" or "Start" or "SingleStep")) return false;
+        if ((ModuleTest.IsBusy || SolenoidValve.IsActuating || TeachControl.IsMotionInterlocked) && action is ("Reset" or "Start" or "SingleStep")) return false;
         if (action == "StopFeeding") return IsStartupReady && !IsResetting && IsRunActive
             && ((MainModule)Modules[ModuleNames.MainModule]).IsRunPaused;
         if (action == "Reset") return IsStartupReady && !IsResetting && !IsRunActive;
@@ -693,6 +707,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             IsRunActive = true;
             (SpecialActionCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
             SolenoidValve.RefreshAccess();
+            TeachControl.RefreshAccess();
         }
     }
 
@@ -841,6 +856,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         (ConfirmEndFeedingCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
         ModuleTest.RefreshAccess();
         SolenoidValve.RefreshAccess();
+        TeachControl.RefreshAccess();
     }
 
     /// <summary>权限变化时刷新页面访问状态，当前用户失效时仅触发一次重新登录。</summary>
@@ -986,16 +1002,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    private async void OnSolenoidValveReadbackTick(object? sender, EventArgs args)
+    private async void OnManualPageReadbackTick(object? sender, EventArgs args)
     {
-        if (!IsStartupReady || SelectedSubMenuItem?.PageKey != "SolenoidValve") return;
+        var page = SelectedSubMenuItem?.PageKey;
+        if (!IsStartupReady || page is not ("SolenoidValve" or "TeachControl")) return;
         try
         {
-            await SolenoidValve.RefreshReadbackAsync();
+            if (page == "SolenoidValve") await SolenoidValve.RefreshReadbackAsync();
+            else await TeachControl.RefreshReadbackAsync();
         }
         catch (Exception error)
         {
-            _logService?.Alarm("电磁阀到位回读失败", "SolenoidValve", exception: error);
+            _logService?.Alarm("手动控制页面状态回读失败", page, exception: error);
         }
     }
 

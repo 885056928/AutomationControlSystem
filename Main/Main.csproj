@@ -25,8 +25,8 @@
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
       <CopyToPublishDirectory>Never</CopyToPublishDirectory>
     </None>
-    <None Update="Config\Machine\SolenoidValveConfig.json">
-      <!-- 首次启动补齐空阀配置，避免构建覆盖现场接线。 -->
+    <None Update="Config\Machine\SolenoidValveConfig.json;Config\Machine\TeachPointConfig.json">
+      <!-- 首次启动补齐空文件，避免构建覆盖现场配置。 -->
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
       <CopyToPublishDirectory>Never</CopyToPublishDirectory>
     </None>

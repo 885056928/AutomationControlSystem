@@ -161,6 +161,9 @@
             <DataTemplate x:Key="SolenoidValvePageTemplate">
                 <pages:SolenoidValveView DataContext="{Binding DataContext.SolenoidValve, RelativeSource={RelativeSource AncestorType=Window}}" />
             </DataTemplate>
+            <DataTemplate x:Key="TeachControlPageTemplate">
+                <pages:TeachControlView DataContext="{Binding DataContext.TeachControl, RelativeSource={RelativeSource AncestorType=Window}}" />
+            </DataTemplate>
             <DataTemplate x:Key="UserManagementPageTemplate">
                 <pages:UserManagementView DataContext="{Binding DataContext.UserManagement, RelativeSource={RelativeSource AncestorType=Window}}" />
             </DataTemplate>
@@ -450,6 +453,9 @@
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="SolenoidValve">
                                         <Setter Property="ContentTemplate" Value="{DynamicResource SolenoidValvePageTemplate}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="TeachControl">
+                                        <Setter Property="ContentTemplate" Value="{DynamicResource TeachControlPageTemplate}" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Content.PageKey, RelativeSource={RelativeSource Self}}" Value="PathManagement">
                                         <Setter Property="ContentTemplate" Value="{DynamicResource PathManagementPageTemplate}" />

@@ -19,6 +19,8 @@ public static class AppPaths
     /// <summary>程序目录下的电磁阀配置文件。</summary>
     public static string SolenoidValveConfigFile => Path.Combine(BaseDirectory, "Config", "Machine", "SolenoidValveConfig.json");
 
+    public static string TeachPointConfigFile => Path.Combine(BaseDirectory, "Config", "Machine", "TeachPointConfig.json");
+
     /// <summary>程序目录下的轴参数配置文件。</summary>
     public static string AxisConfigFile => Path.Combine(BaseDirectory, "Config", "Machine", "AxisConfig.json");
 

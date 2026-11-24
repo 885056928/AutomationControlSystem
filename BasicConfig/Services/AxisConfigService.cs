@@ -27,6 +27,9 @@ public sealed class AxisConfigService
     /// <summary>读取轴配置；仅在文件缺失时创建示例，损坏文件由现有持久化机制报告并保留。</summary>
     public List<AxisConfiguration> Load() => _store.Load(CreateDefaults);
 
+    /// <summary>读取已有轴清单，设备点位编辑时不创建示例轴。</summary>
+    public List<AxisConfiguration> LoadExisting() => _store.LoadExisting();
+
     /// <summary>保存完整轴列表；允许空列表，不覆盖其他设备配置文件。</summary>
     public void Save(List<AxisConfiguration> axes) => _store.Save(axes);
 

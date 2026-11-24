@@ -11,6 +11,7 @@ public static class AppMenuDefaults
             new AppMenuItem { Title = "菜单配置", Name = "MainMenuConfig", Remark = "Main / Tool 菜单维护" },
             new AppMenuItem { Title = "IO配置", Name = "IoConfig", Remark = "输入与输出 IO 配置维护" },
             new AppMenuItem { Title = "电磁阀配置", Name = "SolenoidValveConfig", Remark = "维护电磁阀输出和伸出、缩回到位点位" },
+            new AppMenuItem { Title = "示教配置", Name = "TeachPointConfig", Remark = "维护轴的绝对位置和示教速度" },
             new AppMenuItem { Title = "轴配置", Name = "AxisConfig", Remark = "轴参数配置维护" },
             new AppMenuItem { Title = "速度配置", Name = "SpeedConfig", Remark = "按轴名称维护运动速度参数" }
         ]
